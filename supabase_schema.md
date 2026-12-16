@@ -10,7 +10,7 @@ Tables it creates:
 | --- | --- |
 | `profiles` | One row per auth user, created by the `handle_new_user` trigger on signup. Holds language, role and the guardian link. |
 | `scan_history` | One row per scan, with the verdict, risk score, confidence and processing status the scan pipeline writes. |
-| `scan_evidence` | The signals behind a verdict (Safe Browsing result, Gemini indicators). |
+| `scan_evidence` | The signals behind a verdict, one row per signal code. |
 | `incident_cases` | Opened by `process_scan()` when a scan is flagged dangerous or suspicious. |
 | `notifications` | What the user is told about an incident. |
 | `family_alerts` | Guardian-facing alerts: critical threats, SOS, link established. |

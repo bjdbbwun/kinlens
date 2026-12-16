@@ -10,7 +10,8 @@ tabs, and several stages are deliberately small.
 
 ## What exists today
 
-- URL scanning: Google Safe Browsing plus Gemini, merged into a verdict, with
+- URL scanning: blocklist feeds plus domain age, redirect, TLS and page
+  checks, merged into a verdict, with
   the evidence stored and an incident opened for flagged scans.
 - Local heuristics: free TLDs, brand typosquatting, URL shape, `@` masking.
 - Real domain registration age through RDAP, cached, with "unknown" reported

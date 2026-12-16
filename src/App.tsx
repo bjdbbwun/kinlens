@@ -29,6 +29,7 @@ import { HistoryDashboardChart } from './components/HistoryDashboardChart';
 import AuthCallbackPage from './components/AuthCallbackPage';
 import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
+import { renderReasons } from './lib/reasons';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -68,7 +69,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'Nothing checked yet.',
     help: 'How this works',
     helpBody:
-      'Each link is checked against Google Safe Browsing and analysed by an AI model. The verdict is the merge of both signals. When neither can answer, the link is reported as unverified, never as safe.',
+      "Every link is checked against public phishing blocklists, the domain's registration date, its redirects, its HTTPS certificate, and what the page asks for. The verdict comes from those checks alone. When a check cannot run, the link is not called safe.",
   },
   Arabic: {
     tabScanner: 'افحص رابطاً',
@@ -101,7 +102,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'لا يوجد شيء بعد.',
     help: 'كيف يعمل',
     helpBody:
-      'يُفحص كل رابط عبر Google Safe Browsing ويُحلَّل بواسطة نموذج ذكاء اصطناعي، والحكم هو دمج الإشارتين. وإذا لم يتمكن أي منهما من الإجابة، يُعرض الرابط كغير مُتحقَّق منه، وليس آمناً.',
+      'يُفحص كل رابط مقابل قوائم تصيّد عامة، وتاريخ تسجيل النطاق، وعمليات إعادة التوجيه، وشهادة HTTPS، وما تطلبه الصفحة. الحكم يأتي من هذه الفحوص وحدها. وإذا تعذّر أحد الفحوص، لا يُعتبر الرابط آمناً.',
   },
   French: {
     tabScanner: 'Vérifier un lien',
@@ -134,7 +135,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'Rien pour le moment.',
     help: 'Comment ça marche',
     helpBody:
-      "Chaque lien est comparé à Google Safe Browsing puis analysé par un modèle d'IA. Le verdict combine les deux signaux. Si aucun des deux ne répond, le lien est signalé comme non vérifié, jamais comme sûr.",
+      "Chaque lien est comparé à des listes publiques d'hameçonnage, à la date d'enregistrement du domaine, à ses redirections, à son certificat HTTPS et à ce que la page demande. Le verdict vient uniquement de ces vérifications. Si l'une d'elles ne peut pas s'exécuter, le lien n'est pas déclaré sûr.",
   },
   Spanish: {
     tabScanner: 'Revisar un enlace',
@@ -167,7 +168,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'Nada por aquí todavía.',
     help: 'Cómo funciona',
     helpBody:
-      'Cada enlace se compara con Google Safe Browsing y se analiza con un modelo de IA. El veredicto combina ambas señales. Si ninguna responde, el enlace se muestra como no verificado, nunca como seguro.',
+      'Cada enlace se compara con listas públicas de phishing, la fecha de registro del dominio, sus redirecciones, su certificado HTTPS y lo que pide la página. El veredicto sale solo de esas comprobaciones. Si alguna no puede ejecutarse, el enlace no se da por seguro.',
   },
   German: {
     tabScanner: 'Link prüfen',
@@ -200,7 +201,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'Noch nichts vorhanden.',
     help: 'So funktioniert es',
     helpBody:
-      'Jeder Link wird gegen Google Safe Browsing geprüft und von einem KI-Modell analysiert. Das Urteil fasst beide Signale zusammen. Antwortet keines von beiden, gilt der Link als ungeprüft, nie als sicher.',
+      'Jeder Link wird mit öffentlichen Phishing-Listen, dem Registrierungsdatum der Domain, ihren Weiterleitungen, ihrem HTTPS-Zertifikat und dem, was die Seite abfragt, verglichen. Das Urteil stammt allein aus diesen Prüfungen. Lässt sich eine Prüfung nicht ausführen, gilt der Link nicht als sicher.',
   },
   Dutch: {
     tabScanner: 'Link checken',
@@ -233,7 +234,7 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     emptyHistory: 'Nog niets hier.',
     help: 'Hoe dit werkt',
     helpBody:
-      'Elke link wordt vergeleken met Google Safe Browsing en geanalyseerd door een AI-model. Het oordeel combineert beide signalen. Als geen van beide antwoordt, geldt de link als ongeverifieerd, nooit als veilig.',
+      'Elke link wordt vergeleken met openbare phishinglijsten, de registratiedatum van het domein, de doorverwijzingen, het HTTPS-certificaat en wat de pagina vraagt. Het oordeel komt alleen uit die controles. Kan een controle niet lopen, dan geldt de link niet als veilig.',
   },
 };
 
@@ -397,14 +398,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           ? scan.verdict
           : 'unknown';
 
-      const reasons: string[] = [];
-      if (Array.isArray(evidence.details)) {
-        for (const detail of evidence.details) {
-          if (typeof detail === 'string' && detail.trim() && reasons.length < 3) reasons.push(detail.trim());
-        }
-      }
-      if (reasons.length === 0 && typeof scan.explanation === 'string' && scan.explanation.trim()) {
-        reasons.push(scan.explanation.trim());
+      let reasons = renderReasons(evidence.signals, language);
+      if (reasons.length === 0) {
+        reasons = renderReasons([{ code: 'NO_SIGNALS', severity: 'info' }], language);
       }
 
       setResult({
