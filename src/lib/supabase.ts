@@ -2,18 +2,20 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// No fallbacks on purpose: a hardcoded project URL and anon key here meant the
+// app silently talked to one specific Supabase project. Set both variables in
+// .env (see .env.example); the app fails loudly when they are missing.
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn(
-    'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Auth features will be unavailable until .env is set.'
+  throw new Error(
+    'MISSING SUPABASE CREDENTIALS: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file (copy .env.example) and restart the dev server.'
   );
 }
 
-// Initialize the Supabase client with strongly typed schema and persistence.
-// When env vars are missing, create a best-effort client so the app can still render.
-const supabase = createClient<Database>(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder-key', {
+// Initialize the Supabase client with strongly typed schema and persistence
+const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

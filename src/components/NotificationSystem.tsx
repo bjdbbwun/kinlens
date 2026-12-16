@@ -20,7 +20,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [isSoundEnabled, setIsSoundEnabled] = useState(() => {
-    return localStorage.getItem('obitrex_sound_enabled') !== 'false';
+    return localStorage.getItem('sentry_sound_enabled') !== 'false';
   });
   
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().then(permission => {
         if (permission === 'granted') {
-          localStorage.setItem('obitrex_notifications_granted', 'true');
+          localStorage.setItem('sentry_notifications_granted', 'true');
         }
       });
     }
@@ -127,7 +127,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
           }
         ).subscribe((status: string) => {
           if (status === 'SUBSCRIBED') {
-            console.log(`Obitrex: Notifications channel active [${channelName}]`);
+            console.log(`SentryAI: Notifications channel active [${channelName}]`);
           }
         });
       } catch (error) {
@@ -250,7 +250,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                   onClick={() => {
                     const newValue = !isSoundEnabled;
                     setIsSoundEnabled(newValue);
-                    localStorage.setItem('obitrex_sound_enabled', String(newValue));
+                    localStorage.setItem('sentry_sound_enabled', String(newValue));
                   }}
                   className="p-1 hover:bg-white/5 rounded-lg text-white/40 hover:text-white transition-colors"
                 >

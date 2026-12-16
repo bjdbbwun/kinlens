@@ -1,6 +1,8 @@
 /**
  * Obitrex - FastScan (Layers 1 + 2 - Instant Scan)
- * Core client/server-side logic for ultra-fast, zero-cost, lightweight heuristics.
+ * Core client/server-side logic for ultra-fast, lightweight heuristics.
+ * Domain registration age is the one signal that is measured, not estimated:
+ * it comes from the server's RDAP lookup (see lookupDomainAge below).
  */
 
 export interface FastScanResult {
@@ -8,6 +10,8 @@ export interface FastScanResult {
   score: number;
   reasons: string[];
   suggestions: string;
+  /** Registration age signal, when the server could measure it. */
+  domainAge?: DomainAgeLookup | null;
 }
 
 // 1. Dangerous free TLDs list
@@ -132,54 +136,62 @@ export function checkManyNumbers(url: string): boolean {
 }
 
 /**
- * Estimates the domain age in days.
- * Includes proper type interfaces for a future live WHOIS query API.
+ * Domain registration age, asked from the server.
+ *
+ * The server does a real RDAP lookup (with a timeout and a cache) and answers
+ * with either a measured age or status "unknown". This function never invents a
+ * number: if the lookup fails the age is simply unknown and fastScan does not
+ * score it.
  */
-export async function estimateDomainAge(url: string): Promise<number | null> {
+export interface DomainAgeLookup {
+  status: 'known' | 'unknown';
+  domain: string;
+  ageDays?: number;
+  registeredAt?: string;
+  source?: string;
+  reason?: string;
+}
+
+const domainAgeCache = new Map<string, { value: DomainAgeLookup; expiresAt: number }>();
+const DOMAIN_AGE_HIT_TTL_MS = 24 * 60 * 60 * 1000;
+const DOMAIN_AGE_MISS_TTL_MS = 60 * 60 * 1000;
+
+export async function lookupDomainAge(url: string): Promise<DomainAgeLookup | null> {
+  const domain = extractDomain(url);
+  if (!domain) return null;
+
+  const cached = domainAgeCache.get(domain);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
   try {
-    const domain = extractDomain(url);
-    if (!domain) return null;
-
-    // Direct interface hook for future API provider integration:
-    // e.g., WHOIS API / Keep-Alive WHOIS lookup:
-    // const whoisApiKey = process.env.WHOIS_API_KEY;
-    // if (whoisApiKey) {
-    //   const response = await fetch(`https://www.whoisxmlapi.com/whoisserver/WhoisService?apiKey=${whoisApiKey}&domainName=${domain}&outputFormat=JSON`);
-    //   const data = await response.json();
-    //   const createdDate = data.WhoisRecord?.createdDate;
-    //   if (createdDate) return Math.floor((Date.now() - new Date(createdDate).getTime()) / (1000 * 60 * 60 * 24));
-    // }
-
-    // Hardcoded safety net for standard authentic entities (preventing false positives)
-    const trustedDomains = [
-      'google.com', 'amazon.com', 'paypal.com', 'facebook.com', 
-      'microsoft.com', 'apple.com', 'netflix.com', 'dropbox.com',
-      'github.com', 'wikipedia.org', 'yahoo.com', 'linkedin.com'
-    ];
-    if (trustedDomains.some(trusted => domain === trusted || domain.endsWith('.' + trusted))) {
-      return 10000; // ~27 years established
+    const response = await fetch(`/api/v1/domain-age?domain=${encodeURIComponent(domain)}`);
+    if (!response.ok) {
+      throw new Error(`Domain age lookup failed with HTTP ${response.status}`);
     }
 
-    // High quality heuristic simulation for common typos and suspicious patterns
-    const hasSuspicion = SUSPICIOUS_KEYWORDS.some(k => domain.includes(k));
-    if (hasSuspicion || checkFreeTLD(url)) {
-      // Deterministic young age based on domain string to avoid randomness
-      let hash = 0;
-      for (let i = 0; i < domain.length; i++) {
-        hash = (hash + domain.charCodeAt(i)) % 28;
-      }
-      return hash + 1; // 1 to 28 days old
-    }
+    const payload = await response.json();
+    const value: DomainAgeLookup = {
+      status: payload?.status === 'known' ? 'known' : 'unknown',
+      domain,
+      ageDays: typeof payload?.ageDays === 'number' ? payload.ageDays : undefined,
+      registeredAt: payload?.registeredAt,
+      source: payload?.source,
+      reason: payload?.reason,
+    };
 
-    // Semi-established generic domains
-    let hash = 0;
-    for (let i = 0; i < domain.length; i++) {
-      hash = (hash + domain.charCodeAt(i)) % 1000;
-    }
-    return hash + 90; // 90 to 1090 days old
-  } catch (error) {
-    console.error("Error estimating domain age:", error);
-    return null;
+    domainAgeCache.set(domain, {
+      value,
+      expiresAt: Date.now() + (value.status === 'known' ? DOMAIN_AGE_HIT_TTL_MS : DOMAIN_AGE_MISS_TTL_MS),
+    });
+    return value;
+  } catch (error: any) {
+    const value: DomainAgeLookup = {
+      status: 'unknown',
+      domain,
+      reason: error?.message || 'Domain age lookup unavailable',
+    };
+    domainAgeCache.set(domain, { value, expiresAt: Date.now() + 5 * 60 * 1000 });
+    return value;
   }
 }
 
@@ -229,16 +241,18 @@ export async function fastScan(url: string): Promise<FastScanResult> {
       reasons.push('URL contains an unusually high density of numbers (> 10 digits)');
     }
 
-    // Layer 2 Check: Domain Age Lookup/Estimation
-    const domainAge = await estimateDomainAge(url);
-    if (domainAge !== null) {
-      if (domainAge < 7) {
+    // Layer 2 Check: Domain registration age (real RDAP data, or unknown)
+    const domainAge = await lookupDomainAge(url);
+    if (domainAge && domainAge.status === 'known' && typeof domainAge.ageDays === 'number') {
+      if (domainAge.ageDays < 7) {
         score -= 30;
-        reasons.push(`Extremely new domain registered within the last 7 days (${domainAge} days old)`);
-      } else if (domainAge < 30) {
+        reasons.push(`Domain registered ${domainAge.ageDays} day(s) ago (RDAP)`);
+      } else if (domainAge.ageDays < 30) {
         score -= 15;
-        reasons.push(`Newly registered domain under 30 days old (${domainAge} days old)`);
+        reasons.push(`Domain registered ${domainAge.ageDays} day(s) ago, under 30 days (RDAP)`);
       }
+    } else if (domainAge) {
+      reasons.push('Domain registration date could not be verified (RDAP lookup unavailable), so age was not scored');
     }
 
     // Standardize & Clamp Score
@@ -261,7 +275,8 @@ export async function fastScan(url: string): Promise<FastScanResult> {
       isSafe,
       score,
       reasons,
-      suggestions
+      suggestions,
+      domainAge
     };
   } catch (error: any) {
     console.error("Critical error in fastScan protocol:", error);

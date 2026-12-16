@@ -1,1202 +1,905 @@
-import { useState, useEffect, useMemo, FormEvent } from 'react';
+import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Shield, ShieldAlert, ShieldCheck, Info, History, Trash2, Send, Loader2, AlertTriangle, CheckCircle2, ChevronRight, Download, X, ThumbsUp, ThumbsDown, Languages, Settings, Mail, Forward, Users, Bell, FileText, Lock, LogOut, HelpCircle } from 'lucide-react';
+import {
+  ShieldCheck,
+  ShieldAlert,
+  ShieldQuestion,
+  Loader2,
+  Link2,
+  LogOut,
+  Trash2,
+  Download,
+  Languages,
+  Sun,
+  Moon,
+  Users,
+  History as HistoryIcon,
+  HelpCircle,
+  X,
+  ChevronRight,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { scanText, ScanResult } from './services/geminiService';
 import { translations, AppLanguage } from './constants/translations';
 import { FamilyShield } from './components/FamilyShield';
 import { SettingsView } from './components/SettingsView';
 import { NotificationSystem } from './components/NotificationSystem';
 import { AuthPage } from './components/AuthPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
+import { HistoryDashboardChart } from './components/HistoryDashboardChart';
 import AuthCallbackPage from './components/AuthCallbackPage';
-import supabase, { ScanHistory as DBScanHistory, FamilyAlert } from './lib/supabase';
-import { Sun, Moon } from 'lucide-react';
+import supabase from './lib/supabase';
+import { getAuthHeaders } from './lib/api';
 
-const AppLogo = ({ className = "h-10" }: { className?: string }) => (
-  <img src="/image_0.png" alt="Obitrex Logo" className={className} referrerPolicy="no-referrer" />
-);
+// ---------------------------------------------------------------------------
+// Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
+// ---------------------------------------------------------------------------
 
-interface ScanHistoryItem extends ScanResult {
-  id: string;
-  text: string;
-  timestamp: Date;
-}
+type UiLanguage = Exclude<AppLanguage, 'Auto'>;
 
-const FeedbackForm = ({ onDismiss, language = 'English' }: { onDismiss?: () => void, language?: Exclude<AppLanguage, 'Auto'> }) => {
-  const t = translations[language];
-  const [rating, setRating] = useState<'accurate' | 'inaccurate' | null>(null);
-  const [comment, setComment] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    // Simulate submission
-    console.log('Feedback submitted:', { rating, comment });
-    setSubmitted(true);
-    if (onDismiss) {
-      setTimeout(onDismiss, 2000);
-    }
-  };
-
-    if (submitted) {
-    return (
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="p-6 bg-cyan-500/10 border-2 border-cyan-500/30 rounded-2xl text-center shadow-xl"
-      >
-        <CheckCircle2 className="w-12 h-12 text-cyan-400 mx-auto mb-3" />
-        <p className="text-base font-black text-cyan-400 uppercase tracking-widest">{t.feedbackReceived}</p>
-        <p className="text-sm text-white/60 mt-2 uppercase tracking-wider font-bold">{t.helpful}</p>
-      </motion.div>
-    );
-  }
-
-  return (
-    <div className="space-y-6 p-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-white/40 uppercase tracking-widest">{t.rateAccuracy || 'Rate accuracy'}</span>
-        <div className="flex gap-4">
-          <button 
-            onClick={() => setRating('accurate')}
-            className={`p-4 rounded-xl transition-all shadow-lg ${rating === 'accurate' ? 'bg-cyan-400 text-black scale-110' : 'bg-white/5 text-white/40 hover:text-white'}`}
-          >
-            <ThumbsUp className="w-6 h-6" />
-          </button>
-          <button 
-            onClick={() => setRating('inaccurate')}
-            className={`p-4 rounded-xl transition-all shadow-lg ${rating === 'inaccurate' ? 'bg-red-500 text-black scale-110' : 'bg-white/5 text-white/40 hover:text-white'}`}
-          >
-            <ThumbsDown className="w-6 h-6" />
-          </button>
-        </div>
-      </div>
-      
-      {rating && (
-        <motion.form 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          onSubmit={handleSubmit}
-          className="space-y-4"
-        >
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t.addComments}
-            className="w-full bg-white/5 border-2 border-white/10 rounded-2xl p-4 text-base text-white placeholder:text-white/20 focus:outline-none focus:border-cyan-500/50 resize-none h-32 font-sans leading-relaxed"
-          />
-          <button 
-            type="submit"
-            className="w-full py-4 bg-cyan-400 text-black rounded-xl text-xs font-black uppercase tracking-widest transition-all hover:bg-cyan-300 shadow-xl active:scale-95"
-          >
-            {t.submitFeedback}
-          </button>
-        </motion.form>
-      )}
-    </div>
-  );
+const COPY: Record<UiLanguage, Record<string, string>> = {
+  English: {
+    tabScanner: 'Check a link',
+    tabHistory: 'History',
+    tabFamily: 'Family',
+    tabSettings: 'Settings',
+    title: 'Check a link before you trust it',
+    subtitle: 'Paste a link from a message, an email or a page you are unsure about. You get a verdict and what to do next.',
+    placeholder: 'https://example.com/login',
+    button: 'Check link',
+    checking: 'Checking…',
+    safe: 'Safe',
+    suspicious: 'Suspicious',
+    dangerous: 'Dangerous',
+    unknown: 'Could not verify',
+    score: 'Risk score',
+    reasons: 'Why',
+    nextSteps: 'What to do next',
+    nextSafe: 'Nothing to do. Still check the address bar before you type a password.',
+    nextSuspicious: 'Do not enter passwords or card details. Open the site by typing the address yourself, or ask the person who sent it.',
+    nextDangerous: 'Do not open it. Delete the message, and tell the person who sent it that their link is unsafe.',
+    nextUnknown: 'We could not check this link right now. Treat it as unsafe until you can check it again.',
+    recent: 'Recent checks',
+    recentEmpty: 'No links checked yet.',
+    invalidUrl: 'Enter a full link starting with http:// or https://',
+    needAuth: 'Sign in again to check links.',
+    serviceDown: 'The check could not run. Try again in a moment.',
+    exportCsv: 'Export CSV',
+    clearHistory: 'Clear history',
+    emptyHistory: 'Nothing checked yet.',
+    help: 'How this works',
+    helpBody:
+      'Each link is checked against Google Safe Browsing and analysed by an AI model. The verdict is the merge of both signals. When neither can answer, the link is reported as unverified, never as safe.',
+  },
+  Arabic: {
+    tabScanner: 'افحص رابطاً',
+    tabHistory: 'السجل',
+    tabFamily: 'العائلة',
+    tabSettings: 'الإعدادات',
+    title: 'افحص الرابط قبل أن تثق به',
+    subtitle: 'الصق رابطاً وصلك في رسالة أو بريد أو صفحة لا تثق بها. ستحصل على حكم واضح وما يجب فعله.',
+    placeholder: 'https://example.com/login',
+    button: 'افحص الرابط',
+    checking: 'جارٍ الفحص…',
+    safe: 'آمن',
+    suspicious: 'مشبوه',
+    dangerous: 'خطير',
+    unknown: 'تعذّر التحقق',
+    score: 'درجة الخطر',
+    reasons: 'لماذا',
+    nextSteps: 'ما يجب فعله',
+    nextSafe: 'لا شيء مطلوب. مع ذلك تحقق من العنوان قبل كتابة كلمة السر.',
+    nextSuspicious: 'لا تكتب كلمة السر ولا بيانات البطاقة. افتح الموقع بكتابة عنوانه بنفسك، أو اسأل من أرسل لك الرابط.',
+    nextDangerous: 'لا تفتحه. احذف الرسالة، وأخبر من أرسلها أن رابطه غير آمن.',
+    nextUnknown: 'لم نتمكن من فحص هذا الرابط الآن. اعتبره غير آمن إلى أن تتمكن من فحصه مرة أخرى.',
+    recent: 'آخر الفحوصات',
+    recentEmpty: 'لم تفحص أي رابط بعد.',
+    invalidUrl: 'أدخل رابطاً كاملاً يبدأ بـ http:// أو https://',
+    needAuth: 'سجّل الدخول من جديد لفحص الروابط.',
+    serviceDown: 'تعذّر إجراء الفحص. أعد المحاولة بعد قليل.',
+    exportCsv: 'تصدير CSV',
+    clearHistory: 'حذف السجل',
+    emptyHistory: 'لا يوجد شيء بعد.',
+    help: 'كيف يعمل',
+    helpBody:
+      'يُفحص كل رابط عبر Google Safe Browsing ويُحلَّل بواسطة نموذج ذكاء اصطناعي، والحكم هو دمج الإشارتين. وإذا لم يتمكن أي منهما من الإجابة، يُعرض الرابط كغير مُتحقَّق منه، وليس آمناً.',
+  },
+  French: {
+    tabScanner: 'Vérifier un lien',
+    tabHistory: 'Historique',
+    tabFamily: 'Famille',
+    tabSettings: 'Réglages',
+    title: 'Vérifiez un lien avant de lui faire confiance',
+    subtitle: 'Collez un lien reçu par message, e-mail ou sur une page douteuse. Vous obtenez un verdict et la suite à donner.',
+    placeholder: 'https://example.com/login',
+    button: 'Vérifier',
+    checking: 'Vérification…',
+    safe: 'Sûr',
+    suspicious: 'Suspect',
+    dangerous: 'Dangereux',
+    unknown: 'Vérification impossible',
+    score: 'Score de risque',
+    reasons: 'Pourquoi',
+    nextSteps: 'Que faire',
+    nextSafe: "Rien à faire. Vérifiez quand même l'adresse avant de saisir un mot de passe.",
+    nextSuspicious: 'Ne saisissez ni mot de passe ni carte bancaire. Ouvrez le site en tapant son adresse vous-même, ou demandez à la personne qui vous a envoyé le lien.',
+    nextDangerous: "Ne l'ouvrez pas. Supprimez le message et prévenez la personne qui vous l'a envoyé.",
+    nextUnknown: 'Nous ne pouvons pas vérifier ce lien maintenant. Considérez-le comme dangereux jusqu’à une nouvelle vérification.',
+    recent: 'Vérifications récentes',
+    recentEmpty: 'Aucun lien vérifié pour le moment.',
+    invalidUrl: 'Saisissez un lien complet commençant par http:// ou https://',
+    needAuth: 'Reconnectez-vous pour vérifier des liens.',
+    serviceDown: 'La vérification n’a pas pu être effectuée. Réessayez dans un instant.',
+    exportCsv: 'Exporter CSV',
+    clearHistory: "Effacer l'historique",
+    emptyHistory: 'Rien pour le moment.',
+    help: 'Comment ça marche',
+    helpBody:
+      "Chaque lien est comparé à Google Safe Browsing puis analysé par un modèle d'IA. Le verdict combine les deux signaux. Si aucun des deux ne répond, le lien est signalé comme non vérifié, jamais comme sûr.",
+  },
+  Spanish: {
+    tabScanner: 'Revisar un enlace',
+    tabHistory: 'Historial',
+    tabFamily: 'Familia',
+    tabSettings: 'Ajustes',
+    title: 'Revisa un enlace antes de confiar en él',
+    subtitle: 'Pega un enlace que te llegó por mensaje, correo o en una página dudosa. Obtienes un veredicto y qué hacer.',
+    placeholder: 'https://example.com/login',
+    button: 'Revisar enlace',
+    checking: 'Revisando…',
+    safe: 'Seguro',
+    suspicious: 'Sospechoso',
+    dangerous: 'Peligroso',
+    unknown: 'No se pudo verificar',
+    score: 'Puntuación de riesgo',
+    reasons: 'Por qué',
+    nextSteps: 'Qué hacer',
+    nextSafe: 'Nada que hacer. Aun así revisa la dirección antes de escribir una contraseña.',
+    nextSuspicious: 'No escribas contraseñas ni datos de tarjeta. Abre el sitio escribiendo tú la dirección, o pregunta a quien te envió el enlace.',
+    nextDangerous: 'No lo abras. Borra el mensaje y avisa a quien te lo envió de que su enlace no es seguro.',
+    nextUnknown: 'Ahora mismo no podemos revisar este enlace. Trátalo como peligroso hasta que puedas revisarlo otra vez.',
+    recent: 'Revisiones recientes',
+    recentEmpty: 'Todavía no has revisado ningún enlace.',
+    invalidUrl: 'Escribe un enlace completo que empiece por http:// o https://',
+    needAuth: 'Vuelve a iniciar sesión para revisar enlaces.',
+    serviceDown: 'No se pudo hacer la revisión. Inténtalo en un momento.',
+    exportCsv: 'Exportar CSV',
+    clearHistory: 'Borrar historial',
+    emptyHistory: 'Nada por aquí todavía.',
+    help: 'Cómo funciona',
+    helpBody:
+      'Cada enlace se compara con Google Safe Browsing y se analiza con un modelo de IA. El veredicto combina ambas señales. Si ninguna responde, el enlace se muestra como no verificado, nunca como seguro.',
+  },
+  German: {
+    tabScanner: 'Link prüfen',
+    tabHistory: 'Verlauf',
+    tabFamily: 'Familie',
+    tabSettings: 'Einstellungen',
+    title: 'Prüfe einen Link, bevor du ihm vertraust',
+    subtitle: 'Füge einen Link aus einer Nachricht, E-Mail oder einer unklaren Seite ein. Du bekommst ein Urteil und was zu tun ist.',
+    placeholder: 'https://example.com/login',
+    button: 'Link prüfen',
+    checking: 'Wird geprüft…',
+    safe: 'Sicher',
+    suspicious: 'Verdächtig',
+    dangerous: 'Gefährlich',
+    unknown: 'Nicht prüfbar',
+    score: 'Risikowert',
+    reasons: 'Warum',
+    nextSteps: 'Was jetzt zu tun ist',
+    nextSafe: 'Nichts zu tun. Prüfe trotzdem die Adresse, bevor du ein Passwort eingibst.',
+    nextSuspicious: 'Gib keine Passwörter oder Kartendaten ein. Öffne die Seite, indem du die Adresse selbst tippst, oder frage die Person, die den Link geschickt hat.',
+    nextDangerous: 'Nicht öffnen. Lösche die Nachricht und sage der Person, die sie geschickt hat, dass ihr Link unsicher ist.',
+    nextUnknown: 'Dieser Link lässt sich gerade nicht prüfen. Behandle ihn als unsicher, bis du ihn erneut prüfen kannst.',
+    recent: 'Letzte Prüfungen',
+    recentEmpty: 'Noch keine Links geprüft.',
+    invalidUrl: 'Gib einen vollständigen Link ein, der mit http:// oder https:// beginnt',
+    needAuth: 'Melde dich erneut an, um Links zu prüfen.',
+    serviceDown: 'Die Prüfung konnte nicht laufen. Versuche es gleich noch einmal.',
+    exportCsv: 'CSV exportieren',
+    clearHistory: 'Verlauf löschen',
+    emptyHistory: 'Noch nichts vorhanden.',
+    help: 'So funktioniert es',
+    helpBody:
+      'Jeder Link wird gegen Google Safe Browsing geprüft und von einem KI-Modell analysiert. Das Urteil fasst beide Signale zusammen. Antwortet keines von beiden, gilt der Link als ungeprüft, nie als sicher.',
+  },
+  Dutch: {
+    tabScanner: 'Link checken',
+    tabHistory: 'Geschiedenis',
+    tabFamily: 'Familie',
+    tabSettings: 'Instellingen',
+    title: 'Check een link voordat je hem vertrouwt',
+    subtitle: 'Plak een link uit een bericht, e-mail of een onduidelijke pagina. Je krijgt een oordeel en wat je moet doen.',
+    placeholder: 'https://example.com/login',
+    button: 'Link checken',
+    checking: 'Bezig met checken…',
+    safe: 'Veilig',
+    suspicious: 'Verdacht',
+    dangerous: 'Gevaarlijk',
+    unknown: 'Niet te controleren',
+    score: 'Risicoscore',
+    reasons: 'Waarom',
+    nextSteps: 'Wat nu te doen',
+    nextSafe: 'Niets te doen. Controleer toch het adres voordat je een wachtwoord intypt.',
+    nextSuspicious: 'Vul geen wachtwoorden of kaartgegevens in. Open de site door het adres zelf te typen, of vraag het aan wie de link stuurde.',
+    nextDangerous: 'Open hem niet. Verwijder het bericht en zeg tegen de afzender dat de link onveilig is.',
+    nextUnknown: 'We kunnen deze link nu niet checken. Behandel hem als onveilig tot je hem opnieuw kunt checken.',
+    recent: 'Recente checks',
+    recentEmpty: 'Nog geen links gecheckt.',
+    invalidUrl: 'Voer een volledige link in die begint met http:// of https://',
+    needAuth: 'Log opnieuw in om links te checken.',
+    serviceDown: 'De check kon niet worden uitgevoerd. Probeer het zo opnieuw.',
+    exportCsv: 'CSV exporteren',
+    clearHistory: 'Geschiedenis wissen',
+    emptyHistory: 'Nog niets hier.',
+    help: 'Hoe dit werkt',
+    helpBody:
+      'Elke link wordt vergeleken met Google Safe Browsing en geanalyseerd door een AI-model. Het oordeel combineert beide signalen. Als geen van beide antwoordt, geldt de link als ongeverifieerd, nooit als veilig.',
+  },
 };
 
-const ForwardingOptions = ({ 
-  data, 
-  language = 'English', 
-  onComplete 
-}: { 
-  data: ScanResult, 
-  language?: Exclude<AppLanguage, 'Auto'>,
-  onComplete: () => void
-}) => {
-  const t = translations[language];
-  const [includeRisk, setIncludeRisk] = useState(true);
-  const [includeTags, setIncludeTags] = useState(true);
-  const [includeMetadata, setIncludeMetadata] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 
-  const handleForward = () => {
-    // Validation: Ensure at least one data point is selected
-    if (!includeRisk && !includeTags && (!includeMetadata || !data.emailMetadata)) {
-      setError(language === 'Arabic' ? 'يرجى اختيار بيانات واحدة على الأقل للتقرير' : 'Please select at least one data point for the report');
+type Verdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
+
+interface ScanRow {
+  id: string;
+  content_preview: string | null;
+  verdict: Verdict;
+  risk_level: string | null;
+  threat_type: string | null;
+  processing_status: string | null;
+  risk_score: number | null;
+  explanation: string | null;
+  created_at: string;
+  timestamp: Date;
+  risk: 'Low' | 'Medium' | 'High';
+}
+
+interface CheckResult {
+  verdict: Verdict;
+  riskScore: number | null;
+  reasons: string[];
+  checkedAt: Date;
+  url: string;
+}
+
+type TabId = 'scanner' | 'history' | 'family' | 'settings';
+
+const AppLogo = () => (
+  <div className="p-2 bg-cyan-400/10 border border-cyan-400/20 rounded-xl flex items-center justify-center">
+    <ShieldCheck className="w-5 h-5 text-cyan-400" />
+  </div>
+);
+
+function verdictMeta(verdict: Verdict, copy: Record<string, string>) {
+  switch (verdict) {
+    case 'safe':
+      return {
+        label: copy.safe,
+        next: copy.nextSafe,
+        icon: <ShieldCheck className="w-8 h-8" />,
+        tone: 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10',
+      };
+    case 'suspicious':
+      return {
+        label: copy.suspicious,
+        next: copy.nextSuspicious,
+        icon: <ShieldQuestion className="w-8 h-8" />,
+        tone: 'text-amber-400 border-amber-400/30 bg-amber-400/10',
+      };
+    case 'dangerous':
+      return {
+        label: copy.dangerous,
+        next: copy.nextDangerous,
+        icon: <ShieldAlert className="w-8 h-8" />,
+        tone: 'text-rose-400 border-rose-400/30 bg-rose-400/10',
+      };
+    default:
+      return {
+        label: copy.unknown,
+        next: copy.nextUnknown,
+        icon: <ShieldQuestion className="w-8 h-8" />,
+        tone: 'text-slate-400 border-slate-400/30 bg-slate-400/10',
+      };
+  }
+}
+
+function rowRisk(riskLevel: string | null): 'Low' | 'Medium' | 'High' {
+  if (riskLevel === 'high' || riskLevel === 'critical') return 'High';
+  if (riskLevel === 'medium') return 'Medium';
+  return 'Low';
+}
+
+// ---------------------------------------------------------------------------
+// Scanner
+// ---------------------------------------------------------------------------
+
+interface ScannerProps {
+  copy: Record<string, string>;
+  language: UiLanguage;
+  theme: 'light' | 'dark';
+  history: ScanRow[];
+  onChecked: () => Promise<void> | void;
+  profile: any;
+}
+
+function Scanner({ copy, language, theme, history, onChecked, profile }: ScannerProps) {
+  const isRtl = language === 'Arabic';
+  const [url, setUrl] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<CheckResult | null>(null);
+
+  const dark = theme === 'dark';
+
+  const handleCheck = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isChecking) return;
+
+    setError(null);
+    setResult(null);
+
+    const submitted = url.trim();
+    let parsed: URL;
+    try {
+      parsed = new URL(submitted);
+    } catch {
+      setError(copy.invalidUrl);
+      return;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      setError(copy.invalidUrl);
       return;
     }
 
-    setError(null);
-    const subject = `[Security Alert] Suspicious Content Detected - Risk: ${data.risk}`;
-    let body = `SECURITY ANALYSIS REPORT\n`;
-    body += `Generated by Obitrex\n`;
-    body += `----------------------------------------\n\n`;
-    
-    if (includeRisk) {
-      body += `RISK LEVEL: ${data.risk}\n`;
-    }
-    
-    body += `EXPLANATION: ${data.explanation}\n\n`;
-
-    if (includeTags && data.tags.length > 0) {
-      body += `THREAT INDICATORS:\n- ${data.tags.join('\n- ')}\n\n`;
-    }
-
-    if (includeMetadata && data.emailMetadata) {
-      body += `EXTRACTED METADATA:\n`;
-      if (data.emailMetadata.sender) body += `From: ${data.emailMetadata.sender}\n`;
-      if (data.emailMetadata.recipient) body += `To: ${data.emailMetadata.recipient}\n`;
-      if (data.emailMetadata.subject) body += `Subject: ${data.emailMetadata.subject}\n`;
-      if (data.emailMetadata.body) body += `Body Preview: ${data.emailMetadata.body.substring(0, 200)}...\n`;
-      body += `\n`;
-    }
-
-    body += `----------------------------------------\n`;
-    body += `This report was automatically generated for human review.`;
-
-    const mailtoUrl = `mailto:security-ops@example.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoUrl;
-    onComplete();
-  };
-
-  return (
-    <div className="space-y-8 bg-white/[0.04] border-2 border-white/10 p-8 rounded-3xl shadow-xl">
-      <div className="flex items-center gap-4 mb-2">
-        <Forward className="w-6 h-6 text-cyan-400" />
-        <h3 className="text-base font-black uppercase tracking-widest">{t.forwardAnalysis}</h3>
-      </div>
-      
-      <div className="space-y-5">
-        <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-4">{t.selectData}</p>
-        
-        <label className="flex items-center gap-4 cursor-pointer group">
-          <input 
-            type="checkbox" 
-            checked={includeRisk} 
-            onChange={() => {
-              setIncludeRisk(!includeRisk);
-              setError(null);
-            }}
-            className="w-6 h-6 rounded-lg border-white/20 bg-white/5 text-cyan-400 focus:ring-cyan-400/50 transition-all"
-          />
-          <span className="text-base font-bold text-white/60 group-hover:text-white transition-colors">{t.includeRisk}</span>
-        </label>
-
-        <label className="flex items-center gap-4 cursor-pointer group">
-          <input 
-            type="checkbox" 
-            checked={includeTags} 
-            onChange={() => {
-              setIncludeTags(!includeTags);
-              setError(null);
-            }}
-            className="w-6 h-6 rounded-lg border-white/20 bg-white/5 text-cyan-400 focus:ring-cyan-400/50 transition-all"
-          />
-          <span className="text-base font-bold text-white/60 group-hover:text-white transition-colors">{t.includeTags}</span>
-        </label>
-
-        {data.emailMetadata && (
-          <label className="flex items-center gap-4 cursor-pointer group">
-            <input 
-              type="checkbox" 
-              checked={includeMetadata} 
-              onChange={() => {
-                setIncludeMetadata(!includeMetadata);
-                setError(null);
-              }}
-              className="w-6 h-6 rounded-lg border-white/20 bg-white/5 text-cyan-400 focus:ring-cyan-400/50 transition-all"
-            />
-            <span className="text-base font-bold text-white/60 group-hover:text-white transition-colors">{t.includeMetadata}</span>
-          </label>
-        )}
-      </div>
-
-      <AnimatePresence>
-        {error && (
-          <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-xs font-black uppercase tracking-wider shadow-lg"
-          >
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            {error}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <button 
-        onClick={handleForward}
-        className={`w-full py-5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-3 ${
-          error ? 'bg-white/5 text-white/20' : 'bg-cyan-400 text-black hover:bg-cyan-300'
-        }`}
-      >
-        <Mail className="w-5 h-5" />
-        {t.sendNow}
-      </button>
-    </div>
-  );
-};
-
-const ScanHistory = ({ language, history, setHistory, t, isRTL, theme, getRiskColor, getRiskIcon, openModal, clearHistory, exportToCSV }: any) => {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <History className="w-5 h-5 text-cyan-400" />
-          <h2 className={`text-xl font-extrabold tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{t.historyTitle}</h2>
-        </div>
-        {history.length > 0 && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={exportToCSV}
-              className="flex items-center gap-2 text-cyan-400/60 hover:text-cyan-400 text-[10px] font-mono uppercase tracking-widest transition-colors py-2 px-4 rounded-lg bg-cyan-400/5 hover:bg-cyan-400/10"
-            >
-              <Download className="w-3 h-3" />
-              {t.exportCsv}
-            </button>
-            <button
-              onClick={clearHistory}
-              className="flex items-center gap-2 text-red-500/60 hover:text-red-500 text-[10px] font-mono uppercase tracking-widest transition-colors py-2 px-4 rounded-lg bg-red-500/5 hover:bg-red-500/10"
-            >
-              <Trash2 className="w-3 h-3" />
-              {t.clearHistory}
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        {history.length > 0 ? (
-          history.map((item: any) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              onClick={() => openModal(item)}
-              className={`group ${theme === 'dark' ? 'bg-[#151619] border-white/5 hover:border-white/20' : 'bg-white border-slate-200 hover:border-cyan-400/30 shadow-sm'} border rounded-xl p-4 transition-all cursor-pointer`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex gap-4">
-                  <div className={`mt-1 p-2 rounded-lg border ${getRiskColor(item.risk)}`}>
-                    {getRiskIcon(item.risk)}
-                  </div>
-                  <div className="space-y-2 flex-1">
-                      <div className="flex items-center justify-between flex-wrap gap-4">
-                        <div className="flex items-center gap-4">
-                          <span className={`font-black text-2xl tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{item.risk} Threat</span>
-                          {item.classification && (
-                            <span className={`text-xs font-black italic px-3 py-1 rounded-lg border ${
-                              item.classification === 'Safe' ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-cyan-400 bg-cyan-400/10 border-cyan-400/20'
-                            }`}>
-                              {t[`classification${item.classification.replace(/\s+/g, '')}`] || item.classification}
-                            </span>
-                          )}
-                          {item.action && (
-                            <span className="text-[10px] font-black bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2 py-1 rounded uppercase tracking-tighter">
-                              {item.action}
-                            </span>
-                          )}
-                          <span className={`text-xs font-bold ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase bg-white/5 px-2 py-1 rounded`}>
-                            {item.timestamp.toLocaleTimeString()} — {item.timestamp.toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                    {item.emailMetadata && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {item.emailMetadata.sender && (
-                          <span className={`text-[10px] font-bold ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-widest bg-white/5 px-2 py-1 rounded border border-white/10`}>
-                            {t.sender}: {item.emailMetadata.sender}
-                          </span>
-                        )}
-                        {item.emailMetadata.subject && (
-                          <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest bg-cyan-400/10 px-2 py-1 rounded border border-cyan-400/20">
-                            {t.subject}: {item.emailMetadata.subject}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <p className={`text-base ${theme === 'dark' ? 'text-white/60' : 'text-slate-500'} line-clamp-2 italic leading-relaxed`}>
-                      {t.historyContent}: {item.text}
-                    </p>
-                    <p className={`text-lg ${theme === 'dark' ? 'text-white/90' : 'text-slate-800'} border-l-4 border-cyan-400 pl-4 py-1 leading-relaxed font-bold`}>
-                      {item.explanation}
-                    </p>
-                  </div>
-                </div>
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ChevronRight className={`w-4 h-4 ${theme === 'dark' ? 'text-white/20' : 'text-slate-300'}`} />
-                </div>
-              </div>
-            </motion.div>
-          ))
-        ) : (
-          <div className={`py-24 text-center space-y-4 ${theme === 'dark' ? 'bg-[#151619]/50 border-white/5' : 'bg-slate-100/50 border-slate-200'} rounded-3xl border border-dashed`}>
-            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto">
-              <History className={`w-8 h-8 ${theme === 'dark' ? 'text-white/10' : 'text-slate-300'}`} />
-            </div>
-            <p className={`font-mono text-xs uppercase tracking-widest ${theme === 'dark' ? 'text-white/20' : 'text-slate-400'}`}>
-              {t.emptyHistory}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: any) {
-  const [inputText, setInputText] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(() => {
-    const saved = localStorage.getItem('sentry_last_result');
+    setIsChecking(true);
     try {
-      return saved ? JSON.parse(saved) : null;
-    } catch (e) {
-      return null;
-    }
-  });
-  const [history, setHistory] = useState<ScanHistoryItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'scanner' | 'history' | 'family' | 'settings'>('scanner');
-  const [showModal, setShowModal] = useState(false);
-  const [showHelpModal, setShowHelpModal] = useState(false);
-  const [modalData, setModalData] = useState<ScanResult | null>(null);
-  const [showForwardScanner, setShowForwardScanner] = useState(false);
-  const [showForwardModal, setShowForwardModal] = useState(false);
-  const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
-
-  const uiLanguage = language === 'Auto' ? 'English' : language;
-  const t = translations[uiLanguage];
-  const isRTL = language === 'Arabic';
-
-  const languages = [
-    { code: 'AUTO', name: 'Auto' },
-    { code: 'EN', name: 'English' },
-    { code: 'AR', name: 'Arabic' },
-    { code: 'ES', name: 'Spanish' },
-    { code: 'FR', name: 'French' },
-    { code: 'DE', name: 'German' },
-    { code: 'NL', name: 'Dutch' }
-  ] as const;
-
-  const liveSignals = useMemo(() => {
-    if (!inputText.trim()) return [];
-    
-    const signals: { type: string, label: string, severity: 'warn' | 'crit' }[] = [];
-    const text = inputText.toLowerCase();
-
-    // Urgency Patterns
-    if (/\b(urgent|immediately|asap|24 hours|expire|suspended|closed|action required)\b/.test(text)) {
-      signals.push({ type: 'Urgency', label: 'High Urgency Detected', severity: 'crit' });
-    }
-
-    // Financial Triggers
-    if (/\b(bank|account|transfer|wires|payment|prize|won|reward|lottery|crypto|bitcoin)\b/.test(text)) {
-      signals.push({ type: 'Financial', label: 'Financial Trigger Keywords', severity: 'warn' });
-    }
-
-    // Credential Harvesting
-    if (/\b(password|login|verify|identity|ssn|credentials|security code|otp)\b/.test(text)) {
-      signals.push({ type: 'Auth', label: 'Sensitive Data Request', severity: 'crit' });
-    }
-
-    // Link/Action patterns
-    if (/\b(click here|link below|bit\.ly|t\.co|shorturl)\b/.test(text)) {
-      signals.push({ type: 'Action', label: 'Suspicious Call to Action', severity: 'warn' });
-    }
-
-    return signals;
-  }, [inputText]);
-
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('obitrex_history');
-    if (savedHistory) {
-      try {
-        const parsed = JSON.parse(savedHistory);
-        const now = new Date().getTime();
-        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-        // Filter out entries older than 7 days and convert strings back to Date objects
-        const filteredHistory = parsed
-          .map((item: any) => ({
-            ...item,
-            timestamp: new Date(item.timestamp)
-          }))
-          .filter((item: any) => {
-            return (now - item.timestamp.getTime()) < SEVEN_DAYS_MS;
-          });
-
-        setHistory(filteredHistory);
-      } catch (e) {
-        console.error('Failed to load history', e);
+      const headers = await getAuthHeaders();
+      if (!headers.Authorization) {
+        setError(copy.needAuth);
+        return;
       }
-    }
-  }, []);
 
-  useEffect(() => {
-    localStorage.setItem('obitrex_history', JSON.stringify(history));
-  }, [history]);
+      const languageCodeMap: Record<string, string> = {
+        English: 'en',
+        Arabic: 'ar',
+        French: 'fr',
+        Spanish: 'es',
+        German: 'de',
+        Dutch: 'nl',
+      };
 
-  useEffect(() => {
-    if (result) {
-      localStorage.setItem('obitrex_last_result', JSON.stringify(result));
-    } else {
-      localStorage.removeItem('obitrex_last_result');
-    }
-  }, [result]);
+      const response = await fetch('/api/v1/scans/analyze', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          contentType: 'url',
+          content: submitted,
+          language: languageCodeMap[language] || 'en',
+        }),
+      });
 
-  const openModal = (data: ScanResult) => {
-    setModalData(data);
-    setShowForwardModal(false);
-    setShowModal(true);
-  };
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        setError(payload?.message || copy.serviceDown);
+        setResult({ verdict: 'unknown', riskScore: null, reasons: [], checkedAt: new Date(), url: submitted });
+        return;
+      }
 
-  const handleScan = async () => {
-    if (!inputText.trim() || isScanning) return;
+      const data = await response.json();
+      const scan = data?.scan ?? {};
+      const evidence = data?.evidence ?? {};
 
-    console.log("Obitrex: Initiating scan protocol for content length:", inputText.length);
-    setIsScanning(true);
-    setResult(null);
-    setShowForwardScanner(false);
+      const verdict: Verdict =
+        scan.verdict === 'safe' || scan.verdict === 'suspicious' || scan.verdict === 'dangerous'
+          ? scan.verdict
+          : 'unknown';
 
-    try {
-      const scanResult = await scanText(inputText, language);
-      console.log("Obitrex: Scan complete. Result:", scanResult);
-      setResult(scanResult);
-      
-      // Send family alert if user is a senior and threat is high
-      if (profile?.role === 'senior' && profile.guardian_id && (scanResult.risk === 'High' || (scanResult.risk as string) === 'Critical')) {
+      const reasons: string[] = [];
+      if (Array.isArray(evidence.details)) {
+        for (const detail of evidence.details) {
+          if (typeof detail === 'string' && detail.trim() && reasons.length < 3) reasons.push(detail.trim());
+        }
+      }
+      if (reasons.length === 0 && typeof scan.explanation === 'string' && scan.explanation.trim()) {
+        reasons.push(scan.explanation.trim());
+      }
+
+      setResult({
+        verdict,
+        riskScore: typeof scan.riskScore === 'number' ? scan.riskScore : null,
+        reasons: reasons.slice(0, 3),
+        checkedAt: new Date(),
+        url: submitted,
+      });
+
+      if (profile?.role === 'senior' && profile.guardian_id && (verdict === 'dangerous' || scan.riskLevel === 'high' || scan.riskLevel === 'critical')) {
         await (supabase.from('family_alerts') as any).insert({
           senior_id: profile.id,
           guardian_id: profile.guardian_id,
           alert_type: 'critical_threat',
-          message: `${profile.full_name || 'Senior'} received a ${scanResult.risk} threat.`,
-          is_read: false
+          message: `${profile.full_name || 'Family member'} checked a dangerous link: ${submitted.slice(0, 120)}`,
+          is_read: false,
         });
       }
-      
-      const newHistoryItem: ScanHistoryItem = {
-        id: crypto.randomUUID(),
-        text: inputText,
-        ...scanResult,
-        timestamp: new Date()
-      };
-      
-      setHistory(prev => [newHistoryItem, ...prev].slice(0, 50));
-    } catch (error) {
-      console.error('Scan failed', error);
+
+      setUrl('');
+    } catch (err) {
+      console.error('Link check failed:', err);
+      setError(copy.serviceDown);
+      setResult({ verdict: 'unknown', riskScore: null, reasons: [], checkedAt: new Date(), url: submitted });
     } finally {
-      setIsScanning(false);
+      setIsChecking(false);
+      await onChecked();
     }
   };
 
-  const clearHistory = () => {
+  const meta = result ? verdictMeta(result.verdict, copy) : null;
+
+  return (
+    <div className="space-y-8" dir={isRtl ? 'rtl' : 'ltr'}>
+      <section
+        className={`rounded-[28px] border p-6 md:p-8 space-y-6 ${
+          dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+        }`}
+      >
+        <header className="space-y-2">
+          <h1 className={`text-2xl md:text-3xl font-black tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
+            {copy.title}
+          </h1>
+          <p className={`text-sm leading-relaxed ${dark ? 'text-white/60' : 'text-slate-600'}`}>{copy.subtitle}</p>
+        </header>
+
+        <form onSubmit={handleCheck} className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Link2 className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${isRtl ? 'right-4' : 'left-4'} text-slate-400`} />
+            <input
+              type="text"
+              inputMode="url"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder={copy.placeholder}
+              aria-label={copy.title}
+              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-medium outline-none focus:border-cyan-400 ${
+                dark ? 'bg-[#07090A] border-white/10 text-white placeholder:text-white/30' : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isChecking || !url.trim()}
+            className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-black uppercase tracking-widest text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
+          >
+            {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+            {isChecking ? copy.checking : copy.button}
+          </button>
+        </form>
+
+        {error && (
+          <p role="alert" className="text-xs font-bold text-rose-400">
+            {error}
+          </p>
+        )}
+
+        <AnimatePresence>
+          {result && meta && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={`rounded-2xl border p-6 space-y-5 ${meta.tone}`}
+            >
+              <div className="flex items-center gap-4">
+                {meta.icon}
+                <div className="space-y-1">
+                  <p className="text-xl font-black uppercase tracking-tight">{meta.label}</p>
+                  <p className="text-xs font-mono opacity-70 break-all">{result.url}</p>
+                </div>
+                {result.riskScore !== null && (
+                  <div className="ms-auto text-end">
+                    <p className="text-[10px] uppercase tracking-widest opacity-70">{copy.score}</p>
+                    <p className="text-2xl font-black">{result.riskScore}</p>
+                  </div>
+                )}
+              </div>
+
+              {result.reasons.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-70">{copy.reasons}</p>
+                  <ul className="space-y-1 text-sm font-medium">
+                    {result.reasons.map((reason, index) => (
+                      <li key={index} className="flex gap-2">
+                        <ChevronRight className="w-4 h-4 shrink-0 mt-0.5 opacity-60" />
+                        <span>{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-70">{copy.nextSteps}</p>
+                <p className="text-sm font-semibold leading-relaxed">{meta.next}</p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={`text-xs font-black uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
+          {copy.recent}
+        </h2>
+        {history.length === 0 ? (
+          <p className={`text-sm ${dark ? 'text-white/40' : 'text-slate-500'}`}>{copy.recentEmpty}</p>
+        ) : (
+          <ul className="space-y-2">
+            {history.slice(0, 5).map((row) => {
+              const rowMeta = verdictMeta(row.verdict, copy);
+              return (
+                <li
+                  key={row.id}
+                  className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs ${
+                    dark ? 'bg-[#0E1012] border-white/5 text-white/70' : 'bg-white border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${rowMeta.tone}`}>
+                    {rowMeta.label}
+                  </span>
+                  <span className="truncate font-mono">{row.content_preview || '—'}</span>
+                  <span className="ms-auto shrink-0 text-[10px] uppercase tracking-wider opacity-50">
+                    {row.timestamp.toLocaleString()}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// History
+// ---------------------------------------------------------------------------
+
+function HistoryView({
+  copy,
+  language,
+  theme,
+  history,
+  onClear,
+  onExport,
+}: {
+  copy: Record<string, string>;
+  language: UiLanguage;
+  theme: 'light' | 'dark';
+  history: ScanRow[];
+  onClear: () => void;
+  onExport: () => void;
+}) {
+  const isRtl = language === 'Arabic';
+  const dark = theme === 'dark';
+
+  return (
+    <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className={`text-2xl font-black tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
+        <div className="ms-auto flex gap-2">
+          <button
+            onClick={onExport}
+            disabled={history.length === 0}
+            className={`rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 ${
+              dark ? 'border-white/10 text-white/70 hover:text-white' : 'border-slate-200 text-slate-600'
+            }`}
+          >
+            <Download className="w-3 h-3 inline me-1" />
+            {copy.exportCsv}
+          </button>
+          <button
+            onClick={onClear}
+            disabled={history.length === 0}
+            className="rounded-xl border border-rose-400/30 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-rose-400 disabled:opacity-40"
+          >
+            <Trash2 className="w-3 h-3 inline me-1" />
+            {copy.clearHistory}
+          </button>
+        </div>
+      </div>
+
+      <HistoryDashboardChart history={history} language={language} theme={theme} />
+
+      {history.length === 0 ? (
+        <p className={`text-sm ${dark ? 'text-white/40' : 'text-slate-500'}`}>{copy.emptyHistory}</p>
+      ) : (
+        <ul className="space-y-2">
+          {history.map((row) => {
+            const rowMeta = verdictMeta(row.verdict, copy);
+            return (
+              <li
+                key={row.id}
+                className={`rounded-xl border px-4 py-3 space-y-1 ${
+                  dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${rowMeta.tone}`}>
+                    {rowMeta.label}
+                  </span>
+                  <span className={`truncate font-mono text-xs ${dark ? 'text-white/70' : 'text-slate-700'}`}>
+                    {row.content_preview || '—'}
+                  </span>
+                  <span className="ms-auto shrink-0 text-[10px] uppercase tracking-wider opacity-50">
+                    {row.timestamp.toLocaleString()}
+                  </span>
+                </div>
+                {row.explanation && (
+                  <p className={`text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-600'}`}>{row.explanation}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------------
+
+interface DashboardProps {
+  user: any;
+  profile: any;
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
+  theme: 'light' | 'dark';
+  setTheme: (theme: 'light' | 'dark') => void;
+}
+
+function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: DashboardProps) {
+  const uiLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
+  const copy = COPY[uiLanguage];
+  const isRtl = uiLanguage === 'Arabic';
+  const dark = theme === 'dark';
+
+  const [activeTab, setActiveTab] = useState<TabId>('scanner');
+  const [history, setHistory] = useState<ScanRow[]>([]);
+  const [showHelp, setShowHelp] = useState(false);
+
+  const fetchHistory = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('scan_history')
+        .select('id, content_preview, verdict, risk_level, threat_type, processing_status, risk_score, explanation, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error('Could not load scan history:', error.message);
+        return;
+      }
+
+      setHistory(
+        (data ?? []).map((row: any) => ({
+          id: row.id,
+          content_preview: row.content_preview,
+          verdict:
+            row.verdict === 'safe' || row.verdict === 'suspicious' || row.verdict === 'dangerous'
+              ? (row.verdict as Verdict)
+              : 'unknown',
+          risk_level: row.risk_level,
+          threat_type: row.threat_type,
+          processing_status: row.processing_status,
+          risk_score: row.risk_score,
+          explanation: row.explanation,
+          created_at: row.created_at,
+          timestamp: new Date(row.created_at),
+          risk: rowRisk(row.risk_level),
+        }))
+      );
+    } catch (error) {
+      console.error('Scan history request failed:', error);
+    }
+  }, [user.id]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  const clearHistory = async () => {
+    try {
+      await (supabase.from('scan_history') as any).delete().eq('user_id', user.id);
+    } catch (error) {
+      console.error('Could not clear scan history:', error);
+    }
     setHistory([]);
-    localStorage.removeItem('obitrex_history');
   };
 
-  const exportToCSV = () => {
+  const exportCsv = () => {
     if (history.length === 0) return;
-
-    const headers = ['Timestamp', 'Original Text', 'Risk Level', 'Explanation'];
-    const rows = history.map(item => [
-      item.timestamp.toISOString(),
-      `"${item.text.replace(/"/g, '""').replace(/\n/g, ' ')}"`, // Escape quotes and remove newlines for CSV
-      item.risk,
-      `"${item.explanation.replace(/"/g, '""')}"`
-    ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const rows = [
+      ['Created at', 'Link', 'Verdict', 'Risk level', 'Status', 'Explanation'],
+      ...history.map((row) => [
+        row.created_at,
+        row.content_preview ?? '',
+        row.verdict,
+        row.risk_level ?? '',
+        row.processing_status ?? '',
+        (row.explanation ?? '').replace(/\s+/g, ' '),
+      ]),
+    ];
+    const csv = rows.map((cells) => cells.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `obitrex_audit_log_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
+    link.href = URL.createObjectURL(blob);
+    link.download = `link-checks-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   const handleLogout = async () => {
-    console.log("Obitrex: Initiating sign out protocol...");
     try {
       await supabase.auth.signOut();
-      localStorage.removeItem('obitrex_last_result');
-      // Auth state change will handle redirection
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error('Sign out failed:', error);
     }
   };
 
-  const getRiskColor = (risk: string) => {
-    switch (risk) {
-      case 'High': return 'text-red-500 bg-red-500/10 border-red-500/20';
-      case 'Medium': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-      case 'Low': return 'text-cyan-400 bg-cyan-400/10 border-cyan-400/20';
-      default: return 'text-gray-500 bg-gray-500/10 border-gray-500/20';
-    }
-  };
-
-  const getRiskIcon = (risk: string) => {
-    switch (risk) {
-      case 'High': return <ShieldAlert className="w-5 h-5 text-red-500" />;
-      case 'Medium': return <Info className="w-5 h-5 text-amber-500" />;
-      case 'Low': return <ShieldCheck className="w-5 h-5 text-cyan-400" />;
-      default: return <Shield className="w-5 h-5 text-gray-500" />;
-    }
-  };
-
-  const tabs = [
-    { id: 'scanner', icon: Shield, label: language === 'Arabic' ? 'الفحص' : 'Scanner' },
-    { id: 'history', icon: History, label: language === 'Arabic' ? 'التنبيهات' : 'History' },
-    { id: 'family', icon: Users, label: language === 'Arabic' ? 'العائلة' : 'Family' },
-    { id: 'settings', icon: Settings, label: language === 'Arabic' ? 'الإعدادات' : 'Settings' }
+  const tabs: { id: TabId; label: string; icon: any }[] = [
+    { id: 'scanner', label: copy.tabScanner, icon: ShieldCheck },
+    { id: 'history', label: copy.tabHistory, icon: HistoryIcon },
+    { id: 'family', label: copy.tabFamily, icon: Users },
+    { id: 'settings', label: copy.tabSettings, icon: Languages },
   ];
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${theme === 'dark' ? 'bg-[#06080A] text-[#E4E3E0]' : 'bg-slate-50 text-slate-900'} font-sans selection:bg-cyan-400 selection:text-black ${isRTL ? 'text-right' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Sidebar for Desktop */}
-      <aside className={`fixed top-0 bottom-0 ${isRTL ? 'right-0 border-l' : 'left-0 border-r'} w-24 hidden md:flex flex-col items-center py-10 space-y-8 ${theme === 'dark' ? 'bg-[#0D0D0D] border-white/5' : 'bg-white border-slate-200'} z-50`}>
-        <div className="flex justify-center w-full">
-          <AppLogo className="h-12 object-contain mx-auto" />
-        </div>
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
+    <div
+      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'bg-[#06080A] text-white' : 'bg-slate-50 text-slate-900'}`}
+      dir={isRtl ? 'rtl' : 'ltr'}
+    >
+      <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[#06080A]/90' : 'border-slate-200 bg-white/90'}`}>
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+          <AppLogo />
+          <div className="leading-tight">
+            <p className="text-sm font-black tracking-tight">Cyberguard</p>
+            <p className={`text-[10px] uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
+              {translations[uiLanguage]?.tagline ?? 'Simple digital protection'}
+            </p>
+          </div>
+
+          <div className="ms-auto flex items-center gap-1">
+            <NotificationSystem language={uiLanguage} theme={theme} />
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`group flex flex-col items-center gap-1.5 transition-all duration-300 ${isActive ? 'scale-110' : 'hover:scale-105'}`}
+              onClick={() => setTheme(dark ? 'light' : 'dark')}
+              aria-label="Toggle theme"
+              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
             >
-              <div className={`p-3.5 rounded-2xl transition-all duration-300 ${isActive ? 'bg-cyan-400/10 text-cyan-400' : 'text-[#888888] hover:text-slate-400 dark:hover:text-white'}`}>
-                <Icon className="w-6 h-6" />
-              </div>
-              <span className={`text-[10px] font-bold uppercase tracking-tighter transition-colors duration-300 ${isActive ? 'text-cyan-400' : 'text-[#888888]'} ${isRTL ? 'font-cairo' : ''}`}>
-                {tab.label}
-              </span>
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-          );
-        })}
-        
-        <div className="mt-auto pb-4 flex flex-col items-center gap-4">
-           <button 
-             onClick={() => setShowHelpModal(true)}
-             className={`p-3.5 rounded-2xl transition-all ${theme === 'dark' ? 'text-[#888888] hover:text-cyan-400 hover:bg-cyan-400/5' : 'text-slate-400 hover:text-cyan-600 hover:bg-cyan-50'}`}
-             title="Help Centre"
-           >
-             <HelpCircle className="w-6 h-6" />
-           </button>
-           <button 
-             onClick={handleLogout}
-             className="p-3.5 rounded-2xl text-[#888888] hover:text-red-500 hover:bg-red-500/5 transition-all"
-             title="Log Out"
-           >
-             <LogOut className="w-6 h-6" />
-           </button>
-        </div>
-      </aside>
-
-      {/* Main Content Container */}
-      <div className={`relative max-w-6xl mx-auto px-6 py-12 ${isRTL ? 'md:pr-32' : 'md:pl-32'} pb-32`}>
-        {/* Background Decor */}
-        {theme === 'dark' && (
-          <div className="fixed inset-0 overflow-hidden pointer-events-none opacity-20">
-            <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-cyan-400/10 rounded-full blur-[120px]" />
-            <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-cyan-400/10 rounded-full blur-[120px]" />
-            <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-150" />
-          </div>
-        )}
-
-        {/* Header */}
-        <header className={`flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 border-b ${theme === 'dark' ? 'border-white/5' : 'border-slate-200'} pb-8`}>
-          <div>
-            <div className="flex items-center gap-4 mb-2">
-              <AppLogo className="h-12 object-contain" />
-              <h1 className={`text-4xl font-extrabold tracking-tighter ${theme === 'dark' ? 'bg-gradient-to-br from-white via-white to-cyan-400/50 bg-clip-text text-transparent' : 'text-slate-900'} drop-shadow-sm leading-none`}>
-                Obitrex
-              </h1>
-            </div>
-            <p className="text-cyan-400 text-sm font-bold uppercase tracking-widest mb-4">
-              {t.slogan}
-            </p>
-            <p className={`${theme === 'dark' ? 'text-white/60' : 'text-slate-500'} max-w-md text-base leading-relaxed`}>
-              {t.tagline} <br />
-              {t.engine}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-             <NotificationSystem language={uiLanguage} theme={theme} />
-             <button 
-               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-               className={`p-3 rounded-2xl transition-all shadow-sm border ${theme === 'dark' ? 'bg-white/5 border-white/10 text-white/60' : 'bg-white border-slate-200 text-slate-500'}`}
-             >
-               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-             </button>
-             <div className="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold border-2 border-white dark:border-white/10 shadow-lg uppercase">
-                {profile?.full_name?.[0] || user?.email?.[0] || 'U'}
-             </div>
-          </div>
-        </header>
-
-        <main>
-          <AnimatePresence mode="wait">
-            {activeTab === 'scanner' && (
-              <motion.div
-                key="scanner"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className="space-y-12"
-              >
-                {/* Input Section */}
-                <div className="space-y-6">
-                  <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500/20 to-cyan-600/20 rounded-2xl blur opacity-0 group-focus-within:opacity-100 transition duration-1000"></div>
-                    <textarea
-                      id="threat-input"
-                      value={inputText}
-                      onChange={(e) => setInputText(e.target.value)}
-                      placeholder={t.placeholder}
-                      className={`relative w-full h-[360px] ${theme === 'dark' ? 'bg-[#0E1012] border-white/10' : 'bg-white border-slate-200'} border-2 rounded-2xl p-8 text-xl focus:outline-none focus:border-cyan-400 transition-all placeholder:text-slate-400 resize-none font-sans leading-relaxed shadow-2xl`}
-                    />
-                    
-                    <div className="absolute bottom-6 right-6 flex items-center gap-6">
-                      <button
-                        id="scan-button"
-                        onClick={handleScan}
-                        disabled={!inputText.trim() || isScanning}
-                        className="flex items-center gap-3 bg-cyan-400 hover:bg-cyan-300 disabled:bg-slate-200 disabled:text-slate-400 text-black px-10 py-5 rounded-2xl text-lg font-black transition-all transform active:scale-95 shadow-[0_0_30px_rgba(34,211,238,0.4)]"
-                      >
-                        {isScanning ? (
-                          <>
-                            <Loader2 className="w-6 h-6 animate-spin" />
-                            {t.scanning.toUpperCase()}
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-6 h-6" />
-                            {t.scan.toUpperCase()}
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 px-2">
-                    <div className="flex gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                      <div className="w-1.5 h-1.5 rounded-full bg-cyan-400/40" />
-                      <div className="w-1.5 h-1.5 rounded-full bg-cyan-400/20" />
-                    </div>
-                    <p className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-[0.2em]`}>
-                      {t.historyScanning || "Neural patterns active"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Analysis Results Display */}
-                {result && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`space-y-8 pt-8 border-t-2 ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'}`}
-                  >
-                    <div className={`${theme === 'dark' ? 'bg-[#121417] border-white/10' : 'bg-white border-slate-200'} border rounded-2xl overflow-hidden shadow-2xl`}>
-                          <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-                        <div className="flex items-center gap-3">
-                          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-widest leading-none`}>{t.securityResult}</span>
-                          {result.detectedLanguage && (
-                            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'bg-white/5 text-white/30 border-white/5' : 'bg-slate-100 text-slate-500 border-slate-200'} px-2 py-0.5 rounded border uppercase tracking-tighter`}>
-                              {t.detected}: {result.detectedLanguage}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                           <span className="text-[10px] font-mono text-emerald-500 uppercase tracking-widest">{t.verifiedLog}</span>
-                        </div>
-                      </div>
-                      
-                      {/* Email Metadata Section */}
-                      {result.emailMetadata && (
-                        <div className={`px-8 py-6 border-b ${theme === 'dark' ? 'border-white/5 bg-cyan-400/[0.02]' : 'border-slate-100 bg-slate-50/50'}`}>
-                          <div className="flex items-center gap-3 mb-6">
-                            <div className={`p-2 ${theme === 'dark' ? 'bg-cyan-400/10 border-cyan-400/20' : 'bg-cyan-400/5 border-slate-200'} rounded-lg border`}>
-                              <Mail className="w-4 h-4 text-cyan-400" />
-                            </div>
-                            <div>
-                               <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-[0.2em] font-bold block">Email Forensics</span>
-                               <span className={`text-[9px] ${theme === 'dark' ? 'text-white/20' : 'text-slate-400'} uppercase tracking-widest`}>Metadata Extraction Active</span>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                              {result.emailMetadata.sender && (
-                                <div className="group">
-                                  <div className="flex items-center gap-2 mb-1.5">
-                                    <Send className={`w-3 h-3 ${theme === 'dark' ? 'text-white/20' : 'text-slate-300'}`} />
-                                    <label className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} uppercase tracking-widest`}>{t.sender}</label>
-                                  </div>
-                                  <p className={`text-xs ${theme === 'dark' ? 'text-white/80 bg-white/[0.03] border-white/5 group-hover:border-white/10' : 'text-slate-600 bg-white border-slate-100 group-hover:border-slate-200'} font-mono break-all p-3 rounded-xl border transition-colors shadow-inner`}>{result.emailMetadata.sender}</p>
-                                </div>
-                              )}
-                            </div>
-                            <div className="space-y-4">
-                              {result.emailMetadata.subject && (
-                                <div className="group">
-                                  <div className="flex items-center gap-2 mb-1.5">
-                                    <Shield className={`w-3 h-3 ${theme === 'dark' ? 'text-white/20' : 'text-slate-300'}`} />
-                                    <label className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} uppercase tracking-widest`}>{t.subject}</label>
-                                  </div>
-                                  <p className={`text-xs text-cyan-400 font-bold ${theme === 'dark' ? 'bg-white/[0.03] border-white/5 group-hover:border-white/10' : 'bg-white border-slate-100 group-hover:border-slate-200'} p-3 rounded-xl border transition-colors shadow-inner`}>{result.emailMetadata.subject}</p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Analysis Results Display */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className={`border-b ${theme === 'dark' ? 'border-white/10 bg-white/[0.02] text-white/40' : 'border-slate-100 bg-slate-50 text-slate-500'} text-xs font-bold uppercase tracking-widest ${isRTL ? 'text-right' : ''}`}>
-                              <th className="px-8 py-6 font-bold">{t.riskAssessment}</th>
-                              <th className="px-8 py-6 font-bold">{t.threatClassification}</th>
-                              <th className="px-8 py-6 font-bold">{t.technicalBriefing}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr>
-                              <td className={`px-8 py-10 align-top ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'} w-[20%] ${isRTL ? 'border-l' : 'border-r'}`}>
-                                <div className={`inline-flex items-center gap-4 p-5 rounded-2xl border-2 ${getRiskColor(result.risk)}`}>
-                                  {getRiskIcon(result.risk)}
-                                  <span className="text-3xl font-black uppercase tracking-tight">{result.risk}</span>
-                                </div>
-                              </td>
-                          <td className={`px-8 py-10 align-top ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'} w-[30%] ${isRTL ? 'border-l' : 'border-r'}`}>
-                            <div className="space-y-4">
-                              <div className="space-y-2">
-                                <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-widest block`}>{t.detected}</span>
-                                <p className={`text-2xl font-black italic tracking-tighter ${
-                                  result.classification === 'Safe' ? 'text-emerald-500' : 'text-cyan-400'
-                                }`}>
-                                  {t[`classification${result.classification.replace(/\s+/g, '')}`] || result.classification}
-                                </p>
-                              </div>
-                              {result.action && (
-                                <div className={`pt-4 border-t ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'} space-y-1`}>
-                                  <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} uppercase tracking-widest block`}>Recommended Action</span>
-                                  <p className={`text-base font-black ${result.risk === 'High' ? 'text-red-500' : 'text-cyan-400'} uppercase tracking-widest`}>
-                                    {result.action}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                              <td className="px-8 py-10 align-top">
-                                <p className={`leading-relaxed italic font-bold text-2xl ${theme === 'dark' ? 'text-white' : 'text-slate-900'} ${isRTL ? 'text-right' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
-                                  "{result.explanation}"
-                                </p>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Threat Indicators Container */}
-                      <div className="px-8 py-6 border-t border-white/5">
-                        <h3 className={`text-[10px] font-bold ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-[0.3em] mb-4`}>{t.threatIndicators}</h3>
-                        <div className="flex flex-wrap gap-2">
-                          {result.tags.length > 0 ? result.tags.map(tag => (
-                            <motion.span 
-                              key={tag}
-                              initial={{ scale: 0.9, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              className="bg-cyan-500/10 border border-cyan-500/30 px-3 py-1.5 rounded-lg text-[10px] font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2"
-                            >
-                              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]" />
-                              {tag}
-                            </motion.span>
-                          )) : (
-                            <span className="text-white/40 font-bold text-[10px] uppercase italic">{t.noIndicators}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="max-w-md space-y-8">
-                       {showForwardScanner ? (
-                         <motion.div
-                           initial={{ opacity: 0, scale: 0.95 }}
-                           animate={{ opacity: 1, scale: 1 }}
-                         >
-                           <ForwardingOptions 
-                             data={result} 
-                             language={uiLanguage} 
-                             onComplete={() => setShowForwardScanner(false)} 
-                           />
-                         </motion.div>
-                       ) : (
-                         <button
-                           onClick={() => setShowForwardScanner(true)}
-                           className={`w-full py-4 ${theme === 'dark' ? 'bg-white/[0.03] border-white/10 text-white/60 hover:bg-white/[0.08]' : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'} border rounded-2xl flex items-center justify-center gap-3 text-[10px] font-bold uppercase tracking-widest hover:text-white transition-all shadow-sm`}
-                         >
-                           <Forward className="w-4 h-4" />
-                           {t.forwardToSecurity}
-                         </button>
-                       )}
-                       <FeedbackForm language={uiLanguage} />
-                    </div>
-                  </motion.div>
-                )}
-                
-                {!result && !isScanning && (
-                   <div className={`py-24 text-center border-2 border-dashed ${theme === 'dark' ? 'border-white/5' : 'border-slate-200'} rounded-3xl opacity-20`}>
-                      <Shield className="w-16 h-16 mx-auto mb-4" />
-                      <p className="text-sm font-mono uppercase tracking-widest">{t.emptyHistory.split('.')[0]} // Idle</p>
-                   </div>
-                )}
-              </motion.div>
-            )}
-
-            {activeTab === 'history' && (
-              <motion.div
-                key="history"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="space-y-6"
-              >
-                <ScanHistory language={uiLanguage} history={history} setHistory={setHistory} t={t} isRTL={isRTL} theme={theme} getRiskColor={getRiskColor} getRiskIcon={getRiskIcon} openModal={openModal} clearHistory={clearHistory} exportToCSV={exportToCSV} />
-              </motion.div>
-            )}
-
-            {activeTab === 'family' && (
-              <motion.div
-                key="family"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-              >
-                <FamilyShield language={uiLanguage} />
-              </motion.div>
-            )}
-
-            {activeTab === 'settings' && (
-              <motion.div
-                key="settings"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-              >
-                <SettingsView 
-                  language={language} 
-                  setLanguage={setLanguage} 
-                  theme={theme} 
-                  setTheme={setTheme} 
-                  user={user}
-                  profile={profile}
-                  onLogout={handleLogout}
-                  onOpenHelp={() => setShowHelpModal(true)}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </main>
-
-        <footer className={`mt-24 pt-12 border-t ${theme === 'dark' ? 'border-white/10' : 'border-slate-200'} flex flex-col md:flex-row justify-between gap-12 pb-12`}>
-          <div className="space-y-4">
-            <div className={`flex items-center gap-3 group cursor-help ${isRTL ? 'flex-row-reverse' : ''}`}>
-              <div className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)] animate-pulse" />
-              <span className={`text-sm font-bold ${theme === 'dark' ? 'text-white/60' : 'text-slate-500'} uppercase tracking-widest`}>
-                {t.systemNominal}
-              </span>
-            </div>
-            <p className={`text-xs ${theme === 'dark' ? 'text-white/20' : 'text-slate-400'} max-w-sm uppercase font-bold tracking-widest leading-relaxed ${isRTL ? 'text-right' : ''}`}>
-              Obitrex Terminal v1.1.0 <br />
-              Created for digital safety and analysis aid.
-            </p>
-          </div>
-          
-          <div className={`flex items-end gap-10 text-xs font-bold ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-widest ${isRTL ? 'flex-row-reverse' : ''}`}>
-            <div className={`flex flex-col gap-2 ${isRTL ? 'items-start' : 'items-end'}`}>
-              <span>{t.securityLevel}</span>
-              <span className="text-cyan-400 font-black opacity-100 text-sm tracking-tighter">{t.restricted}</span>
-            </div>
-            <div className={`flex flex-col gap-2 ${isRTL ? 'items-start' : 'items-end'}`}>
-              <span>{t.dataCenter}</span>
-              <span className={`${theme === 'dark' ? 'text-white' : 'text-slate-900'} opacity-80 leading-none`}>{t.region}</span>
-            </div>
-          </div>
-        </footer>
-      </div>
-
-      {/* Bottom Navigation for Mobile */}
-      <nav className={`fixed bottom-6 left-6 right-6 h-20 ${theme === 'dark' ? 'bg-[#0D0D0D]/80 border-white/10' : 'bg-white/80 border-slate-200'} backdrop-blur-2xl border rounded-[28px] md:hidden flex items-center justify-around px-4 z-50 shadow-2xl`}>
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex flex-col items-center gap-1 transition-all duration-300 ${isActive ? 'scale-110' : 'scale-100'}`}
+              onClick={() => setShowHelp(true)}
+              aria-label={copy.help}
+              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
             >
-              <div className={`p-3 rounded-2xl transition-all duration-300 ${isActive ? 'bg-cyan-400 text-black shadow-lg shadow-cyan-500/30' : 'text-[#888888]'}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <span className={`text-[9px] font-bold uppercase tracking-tighter ${isActive ? 'text-cyan-400' : 'text-[#888888]'} ${isRTL ? 'font-cairo' : ''}`}>
-                {tab.label}
-              </span>
+              <HelpCircle className="w-4 h-4" />
             </button>
-          );
-        })}
-      </nav>
-
-      {/* Threat Alert Modal */}
-      <AnimatePresence>
-        {showModal && modalData && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowModal(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-2xl bg-[#151619] border border-white/10 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]"
+            <button
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
             >
-              <div className={`h-2 w-full ${modalData.risk === 'High' ? 'bg-red-500' : 'bg-amber-500'}`} />
-              
-              <button 
-                onClick={() => setShowModal(false)}
-                className="absolute top-6 right-6 p-2 hover:bg-white/5 rounded-full transition-colors text-white/40 hover:text-white"
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 pb-2">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-black uppercase tracking-widest transition ${
+                  isActive
+                    ? 'bg-cyan-400 text-black'
+                    : dark
+                      ? 'text-white/50 hover:text-white'
+                      : 'text-slate-500 hover:text-slate-900'
+                }`}
               >
-                <X className="w-5 h-5" />
+                <Icon className="w-3.5 h-3.5" />
+                {tab.label}
               </button>
+            );
+          })}
+        </nav>
+      </header>
 
-              <div className="p-8 md:p-12">
-                <div className="flex items-center gap-4 mb-8">
-                  <div className={`p-4 rounded-2xl ${modalData.risk === 'High' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
-                    <ShieldAlert className="w-8 h-8" />
-                  </div>
-                  <div>
-                    <h2 className="text-3xl font-black tracking-tighter uppercase italic leading-none">
-                      {modalData.risk} {t.modalRisk}
-                    </h2>
-                    <div className="flex flex-wrap gap-3 mt-4">
-                       {modalData.tags?.map(tag => (
-                          <span key={tag} className="text-white/60 font-bold text-xs uppercase tracking-widest border-2 border-white/20 px-3 py-1 rounded-xl bg-white/5">
-                            {tag}
-                          </span>
-                       ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid gap-8">
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-white/40">{t.briefing}</h3>
-                    <p className={`text-white leading-relaxed italic font-bold text-2xl border-cyan-400 py-4 ${isRTL ? 'border-r-4 pr-8 text-right' : 'border-l-4 pl-8'}`} dir={isRTL ? 'rtl' : 'ltr'}>
-                      "{modalData.explanation}"
-                    </p>
-                  </div>
-
-                  {modalData.emailMetadata && (
-                    <div className="space-y-6 bg-white/[0.06] border-2 border-white/20 rounded-3xl p-8 shadow-2xl">
-                      <div className="flex items-center gap-4 mb-6">
-                        <div className="p-2.5 bg-cyan-400/10 rounded-xl border-2 border-cyan-400/30">
-                          <Mail className="w-5 h-5 text-cyan-400" />
-                        </div>
-                        <span className="text-sm font-black text-cyan-400 uppercase tracking-widest">Extracted Forensics</span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {modalData.emailMetadata.sender && (
-                          <div className="space-y-2">
-                            <span className="text-xs font-bold text-white/40 uppercase block tracking-widest">{t.sender}</span>
-                            <span className="text-sm font-bold text-white/90 block truncate bg-white/10 p-3 rounded-xl border border-white/10">{modalData.emailMetadata.sender}</span>
-                          </div>
-                        )}
-                        {modalData.emailMetadata.recipient && (
-                          <div className="space-y-2">
-                            <span className="text-xs font-bold text-white/40 uppercase block tracking-widest">{t.recipient}</span>
-                            <span className="text-sm font-bold text-white/90 block truncate bg-white/10 p-3 rounded-xl border border-white/10">{modalData.emailMetadata.recipient}</span>
-                          </div>
-                        )}
-                        {modalData.emailMetadata.subject && (
-                          <div className="space-y-2">
-                            <span className="text-xs font-bold text-white/40 uppercase block tracking-widest">{t.subject}</span>
-                            <span className="text-sm font-bold text-cyan-400 block truncate bg-cyan-400/10 p-3 rounded-xl border border-cyan-400/20">{modalData.emailMetadata.subject}</span>
-                          </div>
-                        )}
-                      </div>
-                      {modalData.emailMetadata.body && (
-                        <div className="space-y-2 pt-4">
-                           <span className="text-xs font-bold text-white/40 uppercase block tracking-widest">{t.bodyLabel}</span>
-                           <p className="text-base text-white/70 leading-relaxed italic bg-white/10 p-5 rounded-xl border border-white/10">
-                             "{modalData.emailMetadata.body.length > 200 ? `${modalData.emailMetadata.body.substring(0, 200)}...` : modalData.emailMetadata.body}"
-                           </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  
-                  <div className="space-y-6">
-                    <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-white/40">{t.countermeasures}</h3>
-                    <div className="bg-red-500/10 border-2 border-red-500/20 p-8 rounded-3xl flex items-start gap-6 shadow-xl">
-                      <AlertTriangle className="w-10 h-10 text-red-500 flex-shrink-0" />
-                      <div>
-                        <p className="text-lg font-black text-white uppercase tracking-tight">{t.doNotInteract}</p>
-                        <p className="text-sm text-white/80 mt-2 leading-relaxed font-bold">{t.countermeasuresDesc}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {showForwardModal ? (
-                    <ForwardingOptions 
-                      data={modalData} 
-                      language={uiLanguage} 
-                      onComplete={() => setShowForwardModal(false)} 
-                    />
-                  ) : (
-                    <button
-                      onClick={() => setShowForwardModal(true)}
-                      className="w-full py-6 bg-cyan-400 text-black rounded-2xl flex items-center justify-center gap-4 text-xs font-black uppercase tracking-widest hover:bg-cyan-300 transition-all shadow-2xl active:scale-95"
-                    >
-                      <Forward className="w-6 h-6" />
-                      {t.forwardToSecurity}
-                    </button>
-                  )}
-                </div>
-
-                <div className="mt-8 pt-8 border-t border-white/5">
-                  <FeedbackForm language={uiLanguage} onDismiss={() => setShowModal(false)} />
-                </div>
-
-                <div className="mt-8 flex justify-end">
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="px-8 py-3 bg-white text-black rounded-xl font-bold hover:bg-cyan-400 transition-colors shadow-lg active:scale-95"
-                  >
-                    {t.modalUnderstand}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {activeTab === 'scanner' && (
+          <Scanner
+            copy={copy}
+            language={uiLanguage}
+            theme={theme}
+            history={history}
+            onChecked={fetchHistory}
+            profile={profile}
+          />
         )}
-      </AnimatePresence>
 
-      {/* Help Centre Modal */}
+        {activeTab === 'history' && (
+          <HistoryView
+            copy={copy}
+            language={uiLanguage}
+            theme={theme}
+            history={history}
+            onClear={clearHistory}
+            onExport={exportCsv}
+          />
+        )}
+
+        {activeTab === 'family' && <FamilyShield language={uiLanguage} />}
+
+        {activeTab === 'settings' && (
+          <SettingsView
+            language={language}
+            setLanguage={setLanguage}
+            theme={theme}
+            setTheme={setTheme}
+            user={user}
+            profile={profile}
+            onLogout={handleLogout}
+            onOpenHelp={() => setShowHelp(true)}
+          />
+        )}
+      </main>
+
       <AnimatePresence>
-        {showHelpModal && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-6">
+        {showHelp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+            onClick={() => setShowHelp(false)}
+          >
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowHelpModal(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className={`relative w-full max-w-2xl ${theme === 'dark' ? 'bg-[#151619] border-white/10' : 'bg-white border-slate-200'} border rounded-3xl overflow-hidden shadow-2xl`}
+              initial={{ scale: 0.96 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.96 }}
+              onClick={(event) => event.stopPropagation()}
+              className={`w-full max-w-lg rounded-3xl border p-6 space-y-4 ${
+                dark ? 'bg-[#0E1012] border-white/10' : 'bg-white border-slate-200'
+              }`}
             >
-              <div className={`p-6 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-cyan-400/10 rounded-lg border border-cyan-400/20">
-                    <HelpCircle className="w-5 h-5 text-cyan-400" />
-                  </div>
-                  <span className={`text-xs font-black uppercase tracking-[0.2em] ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                    {language === 'Arabic' ? 'مركز المساعدة' : 'Help Centre'}
-                  </span>
-                </div>
-                <button 
-                  onClick={() => setShowHelpModal(false)}
-                  className={`p-2 hover:bg-white/5 rounded-full transition-colors ${theme === 'dark' ? 'text-white/40 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}
-                >
-                  <X className="w-5 h-5" />
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-cyan-400" />
+                <h2 className="text-lg font-black">{copy.help}</h2>
+                <button onClick={() => setShowHelp(false)} className="ms-auto opacity-60 hover:opacity-100" aria-label="Close">
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-
-              <div className="p-8 md:p-12 space-y-10 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div className="space-y-4">
-                  <h3 className={`text-sm font-black uppercase tracking-[0.2em] ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'}`}>
-                    {language === 'Arabic' ? 'كيفية الفحص' : 'How to Scan'}
-                  </h3>
-                  <p className={`text-base leading-relaxed ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'} font-medium`}>
-                    {language === 'Arabic' ? 'ببساطة انسخ أي نص مشبوه من رسائل البريد الإلكتروني أو الرسائل النصية أو وسائل التواصل الاجتماعي والصقه في صندوق الفحص. سيقوم نظام الذكاء الاصطناعي لدينا بتحليل المحتوى فوراً بحثاً عن أي تهديدات.' : 'Simply copy any suspicious text from emails, text messages, or social media and paste it into the scanner box. Our AI engine will instantly analyze the content for threats.'}
-                  </p>
-                </div>
-
-                <div className="space-y-6">
-                  <h3 className={`text-sm font-black uppercase tracking-[0.2em] ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'}`}>
-                    {language === 'Arabic' ? 'مستويات الخطورة' : 'Risk Levels'}
-                  </h3>
-                  <div className="grid grid-cols-1 gap-6">
-                    <div className={`flex gap-5 p-4 rounded-2xl ${theme === 'dark' ? 'bg-white/[0.03]' : 'bg-slate-50'}`}>
-                      <div className="w-3 h-3 rounded-full bg-red-500 mt-1.5 flex-shrink-0 shadow-[0_0_12px_rgba(239,68,68,0.6)]" />
-                      <div className="space-y-1">
-                        <span className={`text-sm font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>High / Critical</span>
-                        <p className={`text-sm ${theme === 'dark' ? 'text-white/40' : 'text-slate-500'} leading-relaxed font-bold`}>
-                          {language === 'Arabic' ? 'تهديد مؤكد. لا تتفاعل مع المحتوى أو تضغط على أي روابط.' : 'Confirmed threat. Do not interact with the content or click any links.'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className={`flex gap-5 p-4 rounded-2xl ${theme === 'dark' ? 'bg-white/[0.03]' : 'bg-slate-50'}`}>
-                      <div className="w-3 h-3 rounded-full bg-amber-500 mt-1.5 flex-shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.6)]" />
-                      <div className="space-y-1">
-                        <span className={`text-sm font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Medium / Warning</span>
-                        <p className={`text-sm ${theme === 'dark' ? 'text-white/40' : 'text-slate-500'} leading-relaxed font-bold`}>
-                          {language === 'Arabic' ? 'محتوى مشبوه. يتطلب الحذر الشديد والتحقق الإضافي.' : 'Suspicious content. Requires extreme caution and further verification.'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className={`flex gap-5 p-4 rounded-2xl ${theme === 'dark' ? 'bg-white/[0.03]' : 'bg-slate-50'}`}>
-                      <div className="w-3 h-3 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.6)]" />
-                      <div className="space-y-1">
-                        <span className={`text-sm font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Low / Safe</span>
-                        <p className={`text-sm ${theme === 'dark' ? 'text-white/40' : 'text-slate-500'} leading-relaxed font-bold`}>
-                          {language === 'Arabic' ? 'يبدو أن المحتوى آمن للاستخدام العادي.' : 'Content appears legitimate for normal interaction.'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <h3 className={`text-sm font-black uppercase tracking-[0.2em] ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'}`}>
-                    {language === 'Arabic' ? 'وضع الحماية (Guardian Mode)' : 'Guardian Mode'}
-                  </h3>
-                  <p className={`text-base leading-relaxed ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'} font-medium`}>
-                    {language === 'Arabic' ? 'اذهب إلى تبويب العائلة لربط حسابك بـ "ولي أمر" موثوق. سيتلقون تنبيهات فورية إذا اكتشف النظام تهديدات خطيرة موجهة إليك.' : 'Visit the Family tab to link your account with a trusted Guardian. They will receive instant alerts if the system detects high-level threats targeted at you.'}
-                  </p>
-                </div>
-
-                <div className="pt-8 flex justify-end">
-                  <button
-                    onClick={() => setShowHelpModal(false)}
-                    className="px-10 py-4 bg-cyan-400 text-black rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-cyan-300 transition-all shadow-xl active:scale-95"
-                  >
-                    {language === 'Arabic' ? 'فهمت' : 'Understood'}
-                  </button>
-                </div>
-              </div>
+              <p className={`text-sm leading-relaxed ${dark ? 'text-white/70' : 'text-slate-600'}`}>{copy.helpBody}</p>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// App shell
+// ---------------------------------------------------------------------------
 
 export default function App() {
   const [user, setUser] = useState<any>(null);
@@ -1221,57 +924,54 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      supabase.from('profiles').select('*').eq('id', user.id).single()
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
         .then(({ data }) => setProfile(data));
     } else {
       setProfile(null);
     }
   }, [user]);
 
+  const currentLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
+
   if (!isAuthReady) {
     return (
-      <div className="min-h-screen bg-[#06080A] flex items-center justify-center font-sans tracking-widest text-[#0070f3] uppercase font-black">
-        <div className="flex flex-col items-center gap-6">
-          <Loader2 className="w-16 h-16 animate-spin" />
-          <span>Initializing Obitrex...</span>
-        </div>
+      <div className="min-h-screen bg-[#06080A] flex items-center justify-center">
+        <Loader2 className="w-12 h-12 animate-spin text-cyan-400" />
       </div>
     );
   }
-
-  const currentLanguage = language === 'Auto' ? 'English' : language;
 
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/reset-password" element={<ResetPasswordPage isRtl={currentLanguage === 'Arabic'} />} />
-        <Route 
-          path="/" 
+        <Route
+          path="/"
           element={
             user ? (
-              <Dashboard 
-                user={user} 
-                profile={profile} 
-                language={language} 
+              <Dashboard
+                user={user}
+                profile={profile}
+                language={language}
                 setLanguage={setLanguage}
                 theme={theme}
                 setTheme={setTheme}
               />
             ) : (
-                  <AuthPage 
-                    language={currentLanguage} 
-                    onSuccess={() => {
-                      console.log("Obitrex: Auth success callback triggered. Refreshing session...");
-                      supabase.auth.getSession().then(({ data: { session } }) => {
-                        if (session) {
-                          console.log("Obitrex: Session found, updating user state.");
-                          setUser(session.user);
-                        }
-                      });
-                    }} 
-                  />
+              <AuthPage
+                language={currentLanguage}
+                onSuccess={() => {
+                  supabase.auth.getSession().then(({ data: { session } }) => {
+                    if (session) setUser(session.user);
+                  });
+                }}
+              />
             )
-          } 
+          }
         />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
