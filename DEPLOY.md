@@ -36,7 +36,7 @@ Any later push to `main` redeploys automatically.
 | --- | --- | --- |
 | `SUPABASE_URL` | Supabase > Project Settings > API > Project URL | server-side only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Project Settings > API > `service_role` secret | **secret** |
-| `GEMINI_API_KEY` | Google AI Studio > API keys | **secret** |
+| `GEMINI_API_KEY` | Google's Gemini API key page for your account | **secret** |
 | `GOOGLE_SAFE_BROWSING_API_KEY` | Google Cloud Console > APIs & Services > Credentials | **secret** |
 | `CORS_ALLOWED_ORIGINS` | leave empty; the app is served from the same origin | not secret |
 | `VITE_SUPABASE_URL` | same value as `SUPABASE_URL` | public (inlined in the bundle) |

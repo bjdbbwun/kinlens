@@ -1,8 +1,0 @@
-{
-  "name": "Obitrex",
-  "description": "Simple digital protection for you and your family. Scan suspicious links, review recent activity, and protect the people who matter to you.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
