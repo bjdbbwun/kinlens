@@ -141,3 +141,30 @@ export function renderReasons(signals: ScanSignal[] | undefined, language: strin
     .map((signal) => fill(templates[signal.code], signal.params))
     .slice(0, limit);
 }
+
+// scan_history stores the codes from the scan as text, e.g.
+// LISTED_BLOCKLIST {"source":"openphish"}; DOMAIN_AGE_NEW {"days":2}
+// Older rows hold a sentence from the previous pipeline instead; those are
+// returned unchanged rather than guessed at.
+export function renderStoredExplanation(text: string | null | undefined, language: string, limit = 4): string {
+  if (!text || !text.trim()) return '';
+  if (text.trim() === 'NO_SIGNALS') return renderReasons([{ code: 'NO_SIGNALS', severity: 'info' }], language)[0] ?? '';
+  const signals: ScanSignal[] = [];
+  for (const part of text.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const space = trimmed.indexOf(' ');
+    const code = (space === -1 ? trimmed : trimmed.slice(0, space)).trim();
+    let params: Record<string, string | number> | undefined;
+    if (space !== -1) {
+      try {
+        params = JSON.parse(trimmed.slice(space + 1));
+      } catch {
+        params = undefined;
+      }
+    }
+    signals.push({ code, severity: 'medium', params });
+  }
+  const rendered = renderReasons(signals, language, limit);
+  return rendered.length ? rendered.join(' ') : text.trim();
+}
