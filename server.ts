@@ -687,7 +687,9 @@ async function lookupDomainAge(domain: string): Promise<DomainAgeLookup> {
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  // Hosts such as Render, Railway, Fly and Cloud Run inject the port they
+  // expect the app to bind to; 3000 is only the local default.
+  const PORT = Number(process.env.PORT) || 3000;
 
   // JSON parsing and CORS headers.
   // Only origins listed in CORS_ALLOWED_ORIGINS get CORS headers. With the
