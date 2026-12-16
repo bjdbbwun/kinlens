@@ -58,11 +58,43 @@ npm run lint              # tsc --noEmit
 The client refuses to start when the two `VITE_` variables are missing, rather
 than falling back to a hardcoded project.
 
+## Deploying
+
+Two targets, both from this repo:
+
+- **Vercel (free, no card).** The client is a static build and the API runs as a
+  serverless function: `api/index.ts` hands every `/api/*` request to the same
+  Express app the local server uses, built by `createApiApp()` in `app.ts`.
+  `vercel.json` sets the build command, the output directory and the SPA
+  rewrite. Step by step, from a phone: `DEPLOY.md`.
+- **A Node host (Render, Railway, Fly, a container).** `npm run build && npm start`
+  runs `server.ts`, which serves the built client and the API on one port, with
+  the port read from `PORT`. `render.yaml` describes it.
+
+### Rate limiting, and what it does not do on Vercel
+
+The limits in this repo (120 requests/minute across `/api`, 20 on the AI proxy,
+5 on keygen, 30 on the Safe Browsing lookup, plus the per-key limit for
+enterprise callers) are counted in a `Map` in process memory. On a Node host
+that is a real limit, per process. On Vercel it is not: each serverless instance
+has its own memory, cold starts wipe it, and concurrent instances do not share
+it. What survives is a limit per warm instance, which slows a single careless
+client but will not stop a determined one.
+
+The honest fix is a shared counter, not a bigger in-memory one. Options, in
+order of effort: Vercel's own firewall rate limiting on the project, an Upstash
+Redis counter with `@upstash/ratelimit` wrapped around the same middleware, or a
+row in Supabase incremented per request. Until one of those is in place, treat
+the limits as a speed bump and keep the paid keys (Gemini, Safe Browsing) on
+budgets you are willing to lose.
+
 ## Architecture
 
 ```
-server.ts              Express server: auth, scan pipeline, AI proxy,
-                       enterprise API, RDAP domain age, Vite middleware in dev
+app.ts                 The API as an Express app (createApiApp): auth, scan
+                       pipeline, AI proxy, enterprise API, RDAP domain age
+server.ts              Local/Node entry: mounts that app, serves the client
+api/index.ts           Vercel function: runs the same app for /api/*
 src/App.tsx            App shell: the link checker, history and the tab frame
 src/components/        FamilyShield, settings, notifications, auth pages,
                        history chart

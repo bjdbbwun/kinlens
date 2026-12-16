@@ -1,8 +1,12 @@
-# Deploying to Render
+# Deploying
 
-The app is one Node service: `server.ts` serves the built client from `dist/`
-and the API on the same origin. `render.yaml` describes it, so Render can create
-everything from the repo.
+Two options. **Vercel** needs no payment card and can be done entirely from a
+phone; **Render** (or any Node host) runs the Express server as a long-lived
+process. The environment variables are the same for both.
+
+---
+
+# Vercel (free, no card)
 
 ## Before the first deploy
 
@@ -11,13 +15,46 @@ everything from the repo.
    1. `supabase_migration.sql`
    2. `supabase_migration_addendum.sql`
 
-   The app answers 403 on every scan until the signup trigger from the first file
-   exists, and the family "add member" flow and the senior alerts need the second
-   one.
+   Every scan answers 403 until the signup trigger from the first file exists,
+   and the family "add member" flow and the senior alerts need the second one.
 
-2. **Collect the values** listed below. The two `VITE_` ones must be set before
-   the first build: Vite inlines them into the browser bundle at build time, so
-   setting them afterwards has no effect until the next build.
+2. **Have the values ready** (table below). The two `VITE_` ones must be set
+   before the first build, because Vite inlines them into the browser bundle.
+
+## From a phone
+
+1. Open `vercel.com/new` in the browser, sign in with GitHub (this creates the
+   free Hobby account; no card is asked for).
+2. Choose the `sussbury` repository and tap **Import**.
+3. Vercel reads `vercel.json` itself: build command `npm run build:client`,
+   output `dist`. Leave the framework preset as it is.
+4. Open **Environment Variables** and add the seven below. Paste each one and
+   tap **Add**; set all of them for Production (and Preview, if you like).
+5. Tap **Deploy**. The first build takes a minute or two.
+6. When it finishes, open the deployment URL and add
+   `/api/v1/system/supabase-health` to the end. It should return
+   `{"success":true,"status":"connected"}`. If it returns `not_configured`, one
+   of the Supabase variables is missing.
+
+Any later push to `main` redeploys automatically.
+
+## What runs where
+
+- `api/index.ts` is the only function. Every `/api/*` request is handed to the
+  same Express app the local server uses, so paths, auth and behaviour are
+  identical.
+- Everything else is the static Vite build in `dist/`, with a rewrite that sends
+  unknown paths to `index.html`.
+- Rate limits are per serverless instance and do not survive a cold start; the
+  README says exactly what that means and what the real fix is.
+
+---
+
+# Render (or any Node host)
+
+The app is one Node service: `server.ts` serves the built client from `dist/`
+and the API on the same origin. `render.yaml` describes it, so Render can create
+everything from the repo.
 
 ## Create the service
 
