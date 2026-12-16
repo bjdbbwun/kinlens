@@ -4,7 +4,7 @@ export const translations: Record<Exclude<AppLanguage, 'Auto'>, any> = {
   English: {
     tagline: "Simple digital protection for you and your family.",
     slogan: "Check before you trust.",
-    engine: "Kinlens Security Suite",
+    engine: "Sussbury Security Suite",
     scanner: "Scanner",
     logFile: "Log File",
     placeholder: "Paste suspicious text, email body, or message here for deep analysis...",

@@ -127,7 +127,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
           }
         ).subscribe((status: string) => {
           if (status === 'SUBSCRIBED') {
-            console.log(`Kinlens: Notifications channel active [${channelName}]`);
+            console.log(`Sussbury: Notifications channel active [${channelName}]`);
           }
         });
       } catch (error) {
@@ -155,7 +155,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
   }, []); // Run only once on mount
 
   const showBrowserNotification = (alert: AlertWithSenior) => {
-    const title = language === 'Arabic' ? '🚨 تنبيه Kinlens' : '🚨 Kinlens Alert';
+    const title = language === 'Arabic' ? '🚨 تنبيه Sussbury' : '🚨 Sussbury Alert';
     const body = `${alert.senior_name} ${language === 'Arabic' ? 'تلقى رسالة خطيرة' : 'received a dangerous message'}: ${alert.message || alert.alert_type}`;
     
     const notification = new Notification(title, {

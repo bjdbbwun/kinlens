@@ -768,7 +768,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <AppLogo />
           <div className="leading-tight">
-            <p className="text-sm font-black tracking-tight">Kinlens</p>
+            <p className="text-sm font-black tracking-tight">Sussbury</p>
             <p className={`text-[10px] uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
               {translations[uiLanguage]?.tagline ?? 'Simple digital protection'}
             </p>

@@ -35,7 +35,7 @@ function getSupabaseAdmin(): SupabaseClient {
         },
         global: {
           headers: {
-            "X-Client-Info": "kinlens-backend"
+            "X-Client-Info": "sussbury-backend"
           }
         }
       }
@@ -142,7 +142,7 @@ export async function checkUrlWithSafeBrowsing(
   const apiKey = process.env.GOOGLE_SAFE_BROWSING_API_KEY;
 
   if (!apiKey || apiKey.trim() === "" || apiKey === "MY_GOOGLE_SAFE_BROWSING_API_KEY") {
-    console.error("[Kinlens Safe Browsing Error]: GOOGLE_SAFE_BROWSING_API_KEY is not configured or missing.");
+    console.error("[Sussbury Safe Browsing Error]: GOOGLE_SAFE_BROWSING_API_KEY is not configured or missing.");
     return {
       ...defaultResult,
       status: "error",
@@ -172,7 +172,7 @@ export async function checkUrlWithSafeBrowsing(
       try {
         errBody = await response.text();
       } catch (_) {}
-      console.error(`[Kinlens Safe Browsing v5 API Error]: HTTP ${response.status} - ${errBody.slice(0, 200)}`);
+      console.error(`[Sussbury Safe Browsing v5 API Error]: HTTP ${response.status} - ${errBody.slice(0, 200)}`);
 
       return {
         ...defaultResult,
@@ -195,7 +195,7 @@ export async function checkUrlWithSafeBrowsing(
         try {
           data = JSON.parse(rawText);
         } catch (_) {
-          console.warn("[Kinlens Safe Browsing Response]: Non-JSON payload received, handling gracefully.");
+          console.warn("[Sussbury Safe Browsing Response]: Non-JSON payload received, handling gracefully.");
         }
       }
 
@@ -250,7 +250,7 @@ export async function checkUrlWithSafeBrowsing(
     const errDetails = isTimeout
       ? "API timeout: Safe Browsing check timed out."
       : `Network failure: ${error.message || error}`;
-    console.error("[Kinlens Safe Browsing Exception]:", errDetails);
+    console.error("[Sussbury Safe Browsing Exception]:", errDetails);
     return {
       ...defaultResult,
       status: "error",
@@ -312,7 +312,7 @@ async function markScanAsFailed(scanId: string, errorType: string) {
       })
       .eq("id", scanId);
   } catch (err) {
-    console.error("[Kinlens Mark Failed Error]:", err);
+    console.error("[Sussbury Mark Failed Error]:", err);
   }
 }
 
@@ -366,7 +366,7 @@ function getAi(): GoogleGenAI | null {
         apiKey: key,
         httpOptions: {
           headers: {
-            'User-Agent': 'kinlens-server',
+            'User-Agent': 'sussbury-server',
           }
         }
       });
@@ -436,7 +436,7 @@ export async function callGeminiWithRetry<T>(
         throw error;
       }
       const delay = initialDelayMs * Math.pow(2, attempt - 1);
-      console.warn(`[Kinlens Gemini Retry] Attempt ${attempt}/${maxRetries} failed (${error?.message || error}). Retrying in ${delay}ms...`);
+      console.warn(`[Sussbury Gemini Retry] Attempt ${attempt}/${maxRetries} failed (${error?.message || error}). Retrying in ${delay}ms...`);
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
@@ -768,7 +768,7 @@ async function startServer() {
     }
   });
 
-  // Real Kinlens scan pipeline: URL scan endpoint
+  // Real Sussbury scan pipeline: URL scan endpoint
   app.post("/api/v1/scans/analyze", async (req, res) => {
     // 1. Authenticate user
     const user = await authenticateUser(req, res);
@@ -840,13 +840,13 @@ async function startServer() {
         .single();
 
       if (scanInsertError || !scanData) {
-        console.error("[Kinlens Scan Insert Error]:", scanInsertError?.message || scanInsertError);
+        console.error("[Sussbury Scan Insert Error]:", scanInsertError?.message || scanInsertError);
         return res.status(500).json({ success: false, message: "Failed to initialize scan." });
       }
 
       scanId = scanData.id;
     } catch (dbErr) {
-      console.error("[Kinlens DB Init Error]:", dbErr);
+      console.error("[Sussbury DB Init Error]:", dbErr);
       return res.status(500).json({ success: false, message: "Failed to initialize scan due to internal error." });
     }
 
@@ -858,7 +858,7 @@ async function startServer() {
         .eq("id", scanId);
 
       if (updateError) {
-        console.error("[Kinlens Status Update Error]:", updateError.message);
+        console.error("[Sussbury Status Update Error]:", updateError.message);
         await markScanAsFailed(scanId, "SCAN_PROCESSING_FAILED");
         return res.status(500).json({ success: false, message: "Failed to update scan status to processing." });
       }
@@ -872,7 +872,7 @@ async function startServer() {
     try {
       safeBrowsingResult = await checkUrlWithSafeBrowsing(trimmedUrl);
     } catch (sbErr: any) {
-      console.error("[Kinlens Safe Browsing Run Exception]:", sbErr);
+      console.error("[Sussbury Safe Browsing Run Exception]:", sbErr);
       safeBrowsingResult = {
         success: false,
         isMalicious: false,
@@ -896,7 +896,7 @@ async function startServer() {
         geminiResult = await callGeminiWithRetry(async () => {
           const response = await ai.models.generateContent({
             model: "gemini-3.5-flash",
-            contents: `You are Kinlens Cyber Defense URL Forensic Scanner. Analyze this URL for security threats (phishing, malware, scam, brand impersonation).
+            contents: `You are Sussbury Cyber Defense URL Forensic Scanner. Analyze this URL for security threats (phishing, malware, scam, brand impersonation).
             URL: "${trimmedUrl}"
             Language requested for response: ${validatedLanguage}
 
@@ -922,7 +922,7 @@ async function startServer() {
         }, 3, 1000);
       } catch (gErr: any) {
         geminiError = gErr;
-        console.error("[Kinlens Gemini URL Scan Failed]:", gErr?.message || gErr);
+        console.error("[Sussbury Gemini URL Scan Failed]:", gErr?.message || gErr);
       }
     } else {
       geminiError = new Error("Gemini API Client not configured on server side.");
@@ -951,7 +951,7 @@ async function startServer() {
           })
           .eq("id", scanId);
       } catch (dbErr) {
-        console.error("[Kinlens Mark Failed Exception]:", dbErr);
+        console.error("[Sussbury Mark Failed Exception]:", dbErr);
       }
 
       return res.status(503).json({
@@ -1000,7 +1000,7 @@ async function startServer() {
         await supabase.from("scan_evidence").insert(evidenceRows);
       }
     } catch (evErr) {
-      console.warn("[Kinlens Evidence Insert Warning]:", evErr);
+      console.warn("[Sussbury Evidence Insert Warning]:", evErr);
     }
 
     // 8. Determine final verdict fields
@@ -1065,7 +1065,7 @@ async function startServer() {
     try {
       await supabase.rpc("process_scan", { p_scan_id: scanId });
     } catch (rpcExc) {
-      console.warn("[Kinlens RPC process_scan warning]:", rpcExc);
+      console.warn("[Sussbury RPC process_scan warning]:", rpcExc);
     }
 
     // 10. Update exact scan_history row in Supabase to completed
@@ -1090,13 +1090,13 @@ async function startServer() {
         .single();
 
       if (updateVerdictError) {
-        console.error("[Kinlens Final Update Error]:", updateVerdictError.message || updateVerdictError);
+        console.error("[Sussbury Final Update Error]:", updateVerdictError.message || updateVerdictError);
         throw new Error(`Failed to update scan_history: ${updateVerdictError.message}`);
       }
 
       completedScan = updatedRow;
     } catch (verr: any) {
-      console.error("[Kinlens Final Update Exception]:", verr?.message || verr);
+      console.error("[Sussbury Final Update Exception]:", verr?.message || verr);
       throw verr;
     }
 
@@ -1123,13 +1123,13 @@ async function startServer() {
         }
       }
     } catch (qiErr) {
-      console.warn("[Kinlens Incident Query Warning]:", qiErr);
+      console.warn("[Sussbury Incident Query Warning]:", qiErr);
     }
 
     // 13. API Response
     const evidenceCategories = safeBrowsingResult?.threatCategories || [];
     const evidenceList = [
-      `Source: ${safeBrowsingResult?.source || "Kinlens Core"}`,
+      `Source: ${safeBrowsingResult?.source || "Sussbury Core"}`,
       `Reputation status: ${safeBrowsingResult?.isMalicious ? "malicious" : "clean"}`,
       ...(geminiSucceeded && geminiResult.evidence ? geminiResult.evidence : [])
     ];
@@ -1315,7 +1315,7 @@ async function startServer() {
 
     res.json({
       success: true,
-      message: "New Kinlens Enterprise API key successfully provisioned.",
+      message: "New Sussbury Enterprise API key successfully provisioned.",
       apiKey: newKey,
       companyName,
       tier: selectedTier,
@@ -1487,7 +1487,7 @@ async function startServer() {
       if (ai) {
         const response = await ai.models.generateContent({
           model: "gemini-3.5-flash",
-          contents: `You are Kinlens Forensic Email Mailbox Audit. Carefully audit this incoming email:
+          contents: `You are Sussbury Forensic Email Mailbox Audit. Carefully audit this incoming email:
           Sender: "${sender || "Unknown"}"
           Recipient: "${recipient || "Unknown"}"
           Subject: "${subject || "No Subject"}"
@@ -1975,7 +1975,7 @@ async function startServer() {
           ]
         };
 
-        const prompt = `You are Kinlens's Adversarial Simulation Engine (ASE), an elite predictive cyber intelligence analysis platform.
+        const prompt = `You are Sussbury's Adversarial Simulation Engine (ASE), an elite predictive cyber intelligence analysis platform.
         Your mission is to perform a highly rigorous behavioral and cognitive threat modeling assessment on the provided suspicious footprint.
 
         INPUT FOOTPRINT:
@@ -2468,16 +2468,16 @@ async function startServer() {
 
   if (supabaseUrl && supabaseServiceRoleKey) {
     console.log(
-      "[Kinlens Supabase] Backend configuration detected."
+      "[Sussbury Supabase] Backend configuration detected."
     );
   } else {
     console.warn(
-      "[Kinlens Supabase] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing."
+      "[Sussbury Supabase] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing."
     );
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[Kinlens Server] Full-stack Core active on port ${PORT}`);
+    console.log(`[Sussbury Server] Full-stack Core active on port ${PORT}`);
   });
 }
 
