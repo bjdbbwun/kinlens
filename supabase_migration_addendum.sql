@@ -20,6 +20,18 @@
 --      feature without exposing the table.
 
 -- ---------------------------------------------------------------------------
+-- 0. Columns this file relies on
+--    The migration adds these too. They are repeated here, guarded, so this file
+--    is safe on a project whose profiles table predates them and on one where the
+--    migration has already run.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'senior';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS guardian_id UUID REFERENCES public.profiles(id);
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- ---------------------------------------------------------------------------
 -- 1. Signup trigger: keep the role the user chose
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.handle_new_user()
