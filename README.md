@@ -9,8 +9,9 @@ Intended domain: **sussbury.com** (this project does not own it yet).
 
 ## Status
 
-- The scan pipeline works end to end: Google Safe Browsing, Gemini analysis,
-  a merged verdict, and the result stored in Supabase.
+- The scan pipeline works end to end with no API key and no model: public
+  phishing blocklists, the domain's registration date, the redirect chain, TLS
+  and what the page asks for, merged into a verdict and stored in Supabase.
 - The database migration matches the code and can be applied from scratch or
   re-run on an existing project.
 - The app has four tabs: check a link, history, family, settings. Everything a
@@ -18,8 +19,8 @@ Intended domain: **sussbury.com** (this project does not own it yet).
 
 ## Quick start
 
-Requirements: Node.js 20 or newer, a Supabase project, a Gemini API key and a
-Google Safe Browsing API key.
+Requirements: Node.js 20 or newer and a Supabase project. The scan needs no
+third-party key.
 
 ```bash
 npm install
@@ -47,8 +48,7 @@ npm run lint              # tsc --noEmit
 
 | Variable | Used by | Notes |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | server | Powers scan analysis and the AI proxy routes. |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | server | Reputation lookup for scanned URLs. |
+| `URLHAUS_AUTH_KEY` | server | Optional. Adds abuse.ch URLhaus to the blocklists; the keyless feeds run without it. |
 | `SUPABASE_URL` | server | Project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | Bypasses RLS. Never expose it to the browser. |
 | `CORS_ALLOWED_ORIGINS` | server | Comma-separated origins allowed to call the API cross-origin. Empty is correct when the app is served from the same origin. |
@@ -73,9 +73,8 @@ Two targets, both from this repo:
 
 ### Rate limiting, and what it does not do on Vercel
 
-The limits in this repo (120 requests/minute across `/api`, 20 on the AI proxy,
-5 on keygen, 30 on the Safe Browsing lookup, plus the per-key limit for
-enterprise callers) are counted in a `Map` in process memory. On a Node host
+The limits in this repo (120 requests/minute across `/api`) are counted in a
+`Map` in process memory. On a Node host
 that is a real limit, per process. On Vercel it is not: each serverless instance
 has its own memory, cold starts wipe it, and concurrent instances do not share
 it. What survives is a limit per warm instance, which slows a single careless
@@ -85,14 +84,15 @@ The honest fix is a shared counter, not a bigger in-memory one. Options, in
 order of effort: Vercel's own firewall rate limiting on the project, an Upstash
 Redis counter with `@upstash/ratelimit` wrapped around the same middleware, or a
 row in Supabase incremented per request. Until one of those is in place, treat
-the limits as a speed bump and keep the paid keys (Gemini, Safe Browsing) on
-budgets you are willing to lose.
+the limits as a speed bump.
 
 ## Architecture
 
 ```
 app.ts                 The API as an Express app (createApiApp): auth, scan
-                       pipeline, AI proxy, enterprise API, RDAP domain age
+                       pipeline, RDAP domain age
+signals.ts             The scan's checks: blocklist feeds, typosquatting,
+                       redirects, TLS, page content, and the verdict rule
 server.ts              Local/Node entry: mounts that app, serves the client
 api/index.ts           Vercel function: runs the same app for /api/*
 src/App.tsx            App shell: the link checker, history and the tab frame
@@ -103,11 +103,12 @@ src/fastScan.ts        Layer 1/2 heuristics: TLD, typosquatting, URL shape.
                        ROADMAP stage 1; the UI does not call it yet.
 src/lib/supabase.ts    Supabase client (env driven, no hardcoded credentials)
 src/lib/api.ts         Adds the signed-in user's token to API calls
+src/lib/reasons.ts     Turns signal codes into one sentence per language
 supabase_migration.sql Database schema, RLS policies, triggers, RPCs
 ```
 
 Stack: TypeScript, React 19, Vite 6, Tailwind 4, Express 4, Supabase
-(Postgres + Auth), `@google/genai`. Six UI languages including RTL Arabic.
+(Postgres + Auth). Six UI languages including RTL Arabic.
 
 ### How the scan pipeline works
 
@@ -119,19 +120,24 @@ Stack: TypeScript, React 19, Vite 6, Tailwind 4, Express 4, Supabase
    credentials, 2000 character ceiling).
 3. A `scan_history` row is written with `processing_status = queued`, then
    flipped to `processing`.
-4. Google Safe Browsing is queried independently. A failure is recorded as a
-   failure, never as "clean".
-5. Gemini analyses the URL against a JSON schema, with exponential backoff.
-6. If neither signal produced a usable answer the scan is marked `failed` with
-   the reason, and the API answers 503.
-7. Otherwise the evidence rows are written to `scan_evidence`, the verdict is
-   merged (Safe Browsing wins on a positive match; a Gemini "safe" is demoted
-   to "suspicious" when reputation lookup failed), and `scan_history` is
-   updated to `completed`.
+4. The checks run in parallel, each with a timeout: the blocklist feeds
+   (OpenPhish, Phishing Army, Spam404, plus URLhaus when `URLHAUS_AUTH_KEY` is
+   set), typosquatting against a brand list, the RDAP registration date, then
+   the page itself for its redirect chain, TLS, password or card fields and any
+   cross-origin form.
+5. A feed that fails is listed in `sourcesFailed` and the scan says so; it is
+   never counted as clean. A page that cannot be opened is reported as
+   unchecked, not as safe.
+6. The verdict is one rule over the signals that ran: any high-severity signal
+   makes it `dangerous`, a medium one makes it `suspicious`, otherwise `safe`.
+   The risk score is the same merge, 0 to 100.
+7. Evidence rows are written to `scan_evidence` with one row per signal code,
+   and `scan_history` is updated to `completed`.
 8. `process_scan()` opens an `incident_cases` row and a `notifications` row for
    flagged scans.
-9. The response carries the verdict, the risk score, the explanation and the
-   incident/notification ids.
+9. The response carries the verdict, the risk score, the signal list with its
+   codes and parameters, which feeds answered, and the incident/notification
+   ids. The app renders one localized sentence per code.
 
 Domain registration age is measured separately: `GET /api/v1/domain-age`
 resolves the domain through RDAP with a 3.5 s timeout and caches hits for a day
@@ -145,22 +151,14 @@ and misses for an hour. When the registry cannot be reached the answer is
 | `GET /api/v1/system/supabase-health` | none | Connectivity probe. |
 | `POST /api/v1/scans/analyze` | Supabase user | The scan pipeline. |
 | `GET /api/v1/domain-age` | none (rate limited) | RDAP registration age. |
-| `POST /api/v1/safe-browsing/check` | none (rate limited) | Single reputation lookup. |
-| `POST /api/query-gemini`, `POST /api/v1/gemini/generateContent` | Supabase user | AI proxy. Model allowlist and payload ceiling. |
-| `POST /api/v1/wolf/upgrade-analysis` | Supabase user | Scam text analysis. |
-| `POST /api/v1/enterprise/keygen` | Supabase user | Provisions a key for the caller. `Unlimited` is admin-only. No longer called by the app. |
-| `GET /api/v1/enterprise/stats` | Supabase user | The caller's own keys, no other customer's data. |
-| `POST /api/v1/enterprise/check-url`, `check-email`, `check-domain`, `submit-threat` | Enterprise API key | Sliding-window rate limit per key. No longer called by the app. |
-| `GET /api/v1/enterprise/threat-intel` | Enterprise API key | Indicators submitted by partners. No longer called by the app. |
+Rate limits are per IP: 120 requests/minute across `/api`.
 
-The enterprise routes and the `enterprise_api_keys` table are still here and
-still authenticated and rate limited, but the app no longer uses them. They can
-be deleted in a later pass, together with the table, once nothing else needs
-them.
-
-Rate limits are per IP: 120 requests/minute across `/api`, 20/minute on the AI
-proxy, 5/minute on keygen, 30/minute on the Safe Browsing lookup. Enterprise
-keys get their own per-key limit.
+The Gemini proxy, the Safe Browsing lookup and the enterprise API routes are
+gone. The first two existed only to reach Google; the enterprise routes were
+never called by the app and every one of them answered with a Gemini call, so
+they went with the client. The `enterprise_api_keys` table stays in the
+migration untouched. If the enterprise API comes back, it should sit on the
+signal layer in `signals.ts` rather than on a model.
 
 ### Security notes
 
@@ -181,8 +179,8 @@ Everything the app shows is measured or clearly marked:
 - The family tab reads the profiles linked to the signed-in guardian and the
   `family_alerts` rows recorded for them. Nobody is seeded: an empty circle
   shows an empty state.
-- The guardian report is generated from the recorded alerts only, and says so
-  when it cannot be generated.
+- The guardian report is assembled from the recorded alerts only, in the app,
+  with no model in the path.
 - The one simulation left is the "simulate a scam message" button in the family
   view, and it is labelled as a simulation.
 
@@ -195,9 +193,9 @@ are gone.
 - `src/fastScan.ts` is not called from the UI yet: the server pipeline is what
   runs. The heuristics are kept for the browser-side pre-check described in
   `ROADMAP.md`.
-- The enterprise API has no client: it is server-only until it is either
-  removed or given a real customer.
-- Enterprise key request counters live in process memory and reset on restart.
-  Move them into `enterprise_api_keys` before running more than one instance.
-- `submittedThreats` (partner-submitted indicators) is also in memory only.
+- The blocklists are fetched on first use and cached for an hour. A feed that
+  is down makes the scan say so; it does not make the link look clean.
+- `src/lib/reasons.ts` covers every signal code the server emits. A code with no
+  sentence is dropped from the list rather than shown raw, so a new code needs a
+  line there.
 - No automated tests yet. See `ROADMAP.md`.

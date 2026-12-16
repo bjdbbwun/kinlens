@@ -498,33 +498,19 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     }, 2500);
   };
 
-  // Ask the server for a report built only from what is actually recorded.
+  // A report built only from what is recorded: no model, no server round trip.
   const requestGuardianReport = async (seniorName: string, alerts: any[], lang: string): Promise<string> => {
-    const alertLines = alerts.length
-      ? alerts.map((alert) => `- ${alert.title}: ${alert.desc}`).join('\n')
-      : '- No alerts recorded for this person.';
-
-    const response = await fetch('/api/query-gemini', {
-      method: 'POST',
-      headers: await getAuthHeaders(),
-      body: JSON.stringify({
-        prompt: `You are a family security assistant writing for a guardian.
-Person: ${seniorName}
-Recorded alerts:
-${alertLines}
-
-Write at most four short bullet points about the alerts above. Use only these facts; if there are none, say there is nothing to report. Answer in ${lang}.`,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Report request failed with HTTP ${response.status}`);
+    const isArabic = lang === 'Arabic';
+    if (!alerts.length) {
+      return isArabic
+        ? `لا توجد تنبيهات مسجّلة لـ ${seniorName}.`
+        : `No alerts recorded for ${seniorName}.`;
     }
-    const data = await response.json();
-    if (!data?.result) {
-      throw new Error('Report came back empty');
-    }
-    return data.result;
+    const head = isArabic
+      ? `التنبيهات المسجّلة لـ ${seniorName}:`
+      : `Alerts recorded for ${seniorName}:`;
+    const body = alerts.map((alert) => `- ${alert.title}: ${alert.desc}`).join('\n');
+    return `${head}\n${body}`;
   };
 
   // Generate AI security report

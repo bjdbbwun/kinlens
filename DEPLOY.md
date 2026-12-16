@@ -73,8 +73,6 @@ Any later push to `main` redeploys automatically.
 | --- | --- | --- |
 | `SUPABASE_URL` | Supabase > Project Settings > API > Project URL | server-side only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Project Settings > API > `service_role` secret | **secret** |
-| `GEMINI_API_KEY` | Google's Gemini API key page for your account | **secret** |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | Google Cloud Console > APIs & Services > Credentials | **secret** |
 | `CORS_ALLOWED_ORIGINS` | leave empty; the app is served from the same origin | not secret |
 | `VITE_SUPABASE_URL` | same value as `SUPABASE_URL` | public (inlined in the bundle) |
 | `VITE_SUPABASE_ANON_KEY` | Supabase > Project Settings > API > `anon` public key | public by design; RLS protects the data |
@@ -86,6 +84,12 @@ Never put the `service_role` key in a `VITE_` variable: anything with that prefi
 ends up readable in the browser.
 
 ## Notes
+
+- The link scan needs no API key. It checks public phishing blocklists
+  (OpenPhish, Phishing Army, Spam404), the domain's RDAP registration date, the
+  redirect chain, TLS, and what the page asks for. To add abuse.ch URLhaus, set
+  `URLHAUS_AUTH_KEY` as an extra environment variable in the dashboard; without
+  it the keyless feeds still run.
 
 - The port comes from `PORT`, which Render sets. Locally it defaults to 3000.
 - The free plan spins the service down after inactivity, so the first request
