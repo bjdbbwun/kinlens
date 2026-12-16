@@ -1,0 +1,42 @@
+# Render blueprint for obitrex.
+#
+# One Node web service: the Express server in server.ts serves the built app
+# from dist/ and the API from the same origin, so there is no separate static
+# site and no CORS configuration to maintain.
+#
+# Secrets are declared with `sync: false`: Render asks for them in the dashboard
+# and never reads them from this file, so nothing secret is committed.
+services:
+  - type: web
+    name: obitrex
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    # Returns 200 only when the server is up and can reach Supabase, so a deploy
+    # with missing or wrong environment variables fails instead of going live.
+    healthCheckPath: /api/v1/system/supabase-health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Server-side only. The service role key bypasses row level security.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      # Leave empty when the app is served from this same origin.
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Read by Vite at BUILD time and inlined into the browser bundle. They must
+      # be present before the first build, or the client ships without them.
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
