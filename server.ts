@@ -366,7 +366,7 @@ function getAi(): GoogleGenAI | null {
         apiKey: key,
         httpOptions: {
           headers: {
-            'User-Agent': 'aistudio-build',
+            'User-Agent': 'obitrex-server',
           }
         }
       });
