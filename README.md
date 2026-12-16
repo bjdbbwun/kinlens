@@ -1,12 +1,11 @@
-# Kinlens
+# Sussbury
 
 A link-safety app for families, in two parts: check a link and get a verdict
 with the reasons behind it, and a family view showing who is linked to whom and
 which alerts came in. That is the whole app on purpose: everything else that
 used to sit next to it has been removed rather than left in as a demo.
 
-Intended domain: **kinlens.io** (free at the time of the rename; this project
-does not own it yet).
+Intended domain: **sussbury.com** (this project does not own it yet).
 
 ## Status
 

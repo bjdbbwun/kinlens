@@ -1,17 +1,17 @@
--- Addendum to supabase_migration.sql, for the deployed kinlens client.
+-- Addendum to supabase_migration.sql, for the deployed sussbury client.
 -- Run this after the migration. It is idempotent: safe to run twice.
 --
 -- Why it exists. The migration is written for the newer app that ships with this repo
--- which has a server. The deployed kinlens app talks to Supabase directly with
+-- which has a server. The deployed sussbury app talks to Supabase directly with
 -- the anon key, and it needs three things the migration does not give it:
 --
---   1. A signup trigger that keeps the role the user picked. kinlens sends
+--   1. A signup trigger that keeps the role the user picked. sussbury sends
 --      { full_name, role } as auth metadata; the migration's trigger ignores
 --      role, so every new guardian would be created as a senior.
 --   2. A policy that lets a senior raise an alert about themselves. The
 --      migration only lets a guardian write family_alerts, so the SOS button and
 --      the critical-threat alert would be rejected for every senior.
---   3. A scoped way to link a family member by email. kinlens does that with
+--   3. A scoped way to link a family member by email. sussbury does that with
 --      "select from profiles where email = ..." plus "update profiles set
 --      guardian_id = ..." on someone else's row. The first only worked because
 --      of the permissive "Public profile lookup" policy (which let anyone with
@@ -119,7 +119,7 @@ REVOKE ALL ON FUNCTION public.link_family_member_by_email(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.link_family_member_by_email(TEXT) TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- Client change that goes with item 3 (kinlens: src/components/FamilyShield.tsx)
+-- Client change that goes with item 3 (sussbury: src/components/FamilyShield.tsx)
 --
 -- Replace this pair:
 --   const { data: seniorProfile, error: findError } = await supabase
