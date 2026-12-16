@@ -28,8 +28,15 @@ process. The environment variables are the same for both.
 2. Choose the `sussbury` repository and tap **Import**.
 3. Vercel reads `vercel.json` itself: build command `npm run build:client`,
    output `dist`. Leave the framework preset as it is.
-4. Open **Environment Variables** and add the seven below. Paste each one and
-   tap **Add**; set all of them for Production (and Preview, if you like).
+4. Open **Environment Variables** and add four. Paste each one and tap **Add**;
+   set all of them for Production (and Preview, if you like):
+   - `SUPABASE_URL`: the Supabase Project URL.
+   - `VITE_SUPABASE_URL`: the same Project URL again.
+   - `VITE_SUPABASE_ANON_KEY`: the public `anon` key.
+   - `SUPABASE_SERVICE_ROLE_KEY`: the `service_role` secret.
+
+   `CORS_ALLOWED_ORIGINS` is optional: leave it out when the app is served from
+   its own domain, which is the normal case.
 5. Tap **Deploy**. The first build takes a minute or two.
 6. When it finishes, open the deployment URL and add
    `/api/v1/system/supabase-health` to the end. It should return
@@ -42,7 +49,11 @@ Any later push to `main` redeploys automatically.
 
 - `api/index.ts` is the only function. Every `/api/*` request is handed to the
   same Express app the local server uses, so paths, auth and behaviour are
-  identical.
+  identical. Two things make that work and both are easy to lose: `vercel.json`
+  rewrites `/api/(.*)` to the function before the `index.html` fallback, and the
+  function's relative imports carry the `.js` extension, because it runs as ESM.
+  Without the rewrite every API path returns the app's HTML; without the
+  extension every call fails with `FUNCTION_INVOCATION_FAILED`.
 - Everything else is the static Vite build in `dist/`, with a rewrite that sends
   unknown paths to `index.html`.
 - Rate limits are per serverless instance and do not survive a cold start; the
@@ -73,7 +84,7 @@ Any later push to `main` redeploys automatically.
 | --- | --- | --- |
 | `SUPABASE_URL` | Supabase > Project Settings > API > Project URL | server-side only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Project Settings > API > `service_role` secret | **secret** |
-| `CORS_ALLOWED_ORIGINS` | leave empty; the app is served from the same origin | not secret |
+| `CORS_ALLOWED_ORIGINS` | optional; omit it when the app is served from the same origin | not secret |
 | `VITE_SUPABASE_URL` | same value as `SUPABASE_URL` | public (inlined in the bundle) |
 | `VITE_SUPABASE_ANON_KEY` | Supabase > Project Settings > API > `anon` public key | public by design; RLS protects the data |
 
