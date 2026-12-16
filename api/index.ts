@@ -1,5 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createApiApp } from "../app";
+// The Vite preset compiles this file as ESM, so relative imports carry the
+// .js extension; without it Node cannot resolve them and every call fails
+// with FUNCTION_INVOCATION_FAILED.
+import { createApiApp } from "../app.js";
 
 // One Express app per instance, built once and reused by the invocations that
 // land on it. Vercel parses the JSON body before the function runs, so the app

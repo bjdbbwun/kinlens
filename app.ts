@@ -41,7 +41,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
-import { analyzeUrlSignals, type SignalReport } from "./signals";
+import { analyzeUrlSignals, type SignalReport } from "./signals.js";
 
 
 async function authenticateUser(req: any, res: any): Promise<any | null> {
