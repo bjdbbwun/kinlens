@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Lock, User, Eye, EyeOff, Shield, CheckCircle2, ChevronRight, Loader2, Apple, X } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Shield, ShieldCheck, CheckCircle2, ChevronRight, Loader2, Apple, X } from 'lucide-react';
 import supabase from '../lib/supabase';
 import { translations, AppLanguage } from '../constants/translations';
 
@@ -24,11 +24,12 @@ const AppleIcon = () => (
   </svg>
 );
 
-const ObitrexLogo = ({ className = "" }: { className?: string }) => (
-  <div className={`flex items-center gap-4 ${className}`}>
-    <img src="/image_0.png" alt="Obitrex Logo" className="h-12 object-contain" referrerPolicy="no-referrer" />
+const KinlensLogo = ({ className = "" }: { className?: string }) => (
+  <div className={`flex items-center gap-3 ${className}`}>
+    {/* The scaffold pointed this at /image_0.png, which was never in the repo. */}
+    <ShieldCheck className="w-8 h-8 text-cyan-400" />
     <h1 className="text-[28px] font-bold tracking-[-0.5px] bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-transparent select-none">
-      Obitrex
+      Kinlens
     </h1>
   </div>
 );
@@ -202,7 +203,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
       <div className="hidden md:flex md:w-[40%] p-12 flex-col justify-between relative z-10">
         <div>
           <div className="flex items-center mb-16">
-             <ObitrexLogo />
+             <KinlensLogo />
           </div>
           <div className="space-y-6">
             <h2 className="text-6xl font-black text-white leading-[1.1] tracking-tight">
@@ -234,7 +235,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
       {/* Right Form Area */}
       <div className="flex-1 flex items-center justify-center p-6 md:p-12 relative z-10">
         <div className="w-full max-w-[450px] flex flex-col items-center gap-8">
-          <ObitrexLogo />
+          <KinlensLogo />
           
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}

@@ -1,4 +1,4 @@
-# Render blueprint for obitrex.
+# Render blueprint for kinlens.
 #
 # One Node web service: the Express server in server.ts serves the built app
 # from dist/ and the API from the same origin, so there is no separate static
@@ -8,7 +8,7 @@
 # and never reads them from this file, so nothing secret is committed.
 services:
   - type: web
-    name: obitrex
+    name: kinlens
     runtime: node
     plan: free
     region: virginia

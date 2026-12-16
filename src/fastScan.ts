@@ -1,5 +1,5 @@
 /**
- * Obitrex - FastScan (Layers 1 + 2 - Instant Scan)
+ * Kinlens - FastScan (Layers 1 + 2 - Instant Scan)
  * Core client/server-side logic for ultra-fast, lightweight heuristics.
  * Domain registration age is the one signal that is measured, not estimated:
  * it comes from the server's RDAP lookup (see lookupDomainAge below).

@@ -52,7 +52,7 @@ interface TrustedContact {
 const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   English: {
     title: "Family Protection Center",
-    tagline: "Obitrex Safe Circle & Senior Care",
+    tagline: "Kinlens Safe Circle & Senior Care",
     familyDashboard: "Family Safety Dashboard",
     guardianView: "Guardian Console",
     seniorView: "Senior Care Assistant",
@@ -61,7 +61,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     trustedContacts: "Emergency Circle Contacts",
     addContact: "Add Trusted Contact",
     emergencySos: "Emergency Alert (SOS)",
-    voiceAssistant: "Obitrex Safety Voice Companion",
+    voiceAssistant: "Kinlens Safety Voice Companion",
     voiceAssistantActive: "Safety Voice Assistant: Active",
     emergencyActive: "🚨 EMERGENCY SOS SIGNAL ACTIVE",
     emergencyCountdown: "Notifying your family circle in...",
@@ -69,9 +69,9 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     cancelAlert: "CANCEL CALL",
     familyScore: "Family Protection Index",
     scamDetected: "ALERT: SECURE SCAN BLOCKED SCAM",
-    readAloud: "Obitrex Voice: Read Aloud",
+    readAloud: "Kinlens Voice: Read Aloud",
     simText: "Simulate Family Scam Call Alert",
-    talkToObitrex: "🎙️ TAP TO TALK FOR ASSISTANCE",
+    talkToKinlens: "🎙️ TAP TO TALK FOR ASSISTANCE",
     guardianBack: "Back to Mode Selection",
     noContacts: "No emergency contacts listed yet.",
     activeSiren: "Siren active. Trusted contacts are dialing you.",
@@ -79,7 +79,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   },
   Arabic: {
     title: "مركز حماية العائلة",
-    tagline: "دائرة الأمان الذكية من Obitrex لحماية كبار السن",
+    tagline: "دائرة الأمان الذكية من Kinlens لحماية كبار السن",
     familyDashboard: "لوحة أمان العائلة",
     guardianView: "لوحة تحكم الحارس",
     seniorView: "جناح حماية ومساعدة كبار السن",
@@ -88,7 +88,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     trustedContacts: "دائرة الطوارئ الموثوقة",
     addContact: "إضافة جهة اتصال موثوقة",
     emergencySos: "تنبيه الطوارئ SOS",
-    voiceAssistant: "مساعد الأمان الصوتي الذكي من Obitrex",
+    voiceAssistant: "مساعد الأمان الصوتي الذكي من Kinlens",
     voiceAssistantActive: "مساعد الأمان الصوتي: نشط",
     emergencyActive: "🚨 نداء الطوارئ SOS نشط حالياً",
     emergencyCountdown: "جاري إرسال تنبيهات الطوارئ خلال...",
@@ -98,7 +98,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     scamDetected: "تم حظر محاولة احتيال عالية الخطورة",
     readAloud: "مساعد أوبتريكس الصوتي: اقرأ بصوت عالٍ",
     simText: "محاكاة هجوم تصيد عاجل على جهاز كبير السن",
-    talkToObitrex: "🎙️ اضغط للتحدث مع المساعد الشخصي",
+    talkToKinlens: "🎙️ اضغط للتحدث مع المساعد الشخصي",
     guardianBack: "العودة لاختيار الوضع",
     noContacts: "لا توجد جهات اتصال طوارئ مضافة حتى الآن.",
     activeSiren: "صافرة الإنذار تعمل. جهات الاتصال الموثوقة تتصل بك الآن.",
@@ -443,8 +443,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       }
     } else {
       speak(language === 'Arabic'
-        ? "مرحباً! أنا رفيق أمان عائلتك من Obitrex. يمكنك أن تسألني: هل أنا آمن؟ أو تقول: ساعدني للاتصال بالطوارئ."
-        : "Hello! I am your Obitrex Family Companion. You can ask me: Am I safe?, explain phishing, or trigger emergency alerts."
+        ? "مرحباً! أنا رفيق أمان عائلتك من Kinlens. يمكنك أن تسألني: هل أنا آمن؟ أو تقول: ساعدني للاتصال بالطوارئ."
+        : "Hello! I am your Kinlens Family Companion. You can ask me: Am I safe?, explain phishing, or trigger emergency alerts."
       );
     }
   };
@@ -592,7 +592,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
 
     // Speak alert out loud for senior accessibility
     speak(language === 'Arabic'
-      ? `تحذير عاجل من Obitrex! تم حظر رسالة احتيال بنكية تدعي تجميد حسابك. لقد قمنا بحماية جهازك وإخطار ابنك مايكل فوراً.`
+      ? `تحذير عاجل من Kinlens! تم حظر رسالة احتيال بنكية تدعي تجميد حسابك. لقد قمنا بحماية جهازك وإخطار ابنك مايكل فوراً.`
       : `High risk scam alert! We blocked an urgent phishing text message claiming your bank account is frozen. Your phone is protected and your family contact has been notified.`
     );
   };
@@ -617,7 +617,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
                 </div>
                 <div className="flex-1">
                   <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-red-400 font-black block">
-                    Obitrex Proactive Alert Shield
+                    Kinlens Proactive Alert Shield
                   </span>
                   <h4 className="text-sm font-black text-white leading-tight">{simulationBanner}</h4>
                 </div>
@@ -764,7 +764,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
               <Volume2 className="w-4 h-4 animate-bounce" />
             </div>
             <p className="text-xs font-medium text-slate-300">
-              <span className="font-bold text-cyan-400 uppercase tracking-widest text-[9px] block">Obitrex Assistant Spoken Voice</span>
+              <span className="font-bold text-cyan-400 uppercase tracking-widest text-[9px] block">Kinlens Assistant Spoken Voice</span>
               {voiceText}
             </p>
           </div>
@@ -1055,7 +1055,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
                     </button>
                     <div className="flex items-center gap-2.5 text-cyan-400 mb-4 pb-2 border-b border-white/5">
                       <Sparkles className="w-5 h-5" />
-                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] font-black">Obitrex Guardian Protection Summary</span>
+                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] font-black">Kinlens Guardian Protection Summary</span>
                     </div>
                     <div className="prose prose-invert max-w-none text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-medium">
                       {aiReport}
@@ -1287,7 +1287,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
               )}
             </div>
 
-            {/* Obitrex AI Spoken assistant Companion */}
+            {/* Kinlens AI Spoken assistant Companion */}
             <div className={`p-8 bg-cyan-950/20 border border-cyan-400/20 rounded-[32px] space-y-6 flex flex-col items-center text-center ${
               seniorModeEnabled ? 'p-10' : ''
             }`}>
@@ -1319,7 +1319,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
 
               <div className="space-y-2 max-w-lg">
                 <h4 className={`${seniorModeEnabled ? 'text-2xl font-black text-white' : 'text-sm font-bold text-white'}`}>
-                  {tLocal.talkToObitrex}
+                  {tLocal.talkToKinlens}
                 </h4>
                 <p className={`text-slate-400 ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
                   {language === 'Arabic' 
@@ -1363,7 +1363,7 @@ Write at most four short bullet points about the alerts above. Use only these fa
               <HelpCircle className={`text-[#888] shrink-0 ${seniorModeEnabled ? 'w-8 h-8 mt-1' : 'w-5 h-5 mt-0.5'}`} />
               <div className="space-y-1.5">
                 <h5 className={`${seniorModeEnabled ? 'text-xl font-black text-white' : 'text-xs font-bold text-white'}`}>
-                  Obitrex Security Advice
+                  Kinlens Security Advice
                 </h5>
                 <p className={`text-slate-400 ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
                   {tLocal.safetyTip}

@@ -21,7 +21,7 @@ everything from the repo.
 
 ## Create the service
 
-1. In Render: **New > Blueprint**, pick the `obitrex` repository. Render reads
+1. In Render: **New > Blueprint**, pick the `kinlens` repository. Render reads
    `render.yaml` and asks for the variables marked `sync: false`.
 2. Paste the values below.
 3. Apply. The first build runs `npm ci && npm run build`, then `npm start`.

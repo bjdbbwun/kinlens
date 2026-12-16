@@ -1,4 +1,4 @@
--- Cyberguard / SentryAI backend schema
+-- Kinlens / Kinlens backend schema
 -- Target: Supabase (PostgreSQL 15+)
 --
 -- This file is the single source of truth for the database and is idempotent:
