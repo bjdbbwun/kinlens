@@ -29,7 +29,7 @@ import { HistoryDashboardChart } from './components/HistoryDashboardChart';
 import AuthCallbackPage from './components/AuthCallbackPage';
 import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
-import { renderReasons } from './lib/reasons';
+import { renderReasons, renderStoredExplanation } from './lib/reasons';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -614,6 +614,7 @@ function HistoryView({
         <ul className="space-y-2">
           {history.map((row) => {
             const rowMeta = verdictMeta(row.verdict, copy);
+            const rowReasons = renderStoredExplanation(row.explanation, language);
             return (
               <li
                 key={row.id}
@@ -632,8 +633,8 @@ function HistoryView({
                     {row.timestamp.toLocaleString()}
                   </span>
                 </div>
-                {row.explanation && (
-                  <p className={`text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-600'}`}>{row.explanation}</p>
+                {rowReasons && (
+                  <p className={`text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-600'}`}>{rowReasons}</p>
                 )}
               </li>
             );
