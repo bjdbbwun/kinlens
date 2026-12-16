@@ -43,7 +43,68 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- An existing project may already have a profiles table from an older schema.
+-- CREATE TABLE IF NOT EXISTS above then does nothing, and every column the rest
+-- of this file reads (the signup trigger, the backfill, the guardian policies)
+-- may be missing. Each column is added here, guarded, so this works both on an
+-- empty database and on a pre-existing one.
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'en';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'senior';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS guardian_id UUID REFERENCES public.profiles(id);
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- The CHECK constraints from the CREATE TABLE only exist on a fresh table, and
+-- adding them to a populated one fails if old rows hold values outside the list.
+-- Each is added only if the data allows it, otherwise skipped with a notice.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_language_check' AND conrelid = 'public.profiles'::regclass) THEN
+        ALTER TABLE public.profiles ADD CONSTRAINT profiles_language_check
+            CHECK (language IN ('en', 'ar', 'fr', 'es', 'de', 'nl'));
+    END IF;
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'profiles.language kept without its CHECK: existing rows hold values outside the list.';
+END;
+$$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'profiles_role_check' AND conrelid = 'public.profiles'::regclass) THEN
+        ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check
+            CHECK (role IN ('senior', 'guardian', 'admin'));
+    END IF;
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'profiles.role kept without its CHECK: existing rows hold values outside the list.';
+END;
+$$;
+
+-- A fresh table gets UNIQUE on email from the CREATE TABLE. On an existing table
+-- the column has just been added, so it is all NULL and a unique index is safe;
+-- if a project already had emails with duplicates, the index is skipped instead
+-- of failing the whole file.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'profiles'
+          AND indexdef ILIKE '%unique%' AND indexdef ILIKE '%(email)%'
+    ) THEN
+        IF EXISTS (
+            SELECT 1 FROM public.profiles
+            WHERE email IS NOT NULL
+            GROUP BY lower(email) HAVING count(*) > 1
+        ) THEN
+            RAISE NOTICE 'profiles.email left without a unique index: duplicate addresses exist.';
+        ELSE
+            CREATE UNIQUE INDEX profiles_email_key_idx ON public.profiles (lower(email)) WHERE email IS NOT NULL;
+        END IF;
+    END IF;
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 3. scan_history
@@ -74,15 +135,44 @@ ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS processing_status TEXT;
 ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
 ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS processing_error TEXT;
 
+-- Same story as profiles: on an existing project the CREATE TABLE above does
+-- nothing, so every column the scan pipeline writes is added here. They are
+-- added nullable on purpose: a NOT NULL column cannot be added to a table that
+-- already holds rows, and the pipeline always writes them itself.
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS content_type TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS content_preview TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS verdict TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS threat_type TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS risk_level TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS explanation TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS language_detected TEXT;
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.scan_history ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
 -- The app inserts url, email, phone, crypto_wallet, message, text, sms, image
--- and qr scans; the original check only allowed the first five.
+-- and qr scans; the original check only allowed the first five. On a project
+-- that already has rows, an old value outside the list would make the constraint
+-- fail and abort the file, so a violation is reported and skipped instead.
 ALTER TABLE public.scan_history DROP CONSTRAINT IF EXISTS scan_history_content_type_check;
-ALTER TABLE public.scan_history ADD CONSTRAINT scan_history_content_type_check
-    CHECK (content_type IN ('url', 'email', 'phone', 'crypto_wallet', 'message', 'text', 'sms', 'image', 'qr'));
+DO $$
+BEGIN
+    ALTER TABLE public.scan_history ADD CONSTRAINT scan_history_content_type_check
+        CHECK (content_type IN ('url', 'email', 'phone', 'crypto_wallet', 'message', 'text', 'sms', 'image', 'qr'));
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'scan_history.content_type kept without its CHECK: existing rows hold values outside the list.';
+END;
+$$;
 
 ALTER TABLE public.scan_history DROP CONSTRAINT IF EXISTS scan_history_processing_status_check;
-ALTER TABLE public.scan_history ADD CONSTRAINT scan_history_processing_status_check
-    CHECK (processing_status IS NULL OR processing_status IN ('queued', 'processing', 'completed', 'failed'));
+DO $$
+BEGIN
+    ALTER TABLE public.scan_history ADD CONSTRAINT scan_history_processing_status_check
+        CHECK (processing_status IS NULL OR processing_status IN ('queued', 'processing', 'completed', 'failed'));
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'scan_history.processing_status kept without its CHECK: existing rows hold values outside the list.';
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 4. scan_evidence (one row per signal behind a scan verdict)
@@ -100,6 +190,16 @@ CREATE TABLE IF NOT EXISTS public.scan_evidence (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS scan_id UUID REFERENCES public.scan_history(id) ON DELETE CASCADE;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS evidence_type TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS value TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS source TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS verification_status TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS confidence INTEGER;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS forensic_layer TEXT;
+ALTER TABLE public.scan_evidence ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
 -- ---------------------------------------------------------------------------
 -- 5. incident_cases (opened by process_scan for flagged scans)
 -- ---------------------------------------------------------------------------
@@ -114,6 +214,14 @@ CREATE TABLE IF NOT EXISTS public.incident_cases (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS related_scan UUID REFERENCES public.scan_history(id) ON DELETE CASCADE;
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'open';
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS severity TEXT DEFAULT 'medium';
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS summary TEXT;
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.incident_cases ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
 -- ---------------------------------------------------------------------------
 -- 6. notifications (what the user or guardian is told about an incident)
 -- ---------------------------------------------------------------------------
@@ -126,6 +234,13 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS incident_id UUID REFERENCES public.incident_cases(id) ON DELETE CASCADE;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS body TEXT;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
 
 -- ---------------------------------------------------------------------------
 -- 7. family_alerts
@@ -143,10 +258,26 @@ CREATE TABLE IF NOT EXISTS public.family_alerts (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS senior_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS guardian_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS alert_type TEXT;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS threat_id UUID REFERENCES public.scan_history(id) ON DELETE SET NULL;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS message TEXT;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS action_taken TEXT;
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.family_alerts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
 -- The app raises critical_threat, sos_manual and family_link_established.
 ALTER TABLE public.family_alerts DROP CONSTRAINT IF EXISTS family_alerts_alert_type_check;
-ALTER TABLE public.family_alerts ADD CONSTRAINT family_alerts_alert_type_check
-    CHECK (alert_type IN ('critical_threat', 'sos_manual', 'weekly_report', 'checkin_reminder', 'family_link_established'));
+DO $$
+BEGIN
+    ALTER TABLE public.family_alerts ADD CONSTRAINT family_alerts_alert_type_check
+        CHECK (alert_type IN ('critical_threat', 'sos_manual', 'weekly_report', 'checkin_reminder', 'family_link_established'));
+EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'family_alerts.alert_type kept without its CHECK: existing rows hold values outside the list.';
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 8. blocked_senders
@@ -161,6 +292,14 @@ CREATE TABLE IF NOT EXISTS public.blocked_senders (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS senior_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS blocked_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS sender_value TEXT;
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS sender_type TEXT;
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS reason TEXT;
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.blocked_senders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
 -- ---------------------------------------------------------------------------
 -- 9. enterprise_api_keys
@@ -180,6 +319,17 @@ CREATE TABLE IF NOT EXISTS public.enterprise_api_keys (
     last_used_at TIMESTAMPTZ,
     revoked_at TIMESTAMPTZ
 );
+
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS key_hash TEXT;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS key_prefix TEXT;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS company_name TEXT;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS tier TEXT DEFAULT 'Standard';
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS rate_limit_per_min INTEGER DEFAULT 15;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS total_requests BIGINT DEFAULT 0;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ;
+ALTER TABLE public.enterprise_api_keys ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_enterprise_api_keys_created_by ON public.enterprise_api_keys(created_by);
 
