@@ -127,6 +127,156 @@ export function detectCrossOriginForm(html: string, pageUrl: string): boolean {
   return false;
 }
 
+// ---------------------------------------------------------------------------
+// Content signals: what the page says, not what it is built from.
+//
+// The structural checks (a password field, a cross-origin form) miss a scam
+// page that simply talks: a "free codes" page on an old domain with no form
+// and no blocklist entry looks clean to them. These read the title and the
+// visible text instead.
+//
+// Each one is deliberately narrow. A single content signal cannot reach
+// dangerous: content is the easiest thing to get wrong, so it needs several
+// independent signals agreeing (see decideVerdict).
+// ---------------------------------------------------------------------------
+
+/** Page text with scripts, styles and tags removed, lowercased and collapsed. */
+export function pageText(html: string, limit = 8000): string {
+  const withoutCode = html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const withoutTags = withoutCode.replace(/<[^>]+>/g, " ");
+  const decoded = withoutTags
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'");
+  return decoded.toLowerCase().replace(/\s+/g, " ").trim().slice(0, limit);
+}
+
+/** The page's <title>, lowercased and collapsed. */
+export function pageTitle(html: string): string {
+  const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (!match) return "";
+  return match[1].replace(/\s+/g, " ").trim().toLowerCase().slice(0, 300);
+}
+
+// Scam phrasing that a legitimate shop, hotel or clinic has no reason to use.
+// Word boundaries and a short window keep "life hacks" and "hackathon" out.
+const SCAM_PHRASES: { label: string; pattern: RegExp }[] = [
+  { label: "free codes", pattern: /\bfree\b[^.!?]{0,25}\b(codes?|robux|v-?bucks|gift ?cards?|followers|likes|subscribers|coins|gems)\b/ },
+  { label: "generator or hack tool", pattern: /\b(generator|hack|cheat|crack|keygen|mod)\b[^.!?]{0,25}\b(tool|free|download|online|unlimited|account|password)\b/ },
+  { label: "unlimited credits", pattern: /\bunlimited\b[^.!?]{0,20}\b(coins|gems|diamonds|robux|followers|credits|points)\b/ },
+  { label: "cracked premium", pattern: /\b(full|premium)\b[^.!?]{0,15}\b(version|crack|keygen)\b[^.!?]{0,15}\b(free|download)\b/ },
+  { label: "free streaming", pattern: /\bwatch\b[^.!?]{0,20}\b(free|without registration)\b[^.!?]{0,20}\b(movies?|series|live)\b/ },
+];
+
+export function detectScamPhrases(text: string): string[] {
+  const hits: string[] = [];
+  for (const { label, pattern } of SCAM_PHRASES) {
+    if (pattern.test(text)) hits.push(label);
+  }
+  return hits;
+}
+
+/**
+ * A brand named in the page title on a domain that is not the brand's. The
+ * domain itself is checked separately by typosquatBrand; this catches
+ * "PayPal - Confirm your account" served from a domain with no brand in it.
+ */
+export function brandInTitle(title: string, host: string): string | null {
+  if (!title) return null;
+  const registrable = registrableDomain(host.toLowerCase());
+  const official = new Set(Object.values(BRAND_HOSTS).flat());
+  if (official.has(registrable)) return null;
+
+  const tokens = title.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const brand of BRANDS) {
+    if (!tokens.includes(brand)) continue;
+    if (registrable.includes(brand)) continue;
+    return brand;
+  }
+  return null;
+}
+
+/**
+ * Urgency plus a demand: a deadline, an action the reader must take, and the
+ * thing being threatened. All three have to be present, which is what keeps a
+ * shop's "order within 2 days for delivery" out of it.
+ */
+export function detectUrgencyDemand(text: string): boolean {
+  const deadline = /\b(within|in the next|under)\s+\d+\s*(hours?|hrs?|days?|minutes?)\b/.test(text);
+  const action = /\b(suspend|suspended|blocked|closed|terminated|deactivated|verify|confirm|validate|update)\b/.test(text);
+  const subject = /\b(account|card|payment|identity|login|access|subscription)\b/.test(text);
+  return deadline && action && subject;
+}
+
+// A frame the visitor cannot see is worth asking about, but the most common
+// one on the web is Google Tag Manager's noscript iframe, which is hidden by
+// design on thousands of ordinary sites. Tag and analytics hosts are ignored.
+const HIDDEN_STYLE = /(display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\b|left\s*:\s*-\d{3,}|top\s*:\s*-\d{3,}|width\s*:\s*0(?:px)?\b|height\s*:\s*0(?:px)?\b)/;
+const TRACKER_FRAME_HOSTS = ["googletagmanager.com", "google-analytics.com", "googlesyndication.com",
+  "doubleclick.net", "facebook.net", "hotjar.com", "clarity.ms", "segment.io", "hs-scripts.com",
+  "matomo", "piwik", "yandex.ru/metrika"];
+
+function isHiddenTag(tag: string): boolean {
+  return HIDDEN_STYLE.test(tag) || /\shidden(\s|=|>)/.test(tag) || /width\s*=\s*["']?0\b/.test(tag);
+}
+
+export function detectHiddenEmbed(html: string): boolean {
+  const lower = html.toLowerCase();
+
+  for (const tag of lower.match(/<iframe\b[^>]*>/g) ?? []) {
+    if (!isHiddenTag(tag)) continue;
+    const src = (tag.match(/src\s*=\s*["']([^"']+)["']/) ?? [])[1] ?? "";
+    if (TRACKER_FRAME_HOSTS.some((tracker) => src.includes(tracker))) continue;
+    return true;
+  }
+
+  // A hidden form matters only when it carries a password field: a hidden
+  // newsletter or search form is ordinary markup on half the web.
+  for (const match of lower.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)) {
+    const openingTag = match[0].slice(0, match[0].indexOf(">") + 1);
+    if (!isHiddenTag(openingTag)) continue;
+    if (/<input\b[^>]*type\s*=\s*["']?password/.test(match[1])) return true;
+  }
+  return false;
+}
+
+// Payment endpoints that belong to a person, not a shop: a page asking for
+// money through one of these is not running a normal checkout.
+const PERSONAL_PAYMENT_HOSTS = ["paypal.me", "cash.app", "revolut.me", "wise.com/pay", "buymeacoffee.com", "ko-fi.com"];
+
+export function detectOffsitePayment(html: string): boolean {
+  const lower = html.toLowerCase();
+  return PERSONAL_PAYMENT_HOSTS.some((host) => lower.includes(host));
+}
+
+// Free hosting: a shop can live here legitimately, so this is only ever
+// context, never a finding on its own.
+const FREE_HOSTS = ["weebly.com", "wixsite.com", "blogspot.com", "wordpress.com", "github.io",
+  "netlify.app", "vercel.app", "web.app", "firebaseapp.com", "000webhostapp.com", "glitch.me",
+  "sites.google.com", "tumblr.com", "jimdofree.com", "webnode.page"];
+
+export function isFreeHost(host: string): boolean {
+  const hostname = host.toLowerCase().replace(/\.$/, "");
+  return FREE_HOSTS.some((suffix) => hostname === suffix || hostname.endsWith("." + suffix));
+}
+
+/** Codes whose presence means the verdict came from page content. */
+export const CONTENT_SIGNAL_CODES = new Set([
+  "CONTENT_SCAM_PHRASES",
+  "CONTENT_BRAND_TITLE",
+  "CONTENT_URGENCY_DEMAND",
+  "CONTENT_HIDDEN_EMBED",
+  "CONTENT_OFFSITE_PAYMENT",
+  "CONTENT_FREE_HOST",
+  "CONTENT_FREE_HOST_CREDENTIALS",
+]);
+
 interface Feed {
   name: string;
   url: string;
@@ -324,12 +474,17 @@ export interface PageFacts {
   passwordField: boolean;
   cardField: boolean;
   crossOriginForm: boolean;
+  title: string;
+  text: string;
+  hiddenEmbed: boolean;
+  offsitePayment: boolean;
 }
 
 export async function inspectPage(url: string): Promise<PageFacts> {
   const facts: PageFacts = {
     reached: false, redirects: [], crossDomainRedirect: false, tlsValid: null,
     passwordField: false, cardField: false, crossOriginForm: false,
+    title: "", text: "", hiddenEmbed: false, offsitePayment: false,
   };
 
   try {
@@ -356,6 +511,10 @@ export async function inspectPage(url: string): Promise<PageFacts> {
         facts.passwordField = detectPasswordField(body);
         facts.cardField = detectCardField(body);
         facts.crossOriginForm = detectCrossOriginForm(body, current);
+        facts.title = pageTitle(body);
+        facts.text = pageText(body);
+        facts.hiddenEmbed = detectHiddenEmbed(body);
+        facts.offsitePayment = detectOffsitePayment(body);
       }
       break;
     }
@@ -419,9 +578,16 @@ export function decideVerdict(
   const externalEvidence = signals.some(
     (signal) => signal.code === "LISTED_BLOCKLIST" || signal.code === "BRAND_IMPERSONATION",
   );
+  // Content is the easiest layer to get wrong, so it is held to a higher bar
+  // than the rest: three separate content findings have to agree before page
+  // wording alone can reach dangerous. One on its own is at most suspicious,
+  // and usually less than that.
+  const contentAgreement = new Set(
+    signals.filter((signal) => CONTENT_SIGNAL_CODES.has(signal.code)).map((signal) => signal.code),
+  ).size >= 3;
 
   let verdict: SignalReport["verdict"];
-  if (externalEvidence || score >= 70) verdict = "dangerous";
+  if (externalEvidence || score >= 70 || (contentAgreement && pageReached && score >= 45)) verdict = "dangerous";
   else if (score >= 25) verdict = "suspicious";
   else if (!pageReached || sourcesFailed.length > 0) verdict = "unknown";
   else verdict = "safe";
@@ -524,6 +690,38 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   if (page.cardField) signals.push({ code: "PAGE_CARD_FIELD", severity: "low" });
   if (page.crossOriginForm) signals.push({ code: "PAGE_CROSS_ORIGIN_FORM", severity: "high" });
   if (!page.reached) signals.push({ code: "PAGE_UNREACHABLE", severity: "info" });
+
+  // 4b. What the page says -----------------------------------------------
+  // Only for a page that was actually opened: silence from a page nobody read
+  // is not evidence about it.
+  if (page.reached) {
+    const phrases = detectScamPhrases(page.text);
+    if (phrases.length > 0) {
+      signals.push({ code: "CONTENT_SCAM_PHRASES", severity: "medium", params: { phrase: phrases[0] } });
+    }
+    const namedBrand = brandInTitle(page.title, host);
+    if (namedBrand) {
+      signals.push({ code: "CONTENT_BRAND_TITLE", severity: "medium", params: { brand: namedBrand } });
+    }
+    if (detectUrgencyDemand(page.text)) {
+      signals.push({ code: "CONTENT_URGENCY_DEMAND", severity: "medium" });
+    }
+    if (page.hiddenEmbed) {
+      signals.push({ code: "CONTENT_HIDDEN_EMBED", severity: "high" });
+    }
+    if (page.offsitePayment) {
+      signals.push({ code: "CONTENT_OFFSITE_PAYMENT", severity: "low" });
+    }
+    if (isFreeHost(host)) {
+      signals.push({ code: "CONTENT_FREE_HOST", severity: "low" });
+      // A free-hosted page asking for a password is a known phishing shape: a
+      // real business on free hosting uses the hoster's own login, and a
+      // phishing kit dropped on a throwaway subdomain does not.
+      if (page.passwordField) {
+        signals.push({ code: "CONTENT_FREE_HOST_CREDENTIALS", severity: "high", params: { host: registrableDomain(host) } });
+      }
+    }
+  }
 
   // 5. Verdict -----------------------------------------------------------
   if (signals.length === 0) signals.push({ code: "NO_SIGNALS", severity: "info" });

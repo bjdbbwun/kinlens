@@ -4,11 +4,19 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import {
+  brandInTitle,
   decideVerdict,
   detectCardField,
   detectCrossOriginForm,
+  detectHiddenEmbed,
+  detectOffsitePayment,
   detectPasswordField,
+  detectScamPhrases,
+  detectUrgencyDemand,
   inspectPage,
+  isFreeHost,
+  pageText,
+  pageTitle,
   registrableDomain,
   typosquatBrand,
   type Signal,
@@ -227,4 +235,107 @@ test('a WHOIS answer without a usable date stays unknown', () => {
   assert.equal(parseWhoisCreationDate('No match for "nope.ma".'), null);
   assert.equal(parseWhoisCreationDate('Creation Date: not-a-date'), null);
   assert.equal(parseWhoisCreationDate(''), null);
+});
+
+// ---------------------------------------------------------------------------
+// Content signals: what the page says.
+// ---------------------------------------------------------------------------
+
+test('page text and title come out of real markup, without scripts or styles', () => {
+  const html = `<html><head><title> Rar Share  - Upload </title>
+    <style>.a{color:red}</style><script>var scam = "free codes";</script></head>
+    <body><h1>Upload files</h1><p>Store and manage your files.</p></body></html>`;
+  assert.equal(pageTitle(html), 'rar share - upload');
+  const text = pageText(html);
+  assert.ok(text.includes('upload files'));
+  assert.ok(!text.includes('free codes'), 'script content is not page text');
+  assert.ok(!text.includes('color:red'), 'style content is not page text');
+});
+
+test('scam phrasing is caught, and ordinary shop wording is not', () => {
+  assert.deepEqual(detectScamPhrases('get free robux codes instantly'), ['free codes']);
+  assert.deepEqual(detectScamPhrases('unlimited coins generator, free download'), ['generator or hack tool', 'unlimited credits']);
+  assert.deepEqual(detectScamPhrases('life hacks for the kitchen'), []);
+  assert.deepEqual(detectScamPhrases('join our hackathon next weekend'), []);
+  assert.deepEqual(detectScamPhrases('free delivery on orders over 300 dh'), []);
+  assert.deepEqual(detectScamPhrases('bricolage et jardinage a casablanca'), []);
+});
+
+test('a brand in the title on another domain is flagged; the brand own site is not', () => {
+  assert.equal(brandInTitle('paypal - confirm your account', 'login-check.top'), 'paypal');
+  assert.equal(brandInTitle('netflix login', 'watch-now.example'), 'netflix');
+  assert.equal(brandInTitle('paypal - log in to your account', 'paypal.com'), null);
+  assert.equal(brandInTitle('hotel atlas marrakech', 'hotelatlas.ma'), null);
+  assert.equal(brandInTitle('', 'anything.example'), null);
+});
+
+test('urgency only counts with a deadline, an action and something at stake', () => {
+  assert.equal(detectUrgencyDemand('your account will be suspended within 24 hours, verify now'), true);
+  assert.equal(detectUrgencyDemand('order within 2 days for delivery'), false);
+  assert.equal(detectUrgencyDemand('your account will be suspended'), false);
+  assert.equal(detectUrgencyDemand('verify your email within 24 hours'), false);
+});
+
+test('a hidden iframe or a hidden password form is found; ordinary markup is not', () => {
+  assert.equal(detectHiddenEmbed('<iframe src="https://evil.example" style="display:none"></iframe>'), true);
+  assert.equal(
+    detectHiddenEmbed('<form action="https://evil.example/p" style="position:absolute;left:-9999px"><input type="password" name="p"></form>'),
+    true,
+  );
+  assert.equal(detectHiddenEmbed('<iframe src="https://maps.example" width="600" height="400"></iframe>'), false);
+  assert.equal(detectHiddenEmbed('<form action="/contact" method="post"></form>'), false);
+  // The Google Tag Manager noscript frame, which four of the thirty-two clean
+  // sites carry, is hidden by design.
+  assert.equal(
+    detectHiddenEmbed('<iframe src="https://www.googletagmanager.com/ns.html?id=GTM-X" height="0" width="0" style="display:none;visibility:hidden"></iframe>'),
+    false,
+  );
+  // A hidden newsletter form is not a finding; a hidden password form is.
+  assert.equal(detectHiddenEmbed('<form style="display:none" action="/news"><input type="email" name="e"></form>'), false);
+});
+
+test('a personal payment endpoint is noticed, a normal checkout is not', () => {
+  assert.equal(detectOffsitePayment('<a href="https://paypal.me/someone">Pay deposit</a>'), true);
+  assert.equal(detectOffsitePayment('<a href="https://shop.example/checkout">Pay</a>'), false);
+});
+
+test('free hosting is context, and only on the free host itself', () => {
+  assert.equal(isFreeHost('0002985647.weebly.com'), true);
+  assert.equal(isFreeHost('weebly.com'), true);
+  assert.equal(isFreeHost('weebly-clone.example'), false);
+  assert.equal(isFreeHost('tazashop.ma'), false);
+});
+
+test('one content signal cannot reach dangerous, three agreeing can', () => {
+  const scam: Signal = { code: 'CONTENT_SCAM_PHRASES', severity: 'medium' };
+  const brand: Signal = { code: 'CONTENT_BRAND_TITLE', severity: 'medium' };
+  const urgency: Signal = { code: 'CONTENT_URGENCY_DEMAND', severity: 'medium' };
+
+  assert.equal(decideVerdict([scam], true, []).verdict, 'safe');
+  assert.equal(decideVerdict([scam, brand], true, []).verdict, 'suspicious');
+  assert.equal(decideVerdict([scam, brand, urgency], true, []).verdict, 'dangerous');
+});
+
+test('a hidden embed alone is suspicious, not dangerous', () => {
+  assert.equal(decideVerdict([{ code: 'CONTENT_HIDDEN_EMBED', severity: 'high' }], true, []).verdict, 'suspicious');
+});
+
+test('content agreement cannot make an unopened page dangerous', () => {
+  const signals: Signal[] = [
+    { code: 'CONTENT_SCAM_PHRASES', severity: 'medium' },
+    { code: 'CONTENT_BRAND_TITLE', severity: 'medium' },
+    { code: 'CONTENT_URGENCY_DEMAND', severity: 'medium' },
+    { code: 'PAGE_UNREACHABLE', severity: 'info' },
+  ];
+  assert.equal(decideVerdict(signals, false, []).verdict, 'suspicious');
+  assert.equal(decideVerdict(signals, true, []).verdict, 'dangerous');
+});
+
+test('a free-hosted page with a password field is suspicious, not dangerous', () => {
+  const signals: Signal[] = [
+    { code: 'CONTENT_FREE_HOST', severity: 'low' },
+    { code: 'PAGE_PASSWORD_FIELD', severity: 'low' },
+    { code: 'CONTENT_FREE_HOST_CREDENTIALS', severity: 'high' },
+  ];
+  assert.equal(decideVerdict(signals, true, []).verdict, 'suspicious');
 });
