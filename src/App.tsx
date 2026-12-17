@@ -33,7 +33,7 @@ import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/r
 import { explainScanWithTemplates } from './lib/explanations';
 
 // ---------------------------------------------------------------------------
-// Copy for the two surfaces. Seven languages, same keys, no fallbacks needed.
+// Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
 // ---------------------------------------------------------------------------
 
 type UiLanguage = Exclude<AppLanguage, 'Auto'>;
@@ -251,9 +251,6 @@ const COPY: Record<string, Record<string, string>> = {
   },
 };
 
-// Darija reads the Arabic chrome and speaks Darija in the explanation itself.
-COPY.Darija = COPY.Arabic;
-
 
 // ---------------------------------------------------------------------------
 // Types
@@ -346,7 +343,7 @@ interface ScannerProps {
 }
 
 function Scanner({ copy, language, theme, history, onChecked, profile }: ScannerProps) {
-  const isRtl = language === 'Arabic' || language === 'Darija';
+  const isRtl = language === 'Arabic';
   const [url, setUrl] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -389,7 +386,6 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         Spanish: 'es',
         German: 'de',
         Dutch: 'nl',
-        Darija: 'ary',
       };
 
       const response = await fetch('/api/v1/scans/analyze', {
@@ -428,9 +424,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
       let reasons: string[];
       let notes: string[] = [];
-      if (language === 'Darija') {
-        // Darija has its own explanation layer: what is wrong, why it matters,
-        // and the one thing to do first, all from the codes above.
+      if (language === 'Arabic') {
+        // Arabic gets the three-line layer: what is wrong, why it matters, and
+        // the one thing to do first, all built from the codes above.
         reasons = explainScanWithTemplates({ verdict, signals, language }).lines;
       } else if (verdict === 'unknown') {
         // Nothing was verified, so the informational lines ARE the explanation.
@@ -631,7 +627,7 @@ function HistoryView({
   onClear: () => void;
   onExport: () => void;
 }) {
-  const isRtl = language === 'Arabic' || language === 'Darija';
+  const isRtl = language === 'Arabic';
   const dark = theme === 'dark';
 
   return (

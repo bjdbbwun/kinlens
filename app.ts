@@ -495,7 +495,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       return res.status(400).json({ success: false, message: "URLs with embedded authentication are not permitted." });
     }
 
-    const validLanguages = ["en", "ar", "ary", "fr", "es", "de", "nl"];
+    const validLanguages = ["en", "ar", "fr", "es", "de", "nl"];
     const validatedLanguage = validLanguages.includes(language) ? language : "en";
 
     const supabase = getSupabaseAdmin();

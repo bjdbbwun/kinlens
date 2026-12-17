@@ -8,7 +8,7 @@
 // that the scanner did not measure.
 // ---------------------------------------------------------------------------
 
-import { explainInDarija, type DarijaSignal } from './darija';
+import { explainInArabic, type ArabicSignal } from './arabic-explanations';
 import { renderReasons, type ScanSignal } from './reasons';
 
 export type ExplainVerdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
@@ -30,15 +30,16 @@ export interface ExplainResult {
   source: 'template' | 'model';
 }
 
-const DARIJA_LANGUAGES = new Set(['darija', 'ary', 'ar-ma']);
+// Arabic carries the three-line explanation layer (lib/arabic-explanations.ts).
+const ARABIC_LANGUAGES = new Set(['arabic', 'ar', 'ar-ma']);
 
-export function isDarija(language: string): boolean {
-  return DARIJA_LANGUAGES.has(String(language ?? '').trim().toLowerCase());
+export function isArabic(language: string): boolean {
+  return ARABIC_LANGUAGES.has(String(language ?? '').trim().toLowerCase());
 }
 
 function templateLines(input: ExplainInput): string[] {
-  if (isDarija(input.language)) {
-    return explainInDarija(input.verdict, (input.signals ?? []) as DarijaSignal[]);
+  if (isArabic(input.language)) {
+    return explainInArabic(input.verdict, (input.signals ?? []) as ArabicSignal[]);
   }
   if (input.verdict === 'unknown') {
     const signals = input.signals && input.signals.length > 0

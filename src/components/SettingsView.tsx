@@ -17,14 +17,13 @@ interface SettingsViewProps {
 export const SettingsView = ({ language, setLanguage, theme, setTheme, user, profile, onLogout, onOpenHelp }: SettingsViewProps) => {
   const uiLanguage = language === 'Auto' ? 'English' : language;
   const t = translations[uiLanguage];
-  const isRtl = language === 'Arabic' || language === 'Darija';
+  const isRtl = language === 'Arabic';
   const initial = profile?.full_name?.[0] || user?.email?.[0] || 'U';
 
   const languages: { code: string, name: AppLanguage }[] = [
     { code: 'AUTO', name: 'Auto' },
     { code: 'EN', name: 'English' },
     { code: 'AR', name: 'Arabic' },
-    { code: 'ARY', name: 'Darija' },
     { code: 'FR', name: 'French' },
     { code: 'ES', name: 'Spanish' },
     { code: 'DE', name: 'German' },
