@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Lock, User, Eye, EyeOff, Shield, ShieldCheck, CheckCircle2, ChevronRight, Loader2, Apple, X } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Shield, ShieldCheck, CheckCircle2, Loader2, Apple, X } from 'lucide-react';
 import supabase from '../lib/supabase';
 import { translations, AppLanguage } from '../constants/translations';
 
@@ -149,135 +149,100 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-[#0a0e27] font-sans overflow-hidden relative">
-      {/* Background Layer: Hexagonal Grid */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='none' stroke='%2300d4ff' stroke-width='1' d='M13.9 49L0 41.1V25.2l13.9-7.9l13.9 7.9v15.9L13.9 49zM0 8.2V0h27.8v8.2l-13.9 7.9L0 8.2z'/%3E%3C/svg%3E")`,
-        backgroundSize: '28px 49px'
-      }} />
-
-      {/* Floating Orbs */}
-      <motion.div 
-        animate={{ 
-          y: [0, -40, 0],
-          x: [0, 20, 0]
+    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[#0a0e27] font-sans text-white">
+      {/* Background: the same hex grid, one soft glow, no floating orbs */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.03]"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='none' stroke='%2300d4ff' stroke-width='1' d='M13.9 49L0 41.1V25.2l13.9-7.9l13.9 7.9v15.9L13.9 49zM0 8.2V0h27.8v8.2l-13.9 7.9L0 8.2z'/%3E%3C/svg%3E")`,
+          backgroundSize: '28px 49px'
         }}
-        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-[-200px] right-[-100px] w-[600px] h-[600px] rounded-full bg-[#0070f3] opacity-20 blur-[80px] pointer-events-none"
       />
-      
-      <motion.div 
-        animate={{ 
-          y: [0, 50, 0],
-          x: [0, -30, 0]
-        }}
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-        className="absolute bottom-[-100px] left-[-100px] w-[400px] h-[400px] rounded-full bg-[#00d4ff] opacity-15 blur-[100px] pointer-events-none"
-      />
+      <div className="pointer-events-none absolute -top-32 right-[-15%] h-[380px] w-[380px] rounded-full bg-[#0070f3] opacity-20 blur-[110px]" />
 
-      {/* Particles */}
-      <div className="absolute inset-0 pointer-events-none">
-        {[...Array(25)].map((_, i) => (
+      <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-5 pb-10 pt-6 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-20 lg:py-14">
+        {/* Phones: the mark and the name sit small above the form */}
+        <div className="mb-5 flex items-center gap-2.5 lg:hidden">
+          <ShieldCheck className="h-5 w-5 text-cyan-400" />
+          <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[19px] font-bold tracking-[-0.3px] text-transparent">
+            Sussbury
+          </span>
+        </div>
+
+        {/* Desktop: the left column has to earn its space */}
+        <aside className="hidden lg:block">
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="h-8 w-8 text-cyan-400" />
+            <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[28px] font-bold tracking-[-0.5px] text-transparent">
+              Sussbury
+            </span>
+          </div>
+          <h2 className="mt-11 max-w-[13ch] text-[42px] font-black leading-[1.06] tracking-tight text-white">
+            {isRtl ? 'افحص الرابط، واعرف الأسباب.' : 'Check the link. See the reasons.'}
+          </h2>
+          <p className="mt-5 max-w-[36ch] text-[15px] font-medium leading-relaxed text-white/45">
+            {isRtl
+              ? 'تطبيق أمان الروابط للعائلات: افحص رابطًا مشبوهًا، واقرأ ما قاسه الفحص، وشاهد من يرتبط بمن وأي تنبيهات وصلت.'
+              : 'A link-safety app for families: scan a suspicious link, read what the scan measured, and see who is linked to whom and which alerts came in.'}
+          </p>
+        </aside>
+
+        <section className="w-full">
           <motion.div
-            key={i}
-            initial={{ 
-              x: Math.random() * 100 + "%", 
-              y: Math.random() * 100 + "%",
-              opacity: Math.random() * 0.3 + 0.1 
-            }}
-            animate={{ 
-              y: [null, (Math.random() - 0.5) * 100 + "px"],
-              x: [null, (Math.random() - 0.5) * 100 + "px"]
-            }}
-            transition={{ 
-              duration: 10 + Math.random() * 10, 
-              repeat: Infinity, 
-              ease: "linear" 
-            }}
-            className="absolute w-1 h-1 bg-[#00d4ff] rounded-full"
-          />
-        ))}
-      </div>
-
-      {/* Left Decoration (Desktop Only) */}
-      <div className="hidden md:flex md:w-[40%] p-12 flex-col justify-between relative z-10">
-        <div>
-          <div className="flex items-center mb-16">
-             <SussburyLogo />
-          </div>
-          <div className="space-y-6">
-            <h2 className="text-6xl font-black text-white leading-[1.1] tracking-tight">
-              {isRtl ? 'درعك الذكي' : 'Your Smart Shield'}
-            </h2>
-            <p className="text-[#00d4ff] text-xl font-bold tracking-widest uppercase">
-              {isRtl ? 'في عالم غير آمن' : 'In an unsafe world'}
-            </p>
-            <p className="text-white/50 text-lg font-medium max-w-sm leading-relaxed">
-              {isRtl ? 'حماية مدعومة بالذكاء الاصطناعي لك ولعائلتك من التهديدات الرقمية.' : 'AI-powered protection for you and your family from digital threats.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6">
-           <div className="flex -space-x-3">
-             {[...Array(4)].map((_, i) => (
-                <div key={i} className="w-10 h-10 rounded-full border-2 border-[#0a0e27] bg-slate-800 flex items-center justify-center overflow-hidden">
-                  <User className="w-5 h-5 text-slate-500" />
-                </div>
-             ))}
-           </div>
-           <div className="text-white/40 text-xs font-bold uppercase tracking-[0.2em] leading-relaxed">
-             Trusted by<br/>Thousands
-           </div>
-        </div>
-      </div>
-
-      {/* Right Form Area */}
-      <div className="flex-1 flex items-center justify-center p-6 md:p-12 relative z-10">
-        <div className="w-full max-w-[450px] flex flex-col items-center gap-8">
-          <SussburyLogo />
-          
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="w-full bg-[#1a1f3a] border border-[#00d4ff]/15 rounded-[20px] p-10 md:p-12 shadow-[0_8px_32px_rgba(0,0,0,0.4),0_0_60px_rgba(0,112,243,0.08)] relative"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7"
           >
-          {/* Header Toggle */}
-          <div className="flex justify-center gap-12 mb-12">
-            <div className="flex flex-col items-center gap-2">
-              <button 
-                onClick={() => handleOAuth('google')}
-                className="w-[52px] h-[52px] rounded-full bg-[#131832] border border-[#2a2f4a] flex items-center justify-center hover:scale-110 transition-all hover:border-[#00d4ff] group"
-              >
-                <div className="group-active:scale-90 transition-transform">
-                  <GoogleIcon />
-                </div>
-              </button>
-              <span className="text-[12px] font-bold text-[#e0e0e0] tracking-tight">Google</span>
+            <div className="mb-5">
+              <h1 className="text-[23px] font-black leading-tight tracking-tight text-white">
+                {isLogin ? (isRtl ? 'تسجيل الدخول' : 'Sign in') : (isRtl ? 'إنشاء حساب' : 'Create account')}
+              </h1>
+              <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[#5a5f7a]">
+                {isLogin
+                  ? (isRtl ? 'ببريدك الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'With your email, or continue with Google or Apple.')
+                  : (isRtl ? 'أنشئ حسابك بالبريد الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'Create your account with email, or continue with Google or Apple.')}
+              </p>
             </div>
-            
-            <div className="flex flex-col items-center gap-2">
-              <button 
-                onClick={() => handleOAuth('apple')}
-                className="w-[52px] h-[52px] rounded-full bg-[#131832] border border-[#2a2f4a] flex items-center justify-center hover:scale-110 transition-all hover:border-[#00d4ff] group"
-              >
-                <div className="group-active:scale-95 transition-transform">
-                  <AppleIcon />
-                </div>
-              </button>
-              <span className="text-[12px] font-bold text-[#e0e0e0] tracking-tight">Apple</span>
-            </div>
-          </div>
 
-          <div className="relative flex items-center justify-center mb-10">
-             <div className="absolute inset-0 flex items-center">
-               <div className="w-full border-t border-[#2a2f4a]"></div>
-             </div>
-             <span className="relative bg-[#1a1f3a] px-4 text-[#5a5f7a] text-xs font-bold uppercase tracking-widest leading-none text-center">
-               {isRtl ? 'أو سجل باستخدام البريد الإلكتروني' : 'Or continue with email'}
-             </span>
-          </div>
+            {/* Social sign-in: same handlers, same icons, one compact row */}
+            <div className="mb-5 flex items-start justify-center gap-10">
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleOAuth('google')}
+                  aria-label="Continue with Google"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                >
+                  <span className="transition-transform group-active:scale-90">
+                    <GoogleIcon />
+                  </span>
+                </button>
+                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Google</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleOAuth('apple')}
+                  aria-label="Continue with Apple"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                >
+                  <span className="transition-transform group-active:scale-95">
+                    <AppleIcon />
+                  </span>
+                </button>
+                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Apple</span>
+              </div>
+            </div>
+
+            <div className="relative mb-5 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[#2a2f4a]" />
+              </div>
+              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5a5f7a]">
+                {isRtl ? 'أو بالبريد الإلكتروني' : 'or with email'}
+              </span>
+            </div>
 
           <form onSubmit={handleAuth} className="space-y-6">
             <AnimatePresence mode="wait">
@@ -455,31 +420,36 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               )}
             </button>
           </form>
+            <div className="mt-6 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLogin(!isLogin);
+                  setError(null);
+                }}
+                className="text-[13px] font-medium text-[#5a5f7a]"
+              >
+                {isLogin ? (
+                  <>
+                    {isRtl ? 'ليس لديك حساب؟ ' : "Don't have an account? "}
+                    <span className="font-bold text-[#00d4ff] hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
+                  </>
+                ) : (
+                  <>
+                    {isRtl ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
+                    <span className="font-bold text-[#00d4ff] hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </motion.div>
 
-          <div className="mt-10 text-center">
-            <button 
-              onClick={() => {
-                setIsLogin(!isLogin);
-                setError(null);
-              }}
-              className="text-sm font-medium text-[#5a5f7a]"
-            >
-              {isLogin ? (
-                <>
-                  {isRtl ? 'ليس لديك حساب؟ ' : "Don't have an account? "}
-                  <span className="text-[#00d4ff] font-bold hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
-                </>
-              ) : (
-                <>
-                  {isRtl ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
-                  <span className="text-[#00d4ff] font-bold hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </motion.div>
+          {/* Phones only: one short line under the form */}
+          <p className="mt-6 text-center text-[13px] font-medium leading-relaxed text-white/35 lg:hidden">
+            {isRtl ? 'افحص رابطًا مشبوهًا واعرف أسباب النتيجة.' : 'Check a suspicious link and see why it got its verdict.'}
+          </p>
+        </section>
       </div>
-    </div>
 
       {/* Forgot Password Modal */}
       <AnimatePresence>
