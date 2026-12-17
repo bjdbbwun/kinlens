@@ -141,3 +141,9 @@ test('the other six languages still render exactly as before', () => {
   });
   assert.ok(arabic.lines[0].includes('HTTPS'));
 });
+
+test('the action line is filled too, so no placeholder reaches the reader', () => {
+  const lines = explainInDarija('dangerous', [{ code: 'BRAND_IMPERSONATION', severity: 'high', params: { brand: 'CIH Bank' } }]);
+  for (const line of lines) assert.ok(!line.includes('{'), `placeholder left in: ${line}`);
+  assert.ok(lines[2].includes('CIH Bank'));
+});

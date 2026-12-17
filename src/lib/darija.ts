@@ -175,7 +175,11 @@ export function explainInDarija(verdict: Verdict, signals: DarijaSignal[] | unde
 
   const top = problems[0];
   const finding = FINDINGS[top.code];
-  return [fill(finding.what, top.params), finding.why, finding.todo].slice(0, limit);
+  return [
+    fill(finding.what, top.params),
+    fill(finding.why, top.params),
+    fill(finding.todo, top.params),
+  ].slice(0, limit);
 }
 
 /** The codes this layer can explain. Used by the tests to keep it complete. */
