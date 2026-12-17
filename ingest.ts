@@ -15,6 +15,9 @@ export interface ThreatEntry {
   host: string;
 }
 
+/** Longer than this, a url is keyed by its host instead: see parseUrlLine. */
+export const MAX_ENTRY_LENGTH = 1800;
+
 /** A hosts-format line, e.g. "0.0.0.0 ads.example.com" or "127.0.0.1 example.com". */
 function parseHostsLine(line: string): string | null {
   const withoutComment = line.split('#')[0].trim();
@@ -37,7 +40,13 @@ function parseUrlLine(line: string): ThreatEntry | null {
     if (!host.includes('.')) return null;
     url.hash = '';
     const path = url.pathname.replace(/\/+$/, '');
-    return { entry: `${url.protocol}//${host}${path}${url.search}`.toLowerCase(), host };
+    const entry = `${url.protocol}//${host}${path}${url.search}`.toLowerCase();
+    // The unique key on (source, kind, entry) is a btree, which refuses a row
+    // wider than 2704 bytes. A handful of feeds carry absurdly long urls; the
+    // host is what the scanner matches on, so those are keyed by host instead
+    // of being dropped or blowing up the whole pull.
+    if (entry.length > MAX_ENTRY_LENGTH) return { entry: host, host };
+    return { entry, host };
   } catch {
     return null;
   }
