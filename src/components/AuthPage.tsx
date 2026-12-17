@@ -104,7 +104,8 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
           email,
           password,
           options: {
-            data: { full_name: fullName, role: role }
+            data: { full_name: fullName, role: role },
+            emailRedirectTo: `${window.location.origin}/auth/callback`
           }
         });
         if (error) {
