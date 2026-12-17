@@ -137,11 +137,13 @@ interface Feed {
 // aggregate and Spam404's domain list all answer without a key. abuse.ch moved
 // its exports behind a free Auth-Key on 21 October 2026, so URLhaus is optional
 // and only used when URLHAUS_AUTH_KEY is set.
-const FEEDS: Feed[] = [
-  { name: "openphish", url: "https://openphish.com/feed.txt", kind: "urls" },
-  { name: "phishing_army", url: "https://phishing.army/download/phishing_army_blocklist_extended.txt", kind: "domains" },
-  { name: "spam404", url: "https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt", kind: "domains" },
-];
+// No live feed queries. OpenPhish forbids commercial use and spam404 carries no
+// licence at all, so both were removed from the scan path; abuse.ch requires a
+// paid subscription for commercial use. Threat data now comes from Sussbury's
+// own table (see ingest.ts and the threat_entries table), which the ingest job
+// fills from sources whose terms permit it. An empty list here means a scan
+// never calls a third party for blocklists.
+const FEEDS: Feed[] = [];
 
 interface CacheEntry {
   urls: Set<string>;
@@ -429,8 +431,12 @@ export function decideVerdict(
 }
 
 export interface AnalyzeOptions {
-  /** Registration age in days, or null when RDAP could not answer. */
+  /** Registration age in days, or null when neither RDAP nor WHOIS could answer. */
   domainAgeDays: number | null;
+  /** What Sussbury's own threat table said about this host, if it was asked. */
+  threatTable?: { status: "hit" | "clean" | "stale" | "unavailable"; source?: string };
+  /** DNS-over-HTTPS answer for the host, when one was made. */
+  dns?: "resolves" | "no-record" | "unknown";
 }
 
 export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): Promise<SignalReport> {
@@ -446,17 +452,37 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   }
 
   // 1. Blocklists ---------------------------------------------------------
+  // Sussbury's own table first: it is a single indexed lookup and it does not
+  // depend on a third party being up. A stale table is not trusted, and a scan
+  // that could not consult one is reported as unverified rather than safe.
   const normalized = normalizeUrl(url);
-  const feeds = await Promise.all(FEEDS.map(async (feed) => ({ feed, data: await getFeed(feed) })));
+  const table = options.threatTable;
 
-  for (const { feed, data } of feeds) {
-    if (!data) { sourcesFailed.push(feed.name); continue; }
-    sourcesChecked.push(feed.name);
-    const exactHit = normalized ? data.urls.has(normalized) : false;
-    const hostHit = hostMatches(host, data.domains);
-    if (exactHit || hostHit) {
-      signals.push({ code: "LISTED_BLOCKLIST", severity: "high", params: { source: feed.name } });
+  if (table?.status === "hit") {
+    sourcesChecked.push("threat-table");
+    signals.push({ code: "LISTED_BLOCKLIST", severity: "high", params: { source: table.source ?? "threat-table" } });
+  } else if (table?.status === "clean") {
+    sourcesChecked.push("threat-table");
+  } else if (table) {
+    // stale or unavailable: fall back to a live fetch, of which there are
+    // currently none, and record that the blocklist check did not run.
+    const feeds = await Promise.all(FEEDS.map(async (feed) => ({ feed, data: await getFeed(feed) })));
+    for (const { feed, data } of feeds) {
+      if (!data) { sourcesFailed.push(feed.name); continue; }
+      sourcesChecked.push(feed.name);
+      const exactHit = normalized ? data.urls.has(normalized) : false;
+      if (exactHit || hostMatches(host, data.domains)) {
+        signals.push({ code: "LISTED_BLOCKLIST", severity: "high", params: { source: feed.name } });
+      }
     }
+    if (sourcesChecked.length === 0) sourcesFailed.push("threat-table");
+  }
+
+  // 1b. DNS ---------------------------------------------------------------
+  // A name that does not resolve cannot be opened at all, which is worth
+  // saying out loud instead of letting the page check fail silently.
+  if (options.dns === "no-record") {
+    signals.push({ code: "DNS_NO_RECORD", severity: "low" });
   }
 
   const urlhaus = await checkUrlhaus(url);

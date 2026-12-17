@@ -43,6 +43,7 @@ function getSupabaseAdmin(): SupabaseClient {
 
 import { analyzeUrlSignals, type SignalReport } from "./signals.js";
 import { whoisCreationDate } from "./domain-age.js";
+import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
 
 async function authenticateUser(req: any, res: any): Promise<any | null> {
@@ -175,6 +176,59 @@ export type DomainAgeLookup = {
 };
 
 const domainAgeCache = new Map<string, { value: DomainAgeLookup; expiresAt: number }>();
+
+// Sussbury's own threat table. One indexed lookup, no third party in the scan
+// path, and a table that is too old is reported as stale rather than trusted.
+async function lookupThreatTable(host: string): Promise<ThreatLookup> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data: lastRun, error: runError } = await supabase
+      .from("threat_feed_runs")
+      .select("finished_at")
+      .eq("ok", true)
+      .order("finished_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (runError) throw new Error(runError.message);
+    if (isThreatTableStale(lastRun?.finished_at)) return { status: "stale" };
+
+    const { data: hit, error: hitError } = await supabase
+      .from("threat_entries")
+      .select("source")
+      .eq("host", host)
+      .limit(1)
+      .maybeSingle();
+    if (hitError) throw new Error(hitError.message);
+    return hit ? { status: "hit", source: hit.source } : { status: "clean" };
+  } catch (error: any) {
+    console.error("[Sussbury Threat Table Error]:", error?.message || error);
+    return { status: "unavailable" };
+  }
+}
+
+// Cloudflare DNS-over-HTTPS, cached per host: a name that does not resolve is
+// worth saying out loud, and the answer does not change minute to minute.
+const DNS_TIMEOUT_MS = 4000;
+const DNS_TTL_MS = 6 * 60 * 60 * 1000;
+const dnsCache = new Map<string, { value: "resolves" | "no-record" | "unknown"; expiresAt: number }>();
+
+async function lookupDns(host: string): Promise<"resolves" | "no-record" | "unknown"> {
+  const cached = dnsCache.get(host);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  let value: "resolves" | "no-record" | "unknown" = "unknown";
+  try {
+    const response = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`,
+      { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(DNS_TIMEOUT_MS) },
+    );
+    if (response.ok) value = parseDohAnswer(await response.json());
+  } catch (error: any) {
+    console.warn("[Sussbury DNS lookup failed]:", error?.message || error);
+  }
+  dnsCache.set(host, { value, expiresAt: Date.now() + DNS_TTL_MS });
+  return value;
+}
 const DOMAIN_AGE_HIT_TTL_MS = 24 * 60 * 60 * 1000;
 const DOMAIN_AGE_MISS_TTL_MS = 60 * 60 * 1000;
 const DOMAIN_AGE_TIMEOUT_MS = 5000;
@@ -468,12 +522,18 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     await supabase.from("scan_history").update({ processing_status: "processing" }).eq("id", scanId);
 
     // Signals: each one is measured, or reported as unavailable. None is guessed.
-    const domainAge = await lookupDomainAge(hostname);
+    const [domainAge, threatTable, dns] = await Promise.all([
+      lookupDomainAge(hostname),
+      lookupThreatTable(hostname),
+      lookupDns(hostname),
+    ]);
     let report: SignalReport;
     try {
       report = await analyzeUrlSignals(trimmedUrl, {
         domainAgeDays:
           domainAge.status === "known" && typeof domainAge.ageDays === "number" ? domainAge.ageDays : null,
+        threatTable,
+        dns,
       });
     } catch (error: any) {
       console.error("[Sussbury Signal Error]:", error?.message || error);
@@ -598,6 +658,81 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     });
   });
 
+
+  // Daily ingest of Sussbury's own threat table. Called by Vercel Cron, which
+  // sends the vercel-cron user agent; a shared secret is accepted too so the
+  // job can be run by hand. Every attempt writes a row to threat_feed_runs,
+  // including the failures, so a silent stale table is not possible.
+  app.all("/api/v1/internal/ingest", async (req, res) => {
+    const userAgent = String(req.headers["user-agent"] ?? "");
+    const secret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
+    const authorized = (secret && req.headers.authorization === `Bearer ${secret}`) || userAgent.includes("vercel-cron");
+    if (!authorized) {
+      return res.status(401).json({ success: false, message: "Not authorized." });
+    }
+
+    const supabase = getSupabaseAdmin();
+    const { data: sources, error: sourcesError } = await supabase
+      .from("threat_sources")
+      .select("name,url,kind")
+      .eq("enabled", true);
+    if (sourcesError) {
+      return res.status(500).json({ success: false, message: "Could not read threat sources.", error: sourcesError.message });
+    }
+
+    const results: any[] = [];
+    for (const source of sources ?? []) {
+      const startedAt = new Date().toISOString();
+      const { data: run } = await supabase
+        .from("threat_feed_runs")
+        .insert({ source: source.name, started_at: startedAt })
+        .select("id")
+        .single();
+
+      try {
+        const response = await fetch(source.url, {
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; sussbury-ingest/1.0; +https://sussbury.vercel.app)" },
+          signal: AbortSignal.timeout(45000),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const body = await response.text();
+        const entries = parseFeed(source.kind as any, body);
+        if (entries.length === 0) throw new Error("Feed returned no usable entries");
+
+        let written = 0;
+        const now = new Date().toISOString();
+        for (let i = 0; i < entries.length; i += 1000) {
+          const chunk = entries.slice(i, i + 1000).map((entry) => ({
+            source: source.name,
+            kind: source.kind,
+            entry: entry.entry,
+            host: entry.host,
+            last_seen: now,
+          }));
+          const { error } = await supabase
+            .from("threat_entries")
+            .upsert(chunk, { onConflict: "source,kind,entry", ignoreDuplicates: false });
+          if (error) throw new Error(error.message);
+          written += chunk.length;
+        }
+
+        await supabase
+          .from("threat_feed_runs")
+          .update({ finished_at: new Date().toISOString(), ok: true, fetched: entries.length, written })
+          .eq("id", run?.id);
+        results.push({ source: source.name, ok: true, fetched: entries.length, written });
+      } catch (error: any) {
+        const message = String(error?.message || error).slice(0, 500);
+        await supabase
+          .from("threat_feed_runs")
+          .update({ finished_at: new Date().toISOString(), ok: false, error: message })
+          .eq("id", run?.id);
+        results.push({ source: source.name, ok: false, error: message });
+      }
+    }
+
+    return res.json({ success: true, sources: (sources ?? []).length, results });
+  });
 
   // Domain registration age (RDAP). Returns status "unknown" rather than a
   // guess when the registry cannot be reached.

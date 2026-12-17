@@ -21,7 +21,8 @@ const LANG_BY_NAME: Record<string, Lang> = {
 
 const TEMPLATES: Record<Lang, Record<string, string>> = {
   en: {
-    LISTED_BLOCKLIST: 'This address is on a public phishing list ({source}).',
+    LISTED_BLOCKLIST: 'This address is on a public list of known bad domains ({source}).',
+    DNS_NO_RECORD: 'The domain name does not resolve, so nothing could be opened.',
     DOMAIN_AGE_NEW: 'The domain was registered {days} days ago.',
     DOMAIN_AGE_YOUNG: 'The domain was registered {days} days ago, which is recent.',
     DOMAIN_AGE_UNKNOWN: 'The registry did not return a registration date.',
@@ -37,7 +38,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     URL_INVALID: 'That is not a valid web address.',
   },
   ar: {
-    LISTED_BLOCKLIST: 'هذا العنوان مدرج في قائمة تصيّد عامة ({source}).',
+    LISTED_BLOCKLIST: 'هذا العنوان مدرج في قائمة عامة للنطاقات السيئة المعروفة ({source}).',
+    DNS_NO_RECORD: 'اسم النطاق لا يُحلّ إلى عنوان، لذلك تعذّر فتح الموقع.',
     DOMAIN_AGE_NEW: 'سُجّل النطاق قبل {days} يوماً.',
     DOMAIN_AGE_YOUNG: 'سُجّل النطاق قبل {days} يوماً، وهذا حديث.',
     DOMAIN_AGE_UNKNOWN: 'لم يُرجع السجل تاريخ التسجيل.',
@@ -53,7 +55,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     URL_INVALID: 'هذا ليس عنوان ويب صالحاً.',
   },
   fr: {
-    LISTED_BLOCKLIST: 'Cette adresse figure sur une liste publique d\'hameçonnage ({source}).',
+    LISTED_BLOCKLIST: 'Cette adresse figure sur une liste publique de domaines malveillants connus ({source}).',
+    DNS_NO_RECORD: "Le nom de domaine ne se résout pas, donc rien n'a pu être ouvert.",
     DOMAIN_AGE_NEW: 'Le domaine a été enregistré il y a {days} jours.',
     DOMAIN_AGE_YOUNG: 'Le domaine a été enregistré il y a {days} jours, ce qui est récent.',
     DOMAIN_AGE_UNKNOWN: 'Le registre n\'a pas renvoyé de date d\'enregistrement.',
@@ -69,7 +72,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     URL_INVALID: 'Ce n\'est pas une adresse web valide.',
   },
   es: {
-    LISTED_BLOCKLIST: 'Esta dirección está en una lista pública de phishing ({source}).',
+    LISTED_BLOCKLIST: 'Esta dirección está en una lista pública de dominios maliciosos conocidos ({source}).',
+    DNS_NO_RECORD: 'El nombre de dominio no resuelve, así que no se pudo abrir nada.',
     DOMAIN_AGE_NEW: 'El dominio se registró hace {days} días.',
     DOMAIN_AGE_YOUNG: 'El dominio se registró hace {days} días, lo cual es reciente.',
     DOMAIN_AGE_UNKNOWN: 'El registro no devolvió una fecha de registro.',
@@ -85,7 +89,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     URL_INVALID: 'Esa no es una dirección web válida.',
   },
   de: {
-    LISTED_BLOCKLIST: 'Diese Adresse steht auf einer öffentlichen Phishing-Liste ({source}).',
+    LISTED_BLOCKLIST: 'Diese Adresse steht auf einer öffentlichen Liste bekannter bösartiger Domains ({source}).',
+    DNS_NO_RECORD: 'Der Domainname löst nicht auf, es konnte nichts geöffnet werden.',
     DOMAIN_AGE_NEW: 'Die Domain wurde vor {days} Tagen registriert.',
     DOMAIN_AGE_YOUNG: 'Die Domain wurde vor {days} Tagen registriert, das ist neu.',
     DOMAIN_AGE_UNKNOWN: 'Die Registry hat kein Registrierungsdatum zurückgegeben.',
@@ -101,7 +106,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     URL_INVALID: 'Das ist keine gültige Webadresse.',
   },
   nl: {
-    LISTED_BLOCKLIST: 'Dit adres staat op een openbare phishinglijst ({source}).',
+    LISTED_BLOCKLIST: 'Dit adres staat op een openbare lijst van bekende kwaadaardige domeinen ({source}).',
+    DNS_NO_RECORD: 'De domeinnaam lost niet op, er kon niets worden geopend.',
     DOMAIN_AGE_NEW: 'Het domein is {days} dagen geleden geregistreerd.',
     DOMAIN_AGE_YOUNG: 'Het domein is {days} dagen geleden geregistreerd, dat is recent.',
     DOMAIN_AGE_UNKNOWN: 'Het register gaf geen registratiedatum terug.',
