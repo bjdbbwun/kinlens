@@ -450,8 +450,12 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   app.post("/api/v1/scans/analyze", async (req, res) => {
     // A system scan is the project measuring a site on its own account, with
     // no user behind it. It carries the ingest secret and no user reference.
-    const systemSecret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
-    const systemRequest = Boolean(systemSecret) && req.headers["x-sussbury-system"] === systemSecret;
+    const systemSecrets = [
+      (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim(),
+      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+    ].filter((value): value is string => Boolean(value));
+    const presented = String(req.headers["x-sussbury-system"] ?? "");
+    const systemRequest = presented.length > 0 && systemSecrets.includes(presented);
 
     let user: any = null;
     if (!systemRequest) {
