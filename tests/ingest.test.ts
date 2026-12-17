@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isThreatTableStale, parseCsvRow, parseDohAnswer, parseFeed, THREAT_TABLE_MAX_AGE_HOURS } from '../ingest.ts';
+import { isThreatTableStale, MAX_ENTRY_LENGTH, parseCsvRow, parseDohAnswer, parseFeed, THREAT_TABLE_MAX_AGE_HOURS } from '../ingest.ts';
 
 test('domain feeds drop comments, blanks and junk', () => {
   const body = `# comment
@@ -93,4 +93,11 @@ test('csv feeds read the url column and ignore the rest of the row', () => {
 test('a csv feed without a url column yields nothing rather than guessing', () => {
   const body = `id,address\n1,http://evil.example/\n`;
   assert.deepEqual(parseFeed('csv', body), []);
+});
+
+test('an over-long url is keyed by host, because the index cannot hold it', () => {
+  const long = `https://evil.example/${'a'.repeat(MAX_ENTRY_LENGTH + 50)}`;
+  const entries = parseFeed('urls', long);
+  assert.equal(entries.length, 1);
+  assert.deepEqual(entries[0], { entry: 'evil.example', host: 'evil.example' });
 });
