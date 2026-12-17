@@ -1,0 +1,389 @@
+// ---------------------------------------------------------------------------
+// Checking a message, not just a link.
+//
+// The link checker answers "is this address what it says it is". A pasted
+// message needs a different question answered: what is this text asking me to
+// do, and is that the shape of a scam? The wording differs by language, so the
+// patterns do too, but the verdict logic underneath is shared: one rule set per
+// language, one decision function, no language trusted to produce a different
+// kind of answer.
+//
+// The rule this file keeps: nothing is called safe. A message with no known
+// pattern gets "nothing known was found", which is what was actually measured.
+// ---------------------------------------------------------------------------
+
+import { extractUrl } from './share';
+
+export type MessageLanguage = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
+
+export type MessageVerdict = 'dangerous' | 'suspicious' | 'clean' | 'empty';
+
+export type MessageSeverity = 'high' | 'medium' | 'low';
+
+export interface MessageSignal {
+  code: MessageSignalCode;
+  severity: MessageSeverity;
+}
+
+export type MessageSignalCode =
+  | 'MSG_CREDENTIAL_ASK'
+  | 'MSG_PAYMENT_ASK'
+  | 'MSG_ACCOUNT_THREAT'
+  | 'MSG_PRIZE'
+  | 'MSG_URGENCY'
+  | 'MSG_IMPERSONATION'
+  | 'MSG_SHORTENER'
+  | 'MSG_LINK'
+  | 'MSG_NOTHING_FOUND';
+
+export interface MessageReport {
+  verdict: MessageVerdict;
+  riskScore: number | null;
+  signals: MessageSignal[];
+  /** The first link in the message, if it has one. */
+  link: string | null;
+  language: MessageLanguage;
+}
+
+interface Rule {
+  code: MessageSignalCode;
+  severity: MessageSeverity;
+  patterns: RegExp[];
+}
+
+/**
+ * The wording each language uses for the same four asks. These are not
+ * translations of one sentence list: each entry is how that language actually
+ * phrases the demand, including the shorter forms people type in a text.
+ */
+const LEXICON: Record<MessageLanguage, Rule[]> = {
+  en: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(password|passcode|pin code|one[- ]time (code|password)|verification code|otp|login details|account details|card (number|cvv|details))\b/i,
+        /\b(confirm|verify|update|re-?enter)\b[^.!?]{0,30}\b(account|identity|details|card)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(send|transfer|pay)\b[^.!?]{0,30}\b(money|funds|\$|£|€|usd|eur|mad|dirham|bitcoin|btc|usdt|gift card)\b/i,
+        /\b(processing|clearance|customs|release|delivery) fee\b/i,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /\b(account|card|subscription)\b[^.!?]{0,25}\b(suspended|blocked|locked|closed|deactivated|restricted)\b/i,
+        /\b(suspended|blocked|locked)\b[^.!?]{0,25}\b(account|card)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /\byou('ve| have)? (won|been selected|been chosen)\b/i,
+        /\b(prize|lottery|jackpot|reward|giveaway)\b[^.!?]{0,25}\b(claim|collect|receive|winner)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [
+        /\b(urgent|immediately|right now|within \d+ ?(hours?|minutes?)|final (notice|warning)|last chance|expires today)\b/i,
+      ],
+    },
+  ],
+  ar: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /(كلمة (ال)?مرور|رمز (ال)?تحقق|رمز (ال)?دخول|بيانات (ال)?بطاقة|رقم (ال)?بطاقة|الرقم السري|معلومات (ال)?حساب)/,
+        /(أكد|تأكيد|تحقق|حدّث|حدث)[^.!؟]{0,30}(حساب|هويتك|بياناتك|بطاقتك)/,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /(أرسل|حوّل|حول|ادفع|دفع)[^.!؟]{0,30}(مبلغ|درهم|دولار|يورو|مال|بطاقة|بيتكوين|عملة)/,
+        /(رسوم|مصاريف)[^.!؟]{0,20}(توصيل|تخليص|جمارك|تحويل)/,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /(سيتم|تم|سوف)[^.!؟]{0,25}(إغلاق|ايقاف|إيقاف|تجميد|تعليق)[^.!؟]{0,20}(حساب|بطاقة)/,
+        /(حسابك|بطاقتك)[^.!؟]{0,25}(مغلق|موقوف|مجمد|محظور)/,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /(فزت|ربحت|تم اختيارك|تهانينا)/,
+        /(جائزة|جائزتك|هدية|قسيمة)[^.!؟]{0,25}(استلم|احصل|اسحب|اضغط)/,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [/(عاجل|فورا|فوراً|خلال \d+ ساعة|آخر فرصة|ينتهي اليوم|تحذير أخير)/],
+    },
+  ],
+  fr: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(mot de passe|code de (vérification|sécurité)|code confidentiel|identifiants|numéro de carte|cryptogramme|coordonnées bancaires)\b/i,
+        /\b(confirmer|vérifier|mettre à jour|saisir)\b[^.!?]{0,30}\b(compte|identité|coordonnées|carte)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(envoyer|envoyez|transférer|transférez|payer|payez)\b[^.!?]{0,30}\b(argent|somme|euros?|dollars?|dirhams?|bitcoin|cartes? cadeaux?)\b/i,
+        /\b(frais de|paiement de)\b[^.!?]{0,20}\b(douane|livraison|déblocage|dossier)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /\b(compte|carte|abonnement)\b[^.!?]{0,25}\b(suspendu|bloqué|verrouillé|clôturé|restreint)\b/i,
+        /\b(sera|va être)\b[^.!?]{0,20}\b(suspendu|bloqué|clôturé)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /\bvous (avez|venez de) (gagné|été sélectionné)\b/i,
+        /\b(lot|cagnotte|récompense|gains?)\b[^.!?]{0,25}\b(récupérer|réclamer|retirer|gagnant)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [/\b(urgent|immédiatement|tout de suite|dans les \d+ ?heures?|dernier (avis|avertissement)|expire aujourd'hui)\b/i],
+    },
+  ],
+  es: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(contraseña|clave|pin|código de (verificación|seguridad)|datos (bancarios|de la tarjeta)|número de tarjeta|cvv)\b/i,
+        /\b(confirma|confirme|verifica|verifique|actualiza|actualice)\b[^.!?]{0,30}\b(cuenta|identidad|datos|tarjeta)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(envía|envíe|transferir|transfiera|paga|pague)\b[^.!?]{0,30}\b(dinero|euros?|dólares?|dírhams?|bitcoin|tarjetas? regalo)\b/i,
+        /\b(gastos|tarifa|pago) de\b[^.!?]{0,20}\b(aduana|envío|entrega|liberación)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /\b(cuenta|tarjeta|suscripción)\b[^.!?]{0,25}\b(suspendida|bloqueada|cerrada|restringida)\b/i,
+        /\bserá\b[^.!?]{0,20}\b(suspendida|bloqueada|cerrada)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /\b(ha ganado|has ganado|ha sido seleccionado)\b/i,
+        /\b(premio|sorteo|lotería|recompensa)\b[^.!?]{0,25}\b(reclamar|recoger|cobrar|ganador)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [/\b(urgente|inmediatamente|ahora mismo|en \d+ ?horas|último aviso|expira hoy)\b/i],
+    },
+  ],
+  de: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(passwort|kennwort|pin|bestätigungscode|sicherheitscode|kartennummer|kartenprüfnummer|cvv|zugangsdaten)\b/i,
+        /\b(bestätigen|bestätige|überprüfen|überprüfe|aktualisieren|aktualisiere)\b[^.!?]{0,30}\b(konto|identität|daten|karte)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(senden|sende|überweisen|überweise|zahlen|zahle)\b[^.!?]{0,30}\b(geld|euro|dollar|dirham|bitcoin|gutschein)\b/i,
+        /\b(gebühr|kosten|zahlung)\b[^.!?]{0,20}\b(zoll|lieferung|freigabe|bearbeitung)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /\b(konto|karte|abo)\b[^.!?]{0,25}\b(gesperrt|blockiert|eingefroren|geschlossen|eingeschränkt)\b/i,
+        /\b(wird|werden)\b[^.!?]{0,20}\b(gesperrt|blockiert|geschlossen)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /\b(sie haben|du hast)\b[^.!?]{0,15}\b(gewonnen|teilgenommen)\b/i,
+        /\b(preis|gewinn|lotterie|belohnung)\b[^.!?]{0,25}\b(abholen|einlösen|erhalten|gewinner)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [/\b(dringend|sofort|umgehend|innerhalb von \d+ ?stunden|letzte (warnung|mahnung)|läuft heute ab)\b/i],
+    },
+  ],
+  nl: [
+    {
+      code: 'MSG_CREDENTIAL_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(wachtwoord|pincode|bevestigingscode|verificatiecode|inloggegevens|kaartnummer|cvv|bankgegevens)\b/i,
+        /\b(bevestig|bevestigen|verifieer|verifiëren|werk|werken)\b[^.!?]{0,30}\b(account|identiteit|gegevens|kaart)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PAYMENT_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(stuur|storten|overmaken|maak|maakt|betaal|betalen)\b[^.!?]{0,30}\b(geld|euro|dollar|dirham|bitcoin|cadeaubon)\b/i,
+        /\bmaak\b[^.!?]{0,15}\bover\b[^.!?]{0,25}\b(euro|euros|dollar|dirham|geld)\b/i,
+        /\b(kosten|kosten voor|verwerkingskosten)\b[^.!?]{0,20}\b(douane|levering|vrijgave|verzending)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_ACCOUNT_THREAT',
+      severity: 'medium',
+      patterns: [
+        /\b(account|kaart|abonnement)\b[^.!?]{0,25}\b(geblokkeerd|opgeschort|gesloten|beperkt|geblokkeerd)\b/i,
+        /\b(wordt|zullen)\b[^.!?]{0,20}\b(geblokkeerd|opgeschort|gesloten)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_PRIZE',
+      severity: 'medium',
+      patterns: [
+        /\b(je hebt|u heeft)\b[^.!?]{0,15}\b(gewonnen|prijs)\b/i,
+        /\b(prijs|loterij|beloning|winnaar)\b[^.!?]{0,25}\b(claimen|ophalen|ontvangen)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_URGENCY',
+      severity: 'low',
+      patterns: [/\b(dringend|onmiddellijk|meteen|binnen \d+ ?uur|laatste (waarschuwing|kans)|verloopt vandaag)\b/i],
+    },
+  ],
+};
+
+/** Links that hide where they go. They are not proof of anything on their own. */
+const SHORTENER_HOSTS = new Set([
+  'bit.ly',
+  'tinyurl.com',
+  't.co',
+  'goo.gl',
+  'ow.ly',
+  'is.gd',
+  'cutt.ly',
+  'rb.gy',
+  'shorturl.at',
+  'rebrand.ly',
+  'tiny.cc',
+  'bit.do',
+]);
+
+const WEIGHT: Record<MessageSeverity, number> = { high: 40, medium: 25, low: 10 };
+
+export function normalizeMessageLanguage(input: string | null | undefined): MessageLanguage {
+  const value = (input ?? '').trim().toLowerCase();
+  if (value.startsWith('ar') || value === 'arabic' || value === 'darija') return 'ar';
+  if (value.startsWith('fr') || value === 'french') return 'fr';
+  if (value.startsWith('es') || value === 'spanish') return 'es';
+  if (value.startsWith('de') || value === 'german') return 'de';
+  if (value.startsWith('nl') || value === 'dutch') return 'nl';
+  return 'en';
+}
+
+function hostOf(link: string | null): string | null {
+  if (!link) return null;
+  try {
+    return new URL(link).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the message asks for, measured in the language it is written in.
+ * The same four asks are looked for in every language: credentials, money, a
+ * threat to the account, and a prize. Urgency and a disguised link are counted
+ * as supporting evidence, never as the reason on their own.
+ */
+export function checkMessage(text: string, language: string | null | undefined = 'en'): MessageReport {
+  const lang = normalizeMessageLanguage(language);
+  const body = (text ?? '').trim();
+  const link = extractUrl({ title: '', text: body, url: '' });
+
+  if (!body) {
+    return { verdict: 'empty', riskScore: null, signals: [], link: null, language: lang };
+  }
+
+  const found = new Map<MessageSignalCode, MessageSeverity>();
+  for (const rule of LEXICON[lang]) {
+    if (rule.patterns.some((pattern) => pattern.test(body))) {
+      const existing = found.get(rule.code);
+      if (!existing || WEIGHT[rule.severity] > WEIGHT[existing]) found.set(rule.code, rule.severity);
+    }
+  }
+
+  if (link) found.set('MSG_LINK', 'low');
+  const host = hostOf(link);
+  if (host && SHORTENER_HOSTS.has(host)) found.set('MSG_SHORTENER', 'low');
+
+  const signals: MessageSignal[] = [...found.entries()].map(([code, severity]) => ({ code, severity }));
+  const score = signals.reduce((total, signal) => total + WEIGHT[signal.severity], 0);
+  const has = (code: MessageSignalCode) => signals.some((signal) => signal.code === code);
+
+  if (signals.length === 0) {
+    signals.push({ code: 'MSG_NOTHING_FOUND', severity: 'low' });
+    return { verdict: 'clean', riskScore: 0, signals, link, language: lang };
+  }
+
+  // Credentials or money, plus a threat or a prize, is the classic pairing: the
+  // two halves of a scam do not usually appear alone in the same message.
+  const twoHalves =
+    (has('MSG_CREDENTIAL_ASK') || has('MSG_PAYMENT_ASK')) && (has('MSG_ACCOUNT_THREAT') || has('MSG_PRIZE'));
+  // Money wanted through a link, with a clock on it, is the parcel-fee and
+  // customs-fee shape. An invoice that expects to be paid does not usually
+  // threaten a deadline in the same breath.
+  const moneyOnADeadline = has('MSG_PAYMENT_ASK') && has('MSG_URGENCY') && has('MSG_LINK');
+  const verdict: MessageVerdict = twoHalves || moneyOnADeadline || score >= 65 ? 'dangerous' : 'suspicious';
+
+  return {
+    verdict,
+    riskScore: Math.max(0, Math.min(100, score)),
+    signals,
+    link,
+    language: lang,
+  };
+}
