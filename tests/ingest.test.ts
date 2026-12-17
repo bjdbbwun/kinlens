@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isThreatTableStale, parseDohAnswer, parseFeed, THREAT_TABLE_MAX_AGE_HOURS } from '../ingest.ts';
+import { isThreatTableStale, parseCsvRow, parseDohAnswer, parseFeed, THREAT_TABLE_MAX_AGE_HOURS } from '../ingest.ts';
 
 test('domain feeds drop comments, blanks and junk', () => {
   const body = `# comment
@@ -69,4 +69,28 @@ test('DNS answers are read as resolves, no record, or unknown', () => {
   assert.equal(parseDohAnswer({ Status: 2 }), 'unknown');
   assert.equal(parseDohAnswer(null), 'unknown');
   assert.equal(parseDohAnswer('nonsense'), 'unknown');
+});
+
+test('csv rows survive quoted commas and doubled quotes', () => {
+  assert.deepEqual(parseCsvRow('1,"a,b","say ""hi"""'), ['1', 'a,b', 'say "hi"']);
+  assert.deepEqual(parseCsvRow('plain,two'), ['plain', 'two']);
+});
+
+test('csv feeds read the url column and ignore the rest of the row', () => {
+  const body = `phish_id,url,detail,submission_time
+1,http://evil.example/login,http://www.phishtank.com/x,2026-12-17T20:50:50+00:00
+2,"http://worse.example/a,b?q=1",http://www.phishtank.com/y,2026-12-17T20:50:51+00:00
+3,http://evil.example/login,http://www.phishtank.com/z,2026-12-17T20:50:52+00:00
+`;
+  const entries = parseFeed('csv', body);
+  assert.deepEqual(
+    entries.map((e) => e.entry),
+    ['http://evil.example/login', 'http://worse.example/a,b?q=1'],
+  );
+  assert.deepEqual(entries.map((e) => e.host), ['evil.example', 'worse.example']);
+});
+
+test('a csv feed without a url column yields nothing rather than guessing', () => {
+  const body = `id,address\n1,http://evil.example/\n`;
+  assert.deepEqual(parseFeed('csv', body), []);
 });
