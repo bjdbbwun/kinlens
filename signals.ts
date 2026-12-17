@@ -10,7 +10,7 @@
 // the scan still returns a verdict from the signals that did run.
 // ---------------------------------------------------------------------------
 
-import { moroccanBrandInTitle } from "./moroccan-brands.js";
+import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 
 export type SignalSeverity = "high" | "medium" | "low" | "info";
 
@@ -673,6 +673,16 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   // 3. Typosquatting -----------------------------------------------------
   const brand = typosquatBrand(host);
   if (brand) signals.push({ code: "BRAND_IMPERSONATION", severity: "high", params: { brand } });
+  // The Moroccan list, on the host itself: a page with no title still has a
+  // domain name, and attijariwafabank.cn is copying a bank whatever it serves.
+  const moroccanHostBrand = moroccanBrandInHost(host);
+  if (moroccanHostBrand && moroccanHostBrand.name !== brand) {
+    signals.push({
+      code: "BRAND_IMPERSONATION",
+      severity: moroccanHostBrand.confidence === "dns-only" ? "medium" : "high",
+      params: { brand: moroccanHostBrand.name },
+    });
+  }
 
   // 4. Redirects, TLS, page content --------------------------------------
   const page = await inspectPage(url);

@@ -30,7 +30,7 @@ export const MOROCCAN_BRANDS: MoroccanBrand[] = [
   {
     id: "attijariwafa",
     name: "Attijariwafa Bank",
-    aliases: ["attijariwafa", "attijariwafa bank", "attijari", "attijarinet", "wafabank", "bank assafa"],
+    aliases: ["attijariwafa", "attijariwafabank", "attijariwafa bank", "attijari", "attijarinet", "wafabank", "bank assafa"],
     officialDomains: ["attijariwafabank.com", "attijariwafa.com"],
     category: "bank",
     confidence: "own-page",
@@ -247,6 +247,29 @@ export function moroccanBrandInTitle(title: string, host: string): MoroccanBrand
     for (const alias of brand.aliases) {
       const aliasTokens = alias.split(/[^a-z0-9à-ÿ]+/i).filter(Boolean).map((token) => token.toLowerCase());
       if (aliasTokens.length === 0) continue;
+      for (let i = 0; i + aliasTokens.length <= tokens.length; i++) {
+        if (aliasTokens.every((token, offset) => tokens[i + offset] === token)) return brand;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The Moroccan brand carried by the domain name itself, on a domain that is
+ * not the brand's. A blank lookalike page has no title to read, but
+ * attijariwafabank.cn still says what it is copying.
+ */
+export function moroccanBrandInHost(host: string): MoroccanBrand | null {
+  const hostname = host.toLowerCase().replace(/\.$/, "");
+  const tokens = hostname.split(/[^a-z0-9à-ÿ]+/i).filter(Boolean).map((token) => token.toLowerCase());
+
+  for (const brand of MOROCCAN_BRANDS) {
+    if (isOfficialDomain(hostname, brand.officialDomains)) continue;
+    for (const alias of brand.aliases) {
+      const aliasTokens = alias.split(/[^a-z0-9à-ÿ]+/i).filter(Boolean).map((token) => token.toLowerCase());
+      // A one-word alias inside a domain label is the shape that matters;
+      // "banque-populaire" in a host is matched the same way.
       for (let i = 0; i + aliasTokens.length <= tokens.length; i++) {
         if (aliasTokens.every((token, offset) => tokens[i + offset] === token)) return brand;
       }
