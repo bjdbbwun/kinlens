@@ -699,14 +699,21 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         const entries = parseFeed(source.kind as any, body);
         if (entries.length === 0) throw new Error("Feed returned no usable entries");
 
-        // One statement for the whole list: a round trip per thousand rows put
-        // the StevenBlack list past the function's 30 second budget.
-        const { data: written, error } = await supabase.rpc("ingest_threat_entries", {
-          p_source: source.name,
-          p_kind: source.kind,
-          p_entries: entries,
-        });
-        if (error) throw new Error(error.message);
+        // Batched, because one statement over two hundred thousand rows hits
+        // the database's own statement timeout, and a round trip per thousand
+        // rows put the whole job past the function's budget. 25000 per call is
+        // the middle that fits both.
+        let written = 0;
+        for (let i = 0; i < entries.length; i += 25000) {
+          const batch = entries.slice(i, i + 25000);
+          const { data: batchWritten, error } = await supabase.rpc("ingest_threat_entries", {
+            p_source: source.name,
+            p_kind: source.kind,
+            p_entries: batch,
+          });
+          if (error) throw new Error(error.message);
+          written += typeof batchWritten === "number" ? batchWritten : batch.length;
+        }
 
         await supabase
           .from("threat_feed_runs")
