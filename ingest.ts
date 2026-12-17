@@ -7,7 +7,7 @@
 export interface ThreatSource {
   name: string;
   url: string;
-  kind: 'domains' | 'urls' | 'hosts';
+  kind: 'domains' | 'urls' | 'hosts' | 'csv';
 }
 
 export interface ThreatEntry {
@@ -44,6 +44,43 @@ function parseUrlLine(line: string): ThreatEntry | null {
 }
 
 /**
+ * One CSV row, as fields. Quoted fields may contain commas and doubled quotes.
+ * Rows are read line by line, which holds for the dumps Sussbury pulls: a
+ * record that wrapped inside a quoted field would be dropped rather than
+ * misread.
+ */
+export function parseCsvRow(line: string): string[] {
+  const fields: string[] = [];
+  let field = '';
+  let quoted = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (quoted) {
+      if (char === '"') {
+        if (line[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (char === '"') quoted = true;
+    else if (char === ',') {
+      fields.push(field);
+      field = '';
+    } else field += char;
+  }
+
+  fields.push(field);
+  return fields;
+}
+
+/**
  * Turns a feed body into entries. Comments, blanks and junk lines are dropped
  * rather than guessed at, so a broken feed produces fewer entries, never wrong
  * ones.
@@ -51,6 +88,7 @@ function parseUrlLine(line: string): ThreatEntry | null {
 export function parseFeed(kind: ThreatSource['kind'], body: string): ThreatEntry[] {
   const seen = new Set<string>();
   const entries: ThreatEntry[] = [];
+  let urlColumn: number | null = null;
 
   for (const rawLine of body.split('\n')) {
     const line = rawLine.trim();
@@ -66,6 +104,24 @@ export function parseFeed(kind: ThreatSource['kind'], body: string): ThreatEntry
 
     if (kind === 'urls') {
       const parsed = parseUrlLine(line);
+      if (!parsed || seen.has(parsed.entry)) continue;
+      seen.add(parsed.entry);
+      entries.push(parsed);
+      continue;
+    }
+
+    if (kind === 'csv') {
+      const row = parseCsvRow(line);
+      if (!urlColumn) {
+        // The first row is the header. Without a url column the dump is not
+        // the shape this source was added for, so it yields nothing and the
+        // run is recorded as a failure instead of a quiet zero.
+        const index = row.findIndex((field) => field.trim().toLowerCase() === 'url');
+        if (index < 0) return [];
+        urlColumn = index;
+        continue;
+      }
+      const parsed = parseUrlLine((row[urlColumn] ?? '').trim());
       if (!parsed || seen.has(parsed.entry)) continue;
       seen.add(parsed.entry);
       entries.push(parsed);
