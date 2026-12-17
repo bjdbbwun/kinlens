@@ -21,8 +21,12 @@ export interface Signal {
 
 export interface SignalReport {
   signals: Signal[];
-  verdict: "safe" | "suspicious" | "dangerous";
-  riskScore: number;
+  /**
+   * "unknown" means the page itself could not be opened, so its content was
+   * never checked. It is never reported as "safe".
+   */
+  verdict: "safe" | "suspicious" | "dangerous" | "unknown";
+  riskScore: number | null;
   /** Which blocklist sources answered, and which did not. */
   sourcesChecked: string[];
   sourcesFailed: string[];
@@ -30,9 +34,43 @@ export interface SignalReport {
 
 const FEED_TIMEOUT_MS = 4000;
 const FEED_TTL_MS = 60 * 60 * 1000;
-const PAGE_TIMEOUT_MS = 4000;
+const PAGE_TIMEOUT_MS = 8000;
 const MAX_PAGE_BYTES = 200_000;
 const MAX_REDIRECTS = 5;
+// Some hosters answer an unknown bot user agent with a challenge or a hang.
+// This string still says who is asking.
+const PAGE_USER_AGENT = "Mozilla/5.0 (compatible; sussbury-link-check/1.0; +https://sussbury.vercel.app)";
+
+// Card fields, matched only against <input> and <form> markup. The previous
+// pattern ran over the whole document, so every site carrying the standard
+// <meta name="twitter:card"> tag was flagged as asking for card details.
+const CARD_FIELD_PATTERN =
+  /name\s*=\s*["'](card|cardnumber|card_number|card-number|ccnumber|cc_number|cc-number|cvv|cvv2|cvc|cvc2|creditcard|credit_card|credit-card)["']|autocomplete\s*=\s*["']cc-(number|name|exp|exp-month|exp-year|csc|type)["']/;
+
+// Registry suffixes that take a second-level label, so the registrable domain
+// of www.example.co.ma is example.co.ma and not co.ma.
+const MULTI_LABEL_SUFFIXES = new Set([
+  "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "ltd.uk", "plc.uk",
+  "com.ma", "co.ma", "net.ma", "org.ma", "ac.ma", "gov.ma", "press.ma",
+  "com.br", "com.au", "co.nz", "co.za", "co.ke", "co.il", "co.in", "co.jp", "co.kr",
+  "com.tr", "com.sa", "com.eg", "com.mx", "com.ar", "com.pt", "com.es", "com.fr",
+  "com.de", "com.cn", "com.ua", "com.ng", "com.tn", "com.dz", "com.lb", "com.qa",
+  "com.kw", "com.bh", "com.om", "com.jo", "com.sg", "com.my", "com.hk", "com.tw",
+  "com.ph", "com.vn", "com.pk", "com.bd", "com.np", "com.lk", "com.co", "com.pe",
+  "com.ve", "com.ec", "com.uy", "com.py", "com.bo", "com.do", "com.gt", "com.sv",
+  "com.hn", "com.ni", "com.pa", "com.cr", "co.it", "co.at", "co.be", "co.ch",
+  "co.pl", "com.pl", "com.ru", "com.gr", "com.cy", "com.mt",
+]);
+
+/** The domain a registrant controls: last two labels, or three under a suffix like co.ma. */
+function registrableDomain(hostname: string): string {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  const labels = host.split(".");
+  if (labels.length <= 2) return host;
+  const lastTwo = labels.slice(-2).join(".");
+  if (MULTI_LABEL_SUFFIXES.has(lastTwo)) return labels.slice(-3).join(".");
+  return lastTwo;
+}
 
 interface Feed {
   name: string;
@@ -220,17 +258,10 @@ async function inspectPage(url: string): Promise<PageFacts> {
     passwordField: false, cardField: false, crossOriginForm: false,
   };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
   try {
     let current = url;
     for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
-      const response = await fetch(current, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { "User-Agent": "sussbury-link-check/1.0", Accept: "text/html,*/*" },
-      });
+      const response = await fetchPage(current);
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -248,8 +279,10 @@ async function inspectPage(url: string): Promise<PageFacts> {
       const contentType = response.headers.get("content-type") ?? "";
       if (contentType.includes("text/html")) {
         const body = (await response.text()).slice(0, MAX_PAGE_BYTES).toLowerCase();
-        facts.passwordField = /type\s*=\s*["']?password/.test(body);
-        facts.cardField = /(name\s*=\s*["'][^"']*(card|ccnumber|cc-number|cvv|cvc))|(autocomplete\s*=\s*["']cc-)/.test(body);
+        const inputTags = body.match(/<input\b[^>]*>/g) ?? [];
+        const formTags = body.match(/<form\b[^>]*>/g) ?? [];
+        facts.passwordField = inputTags.some((tag) => /type\s*=\s*["']?password/.test(tag));
+        facts.cardField = [...inputTags, ...formTags].some((tag) => CARD_FIELD_PATTERN.test(tag));
         const formAction = body.match(/<form[^>]+action\s*=\s*["']([^"']+)["']/);
         if (formAction) {
           try {
@@ -261,17 +294,42 @@ async function inspectPage(url: string): Promise<PageFacts> {
       break;
     }
 
-    const originHost = new URL(url).hostname.toLowerCase();
+    const originDomain = registrableDomain(new URL(url).hostname);
     facts.crossDomainRedirect = facts.redirects.some((redirect) => {
-      try { return new URL(redirect).hostname.toLowerCase() !== originHost; } catch { return false; }
+      try { return registrableDomain(new URL(redirect).hostname) !== originDomain; } catch { return false; }
     });
     return facts;
   } catch (error: any) {
     console.warn("[signals] page inspection failed:", error?.message || error);
     return facts;
-  } finally {
-    clearTimeout(timer);
   }
+}
+
+// One retry: a single slow hop on a cold function should not turn a reachable
+// site into "could not be opened".
+async function fetchPage(url: string): Promise<Response> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
+    try {
+      return await fetch(url, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": PAGE_USER_AGENT,
+          Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+          "Accept-Language": "fr,en;q=0.8",
+        },
+      });
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError ?? new Error("PAGE_FETCH_FAILED");
 }
 
 export interface AnalyzeOptions {
@@ -350,9 +408,18 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
 
   const hasHigh = signals.some((signal) => signal.severity === "high");
   const hasMedium = signals.some((signal) => signal.severity === "medium");
-  const verdict: SignalReport["verdict"] = hasHigh ? "dangerous" : hasMedium ? "suspicious" : "safe";
+  // A page that could not be opened was not checked. The checks that did run
+  // found nothing, and that is not the same as safe.
+  const verdict: SignalReport["verdict"] = hasHigh
+    ? "dangerous"
+    : hasMedium
+      ? "suspicious"
+      : page.reached
+        ? "safe"
+        : "unknown";
 
   if (signals.length === 0) signals.push({ code: "NO_SIGNALS", severity: "info" });
 
-  return { signals, verdict, riskScore: verdict === "safe" ? Math.min(score, 15) : score, sourcesChecked, sourcesFailed };
+  const riskScore = verdict === "unknown" ? null : verdict === "safe" ? Math.min(score, 15) : score;
+  return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
 }

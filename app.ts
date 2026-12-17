@@ -472,7 +472,14 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     )
       ? "phishing"
       : "none";
-    const riskLevel = report.verdict === "dangerous" ? "high" : report.verdict === "suspicious" ? "medium" : "low";
+    // "unknown" means the page was never checked, so it must not be filed as
+    // low risk next to sites that were checked and came back clean.
+    const riskLevel =
+      report.verdict === "dangerous"
+        ? "high"
+        : report.verdict === "suspicious" || report.verdict === "unknown"
+          ? "medium"
+          : "low";
 
     // Compact fallback for anything that is not the app UI (history CSV, API
     // consumers). The app renders its own localized sentence per code.
