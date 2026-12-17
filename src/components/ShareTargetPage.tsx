@@ -1,0 +1,440 @@
+// ---------------------------------------------------------------------------
+// The one-tap share target.
+//
+// A person shares a message or a link from any app into Sussbury. Android opens
+// /share with title, text and url in the query string; this screen reads them,
+// pulls out the link, and checks it without anyone typing. When there is no
+// link, when the device cannot share into a web app, or when nobody is signed
+// in, it says so in plain words instead of showing an empty checker.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link2, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, ArrowLeft, Share2, LogIn } from 'lucide-react';
+import supabase from '../lib/supabase';
+import { getAuthHeaders } from '../lib/api';
+import { renderReasons, type ScanSignal } from '../lib/reasons';
+import { explainScanWithTemplates } from '../lib/explanations';
+import { PENDING_SHARE_KEY, extractUrl, readSharePayload, shareTargetUnsupported } from '../lib/share';
+
+type Verdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
+type Lang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
+
+const LANG_BY_NAME: Record<string, Lang> = {
+  English: 'en',
+  Arabic: 'ar',
+  French: 'fr',
+  Spanish: 'es',
+  German: 'de',
+  Dutch: 'nl',
+};
+
+interface Copy {
+  title: string;
+  checking: string;
+  checkingBody: string;
+  score: string;
+  why: string;
+  next: string;
+  safe: string;
+  suspicious: string;
+  dangerous: string;
+  unknown: string;
+  openApp: string;
+  noLinkTitle: string;
+  noLinkBody: string;
+  sharedText: string;
+  signInTitle: string;
+  signInBody: string;
+  signInCta: string;
+  iosTitle: string;
+  iosBody: string;
+  iosCta: string;
+  failed: string;
+}
+
+const COPY: Record<Lang, Copy> = {
+  en: {
+    title: 'Checking what you shared',
+    checking: 'Checking the link…',
+    checkingBody: 'No need to type anything. The result appears below.',
+    score: 'Risk score',
+    why: 'Why',
+    next: 'What to do next',
+    safe: 'Safe',
+    suspicious: 'Suspicious',
+    dangerous: 'Dangerous',
+    unknown: 'Could not verify',
+    openApp: 'Open Sussbury',
+    noLinkTitle: 'There was no link in what you shared',
+    noLinkBody: 'Sussbury checks links. The message arrived, but it does not contain a web address to check.',
+    sharedText: 'What you shared',
+    signInTitle: 'Sign in once, then it checks by itself',
+    signInBody: 'Your share is saved on this device. After you sign in, the check runs and the result appears here.',
+    signInCta: 'Sign in and check it',
+    iosTitle: 'iPhone cannot share into a web app',
+    iosBody: 'Safari does not let a website appear in the share sheet. Copy the link, open Sussbury and paste it: same check, one extra tap.',
+    iosCta: 'Paste the link in Sussbury',
+    failed: 'The check could not run. Try again in a moment.',
+  },
+  ar: {
+    title: 'نتحقق مما شاركته',
+    checking: 'جارٍ فحص الرابط…',
+    checkingBody: 'لا حاجة لكتابة أي شيء. النتيجة تظهر أسفله.',
+    score: 'درجة الخطر',
+    why: 'السبب',
+    next: 'ما تفعله الآن',
+    safe: 'سليم',
+    suspicious: 'مريب',
+    dangerous: 'خطير',
+    unknown: 'تعذّر التحقق',
+    openApp: 'افتح سوسبري',
+    noLinkTitle: 'لا يوجد رابط في ما شاركته',
+    noLinkBody: 'سوسبري يفحص الروابط. وصلت الرسالة، لكنها لا تحتوي على عنوان ويب لفحصه.',
+    sharedText: 'ما شاركته',
+    signInTitle: 'سجّل الدخول مرة واحدة، وسيُفحص تلقائياً',
+    signInBody: 'تم حفظ ما شاركته على هذا الجهاز. بعد تسجيل الدخول يبدأ الفحص وتظهر النتيجة هنا.',
+    signInCta: 'سجّل الدخول وافحصه',
+    iosTitle: 'الآيفون لا يسمح بالمشاركة إلى تطبيق ويب',
+    iosBody: 'سفاري لا يسمح لموقع بالظهور في قائمة المشاركة. انسخ الرابط، افتح سوسبري والصقه: نفس الفحص مع لمسة إضافية.',
+    iosCta: 'الصق الرابط في سوسبري',
+    failed: 'تعذّر إجراء الفحص. حاول بعد قليل.',
+  },
+  fr: {
+    title: 'Vérification de ce que vous avez partagé',
+    checking: 'Vérification du lien…',
+    checkingBody: 'Rien à saisir. Le résultat apparaît ci-dessous.',
+    score: 'Score de risque',
+    why: 'Pourquoi',
+    next: 'Que faire ensuite',
+    safe: 'Sûr',
+    suspicious: 'Suspect',
+    dangerous: 'Dangereux',
+    unknown: 'Vérification impossible',
+    openApp: 'Ouvrir Sussbury',
+    noLinkTitle: "Aucun lien dans ce que vous avez partagé",
+    noLinkBody: "Sussbury vérifie les liens. Le message est bien arrivé, mais il ne contient pas d'adresse web à vérifier.",
+    sharedText: 'Ce que vous avez partagé',
+    signInTitle: 'Connectez-vous une fois, la vérification se fait seule',
+    signInBody: 'Votre partage est enregistré sur cet appareil. Après connexion, la vérification se lance et le résultat s\'affiche ici.',
+    signInCta: 'Se connecter et vérifier',
+    iosTitle: "L'iPhone ne peut pas partager vers une application web",
+    iosBody: "Safari n'autorise pas un site à figurer dans le menu de partage. Copiez le lien, ouvrez Sussbury et collez-le: même vérification, un geste de plus.",
+    iosCta: 'Coller le lien dans Sussbury',
+    failed: "La vérification n'a pas pu être lancée. Réessayez dans un instant.",
+  },
+  es: {
+    title: 'Comprobando lo que compartiste',
+    checking: 'Comprobando el enlace…',
+    checkingBody: 'No hace falta escribir nada. El resultado aparece abajo.',
+    score: 'Puntuación de riesgo',
+    why: 'Por qué',
+    next: 'Qué hacer ahora',
+    safe: 'Seguro',
+    suspicious: 'Sospechoso',
+    dangerous: 'Peligroso',
+    unknown: 'No se pudo verificar',
+    openApp: 'Abrir Sussbury',
+    noLinkTitle: 'No había ningún enlace en lo que compartiste',
+    noLinkBody: 'Sussbury comprueba enlaces. El mensaje llegó, pero no contiene una dirección web que comprobar.',
+    sharedText: 'Lo que compartiste',
+    signInTitle: 'Inicia sesión una vez y se comprueba solo',
+    signInBody: 'Lo que compartiste queda guardado en este dispositivo. Al iniciar sesión, la comprobación se ejecuta y el resultado aparece aquí.',
+    signInCta: 'Iniciar sesión y comprobar',
+    iosTitle: 'El iPhone no puede compartir a una aplicación web',
+    iosBody: 'Safari no permite que un sitio aparezca en el menú de compartir. Copia el enlace, abre Sussbury y pégalo: la misma comprobación con un toque más.',
+    iosCta: 'Pegar el enlace en Sussbury',
+    failed: 'La comprobación no pudo ejecutarse. Inténtalo en un momento.',
+  },
+  de: {
+    title: 'Prüfung dessen, was du geteilt hast',
+    checking: 'Link wird geprüft…',
+    checkingBody: 'Du musst nichts eingeben. Das Ergebnis erscheint unten.',
+    score: 'Risikowert',
+    why: 'Warum',
+    next: 'Was jetzt zu tun ist',
+    safe: 'Sicher',
+    suspicious: 'Verdächtig',
+    dangerous: 'Gefährlich',
+    unknown: 'Nicht prüfbar',
+    openApp: 'Sussbury öffnen',
+    noLinkTitle: 'Im Geteilten war kein Link',
+    noLinkBody: 'Sussbury prüft Links. Die Nachricht ist angekommen, enthält aber keine Webadresse zum Prüfen.',
+    sharedText: 'Was du geteilt hast',
+    signInTitle: 'Einmal anmelden, danach prüft es sich selbst',
+    signInBody: 'Dein geteilter Inhalt ist auf diesem Gerät gespeichert. Nach der Anmeldung läuft die Prüfung und das Ergebnis erscheint hier.',
+    signInCta: 'Anmelden und prüfen',
+    iosTitle: 'Das iPhone kann nicht in eine Web-App teilen',
+    iosBody: 'Safari lässt keine Website im Teilen-Menü zu. Kopiere den Link, öffne Sussbury und füge ihn ein: gleiche Prüfung, ein Tipp mehr.',
+    iosCta: 'Link in Sussbury einfügen',
+    failed: 'Die Prüfung konnte nicht laufen. Versuche es gleich noch einmal.',
+  },
+  nl: {
+    title: 'We controleren wat je hebt gedeeld',
+    checking: 'De link wordt gecontroleerd…',
+    checkingBody: 'Je hoeft niets te typen. Het resultaat verschijnt hieronder.',
+    score: 'Risicoscore',
+    why: 'Waarom',
+    next: 'Wat je nu doet',
+    safe: 'Veilig',
+    suspicious: 'Verdacht',
+    dangerous: 'Gevaarlijk',
+    unknown: 'Niet te controleren',
+    openApp: 'Sussbury openen',
+    noLinkTitle: 'Er zat geen link in wat je deelde',
+    noLinkBody: 'Sussbury controleert links. Het bericht kwam aan, maar bevat geen webadres om te controleren.',
+    sharedText: 'Wat je deelde',
+    signInTitle: 'Eén keer inloggen, daarna gaat het vanzelf',
+    signInBody: 'Wat je deelde is op dit apparaat bewaard. Na het inloggen start de controle en verschijnt het resultaat hier.',
+    signInCta: 'Inloggen en controleren',
+    iosTitle: 'De iPhone kan niet naar een webapp delen',
+    iosBody: 'Safari staat niet toe dat een website in het deelmenu staat. Kopieer de link, open Sussbury en plak hem: dezelfde controle, één tik extra.',
+    iosCta: 'Link in Sussbury plakken',
+    failed: 'De controle kon niet lopen. Probeer het zo opnieuw.',
+  },
+};
+
+const VERDICT_STYLE: Record<Verdict, { ring: string; text: string; chip: string }> = {
+  safe: { ring: 'border-emerald-400/30', text: 'text-emerald-300', chip: 'bg-emerald-400/10 text-emerald-300' },
+  suspicious: { ring: 'border-amber-400/30', text: 'text-amber-300', chip: 'bg-amber-400/10 text-amber-300' },
+  dangerous: { ring: 'border-rose-400/30', text: 'text-rose-300', chip: 'bg-rose-400/10 text-rose-300' },
+  unknown: { ring: 'border-slate-400/30', text: 'text-slate-300', chip: 'bg-slate-400/10 text-slate-300' },
+};
+
+interface Props {
+  user: any;
+  language: string;
+}
+
+export function ShareTargetPage({ user, language }: Props) {
+  const lang = LANG_BY_NAME[language] ?? 'en';
+  const copy = COPY[lang];
+  const rtl = lang === 'ar';
+
+  const payload = useRef(readSharePayload(window.location.search));
+  const sharedUrl = extractUrl(payload.current);
+  const unsupported = shareTargetUnsupported(navigator.userAgent);
+
+  const [state, setState] = useState<'idle' | 'checking' | 'done' | 'error'>('idle');
+  const [verdict, setVerdict] = useState<Verdict>('unknown');
+  const [score, setScore] = useState<number | null>(null);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [started, setStarted] = useState(false);
+
+  // A share that arrives before sign-in is kept, so the check can run by itself
+  // once the session exists instead of making the person share again.
+  useEffect(() => {
+    if (!sharedUrl) return;
+    if (!user) {
+      try {
+        localStorage.setItem(PENDING_SHARE_KEY, JSON.stringify({ url: sharedUrl, at: Date.now() }));
+      } catch {
+        /* storage full or blocked: the sign-in screen still explains what to do */
+      }
+      return;
+    }
+    try {
+      localStorage.removeItem(PENDING_SHARE_KEY);
+    } catch {
+      /* nothing to clean up */
+    }
+  }, [sharedUrl, user]);
+
+  const runCheck = useCallback(async () => {
+    if (!sharedUrl || !user) return;
+    setState('checking');
+    try {
+      const headers = await getAuthHeaders();
+      const response = await fetch('/api/v1/scans/analyze', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          contentType: 'url',
+          content: sharedUrl,
+          language: lang,
+        }),
+      });
+      if (!response.ok) {
+        setState('error');
+        return;
+      }
+      const data = await response.json();
+      const scan = data?.scan ?? {};
+      const evidence = data?.evidence ?? {};
+      const nextVerdict: Verdict =
+        scan.verdict === 'safe' || scan.verdict === 'suspicious' || scan.verdict === 'dangerous'
+          ? scan.verdict
+          : 'unknown';
+      const signals: ScanSignal[] = Array.isArray(evidence.signals) ? (evidence.signals as ScanSignal[]) : [];
+      const supporting = signals.filter((signal) => signal.severity !== 'info');
+
+      let lines: string[];
+      if (lang === 'ar') {
+        lines = explainScanWithTemplates({ verdict: nextVerdict, signals, language: 'Arabic' }).lines;
+      } else if (supporting.length > 0) {
+        lines = renderReasons(supporting, language);
+      } else {
+        lines = renderReasons(
+          signals.length > 0 ? signals : [{ code: 'NO_SIGNALS', severity: 'info' }],
+          language,
+        );
+      }
+
+      setVerdict(nextVerdict);
+      setScore(typeof scan.riskScore === 'number' ? scan.riskScore : null);
+      setReasons(lines.slice(0, 3));
+      setState('done');
+    } catch {
+      setState('error');
+    }
+  }, [sharedUrl, user, lang, language]);
+
+  // One tap is the whole point: the check starts on its own.
+  useEffect(() => {
+    if (!sharedUrl || !user || started) return;
+    setStarted(true);
+    void runCheck();
+  }, [sharedUrl, user, started, runCheck]);
+
+  const verdictLabel = copy[verdict];
+  const style = VERDICT_STYLE[verdict];
+
+  const shell = (children: ReactNode) => (
+    <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#06080A] text-white px-5 py-8">
+      <div className="mx-auto w-full max-w-md">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-xl bg-cyan-400/15 border border-cyan-400/30 flex items-center justify-center">
+            <Share2 className="w-5 h-5 text-cyan-300" />
+          </div>
+          <p className="text-sm text-white/60">Sussbury</p>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+
+  const linkCard = sharedUrl ? (
+    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
+      <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1 flex items-center gap-1">
+        <Link2 className="w-3 h-3" /> {copy.sharedText}
+      </p>
+      <p className="text-sm text-white/80 break-all">{sharedUrl}</p>
+    </div>
+  ) : null;
+
+  // No link at all: nothing to check, and no pretending otherwise.
+  if (!sharedUrl) {
+    return shell(
+      <>
+        <h1 className="text-2xl font-semibold mb-3">{copy.noLinkTitle}</h1>
+        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.noLinkBody}</p>
+        {payload.current?.text || payload.current?.title ? (
+          <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
+            <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1">{copy.sharedText}</p>
+            <p className="text-sm text-white/80 break-words">
+              {(payload.current.text || payload.current.title).slice(0, 400)}
+            </p>
+          </div>
+        ) : null}
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+        >
+          <ArrowLeft className="w-4 h-4" /> {copy.openApp}
+        </a>
+      </>,
+    );
+  }
+
+  // iOS: say what the platform does instead of a flow that cannot exist.
+  if (unsupported && !user) {
+    return shell(
+      <>
+        <h1 className="text-2xl font-semibold mb-3">{copy.iosTitle}</h1>
+        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.iosBody}</p>
+        {linkCard}
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+        >
+          <ArrowLeft className="w-4 h-4" /> {copy.iosCta}
+        </a>
+      </>,
+    );
+  }
+
+  if (!user) {
+    return shell(
+      <>
+        <h1 className="text-2xl font-semibold mb-3">{copy.signInTitle}</h1>
+        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.signInBody}</p>
+        {linkCard}
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+        >
+          <LogIn className="w-4 h-4" /> {copy.signInCta}
+        </a>
+      </>,
+    );
+  }
+
+  const Icon = verdict === 'safe' ? ShieldCheck : verdict === 'dangerous' ? ShieldAlert : ShieldQuestion;
+
+  return shell(
+    <>
+      {linkCard}
+      {state === 'checking' || state === 'idle' ? (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="flex items-center gap-3 mb-2">
+            <Loader2 className="w-5 h-5 animate-spin text-cyan-300" />
+            <p className="font-medium">{copy.checking}</p>
+          </div>
+          <p className="text-sm text-white/50">{copy.checkingBody}</p>
+        </div>
+      ) : state === 'error' ? (
+        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-5">
+          <p className="font-medium text-amber-300 mb-1">{copy.unknown}</p>
+          <p className="text-sm text-white/60">{copy.failed}</p>
+          <button
+            onClick={() => void runCheck()}
+            className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium"
+          >
+            {copy.checking.replace('…', '')}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className={`rounded-2xl border ${style.ring} bg-white/5 p-5 mb-4`}>
+            <div className="flex items-center gap-3 mb-3">
+              <Icon className={`w-7 h-7 ${style.text}`} />
+              <p className={`text-xl font-semibold ${style.text}`}>{verdictLabel}</p>
+              {score !== null ? (
+                <span className={`ml-auto text-xs px-2 py-1 rounded-full ${style.chip}`}>
+                  {copy.score} {score}
+                </span>
+              ) : null}
+            </div>
+            {reasons.length > 0 ? (
+              <>
+                <p className="text-[11px] uppercase tracking-wider text-white/40 mb-2">{copy.why}</p>
+                <ul className="space-y-2">
+                  {reasons.map((line, index) => (
+                    <li key={index} className="text-sm text-white/75 leading-relaxed">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+          <a
+            href="/"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium"
+          >
+            <ArrowLeft className="w-4 h-4" /> {copy.openApp}
+          </a>
+        </>
+      )}
+    </>,
+  );
+}

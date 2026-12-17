@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, FormEvent } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -32,6 +32,8 @@ import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
+import { ShareTargetPage } from './components/ShareTargetPage';
+import { PENDING_SHARE_KEY } from './lib/share';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -951,6 +953,21 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 // App shell
 // ---------------------------------------------------------------------------
 
+// A share that arrived before sign-in is finished off here: once the session
+// exists, go back to /share so the check runs without a second share.
+function PendingShareRedirect({ userId }: { userId?: string }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      if (localStorage.getItem(PENDING_SHARE_KEY)) navigate('/share', { replace: true });
+    } catch {
+      /* storage blocked: the person can open the checker themselves */
+    }
+  }, [userId, navigate]);
+  return null;
+}
+
 export default function App() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -997,7 +1014,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <PendingShareRedirect userId={user?.id} />
       <Routes>
+        <Route path="/share" element={<ShareTargetPage user={user} language={currentLanguage} />} />
         <Route path="/reset-password" element={<ResetPasswordPage isRtl={currentLanguage === 'Arabic'} />} />
         <Route
           path="/"
