@@ -131,7 +131,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: 'https://ais-dev-th355puqfhrxm25j3g5vkl-786767627483.europe-west2.run.app/auth/callback'
+          redirectTo: `${window.location.origin}/auth/callback`
         }
       });
       
@@ -529,7 +529,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   setIsLoading(true);
                   try {
                     await supabase.auth.resetPasswordForEmail(email, {
-                      redirectTo: 'https://ais-dev-th355puqfhrxm25j3g5vkl-786767627483.europe-west2.run.app/reset-password'
+                      redirectTo: `${window.location.origin}/reset-password`
                     });
                     alert(isRtl ? 'تم إرسال رابط الاستعادة إلى بريدك الإلكتروني' : 'Reset link sent! Check your email.');
                     setShowForgotModal(false);
