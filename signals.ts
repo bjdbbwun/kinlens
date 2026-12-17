@@ -88,10 +88,21 @@ export function detectPasswordField(html: string): boolean {
   return inputs.some((tag) => /type\s*=\s*["']?password/.test(tag));
 }
 
+// Hosted form services. A small site that sends its contact form to Formspree,
+// Google Forms or a newsletter provider is not exfiltrating anything, and
+// flagging it told a Marrakech hotel that its own site was suspicious.
+const FORM_ENDPOINT_ALLOWLIST = new Set([
+  "formspree.io", "docs.google.com", "forms.gle", "typeform.com", "jotform.com",
+  "mailchimp.com", "list-manage.com", "hubspot.com", "hsforms.com", "hsforms.net",
+  "web3forms.com", "getform.io", "usebasin.com", "formsubmit.co", "tally.so",
+  "airtable.com", "zapier.com", "wufoo.com", "123formbuilder.com", "cognitoforms.com",
+  "paperform.co", "formcarry.com", "formbold.com", "staticforms.xyz", "fabform.io",
+]);
+
 /**
  * True when any form on the page posts to a different registrable domain than
- * the page itself. Every form is inspected, and apex versus www is the same
- * site, not a cross-domain post.
+ * the page itself. Every form is inspected, apex versus www is the same site,
+ * and a post to a known form service is not counted.
  */
 export function detectCrossOriginForm(html: string, pageUrl: string): boolean {
   let pageDomain: string;
@@ -105,7 +116,10 @@ export function detectCrossOriginForm(html: string, pageUrl: string): boolean {
     const action = form.match(/action\s*=\s*["']([^"']+)["']/);
     if (!action) continue;
     try {
-      if (registrableDomain(new URL(action[1], pageUrl).hostname) !== pageDomain) return true;
+      const targetHost = new URL(action[1], pageUrl).hostname.toLowerCase().replace(/\.$/, "");
+      const target = registrableDomain(targetHost);
+      const knownEndpoint = FORM_ENDPOINT_ALLOWLIST.has(target) || FORM_ENDPOINT_ALLOWLIST.has(targetHost);
+      if (target !== pageDomain && !knownEndpoint) return true;
     } catch {
       // A malformed action is not evidence of anything.
     }
