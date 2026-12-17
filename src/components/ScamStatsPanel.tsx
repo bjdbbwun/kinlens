@@ -104,23 +104,26 @@ export const ScamStatsPanel = ({ language, theme = 'light' }: ScamStatsPanelProp
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
-      className={`mt-10 rounded-3xl border p-5 sm:p-6 ${
-        dark ? 'border-white/10 bg-white/[0.04]' : 'border-slate-200 bg-slate-50'
-      }`}
+      className="mt-10 rounded-3xl border p-5 sm:p-6"
+      style={{
+        background: dark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
+        borderColor: dark ? 'rgba(255,255,255,0.12)' : '#e2e8f0',
+      }}
       aria-label={heading}
     >
-      <h2 className={`text-xs font-semibold uppercase tracking-widest ${dark ? 'text-white/50' : 'text-slate-500'}`}>{heading}</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>{heading}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {STATS.map((stat) => (
           <li key={stat.id} className="text-sm">
-            <p className={`text-2xl font-bold ${dark ? 'text-white' : 'text-slate-900'}`}>{stat.figure}</p>
-            <p className={`mt-1 leading-relaxed ${dark ? 'text-white/80' : 'text-slate-700'}`}>{stat.reading[lang]}</p>
-            <p className={`mt-2 text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+            <p className="text-2xl font-bold" style={{ color: dark ? '#ffffff' : '#0f172a' }}>{stat.figure}</p>
+            <p className="mt-1 leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#334155' }}>{stat.reading[lang]}</p>
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>
               <a
                 href={stat.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`underline underline-offset-2 ${dark ? 'decoration-white/30 hover:text-white/80' : 'decoration-slate-300 hover:text-slate-700'}`}
+                className="underline underline-offset-2"
+                style={{ color: dark ? 'rgba(255,255,255,0.75)' : '#475569' }}
               >
                 {stat.source}
               </a>
