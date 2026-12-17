@@ -63,13 +63,54 @@ const MULTI_LABEL_SUFFIXES = new Set([
 ]);
 
 /** The domain a registrant controls: last two labels, or three under a suffix like co.ma. */
-function registrableDomain(hostname: string): string {
+export function registrableDomain(hostname: string): string {
   const host = hostname.toLowerCase().replace(/\.$/, "");
   const labels = host.split(".");
   if (labels.length <= 2) return host;
   const lastTwo = labels.slice(-2).join(".");
   if (MULTI_LABEL_SUFFIXES.has(lastTwo)) return labels.slice(-3).join(".");
   return lastTwo;
+}
+
+/**
+ * Card fields, matched only against <input> and <form> markup. Running the
+ * pattern over the whole document made every site with the standard
+ * <meta name="twitter:card"> tag look like a payment page.
+ */
+export function detectCardField(html: string): boolean {
+  const markup = html.toLowerCase().match(/<(?:input|form)\b[^>]*>/g) ?? [];
+  return markup.some((tag) => CARD_FIELD_PATTERN.test(tag));
+}
+
+/** Password fields, matched only against <input> markup. */
+export function detectPasswordField(html: string): boolean {
+  const inputs = html.toLowerCase().match(/<input\b[^>]*>/g) ?? [];
+  return inputs.some((tag) => /type\s*=\s*["']?password/.test(tag));
+}
+
+/**
+ * True when any form on the page posts to a different registrable domain than
+ * the page itself. Every form is inspected, and apex versus www is the same
+ * site, not a cross-domain post.
+ */
+export function detectCrossOriginForm(html: string, pageUrl: string): boolean {
+  let pageDomain: string;
+  try {
+    pageDomain = registrableDomain(new URL(pageUrl).hostname);
+  } catch {
+    return false;
+  }
+  const forms = html.toLowerCase().match(/<form\b[^>]*>/g) ?? [];
+  for (const form of forms) {
+    const action = form.match(/action\s*=\s*["']([^"']+)["']/);
+    if (!action) continue;
+    try {
+      if (registrableDomain(new URL(action[1], pageUrl).hostname) !== pageDomain) return true;
+    } catch {
+      // A malformed action is not evidence of anything.
+    }
+  }
+  return false;
 }
 
 interface Feed {
@@ -210,18 +251,35 @@ const BRAND_HOSTS: Record<string, string[]> = {
   dropbox: ["dropbox.com"], linkedin: ["linkedin.com"], stripe: ["stripe.com"], revolut: ["revolut.com"],
 };
 
-function typosquatBrand(host: string): string | null {
-  const labels = host.split(".");
-  const registrable = labels.slice(-2).join(".");
+/**
+ * Brand impersonation, judged on whole labels and tokens rather than on any
+ * substring of the host. The old check fired on "groups.ma" (it contains "ups")
+ * and could never recognise a brand's own co.ma domain, because it compared the
+ * last two labels instead of the registrable domain.
+ */
+export function typosquatBrand(host: string): string | null {
+  const hostname = host.toLowerCase().replace(/\.$/, "");
+  const registrable = registrableDomain(hostname);
+  const registrableLabels = registrable.split(".");
+  const subdomainLabels = hostname.split(".").slice(0, -registrableLabels.length);
+  const candidates = [...subdomainLabels, registrableLabels[0]].filter(Boolean);
+
   for (const brand of BRANDS) {
     const official = BRAND_HOSTS[brand] ?? [];
     if (official.includes(registrable)) continue;
-    // brand name inside the host, but not on the brand's own domain
-    const condensed = host.replace(/[^a-z0-9]/g, "");
-    if (condensed.includes(brand)) return brand;
-    // one-character substitution/omission against the brand label
-    for (const label of labels) {
-      if (Math.abs(label.length - brand.length) <= 1 && editDistanceAtMostOne(label, brand)) return brand;
+
+    for (const label of candidates) {
+      // A whole token: paypal, paypal-login, secure-paypal, paypal1.example.ma
+      const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
+      if (tokens.includes(brand)) return brand;
+      if (label.startsWith(brand + "-") || label.startsWith(brand + "_") || label.endsWith("-" + brand) || label.endsWith("_" + brand)) {
+        return brand;
+      }
+      // One-character substitution or omission. Only worth asking of brands
+      // long enough that a neighbour word is unlikely to collide.
+      if (brand.length >= 5 && Math.abs(label.length - brand.length) <= 1 && editDistanceAtMostOne(label, brand)) {
+        return brand;
+      }
     }
   }
   return null;
@@ -241,7 +299,7 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
   return true;
 }
 
-interface PageFacts {
+export interface PageFacts {
   reached: boolean;
   finalUrl?: string;
   redirects: string[];
@@ -252,7 +310,7 @@ interface PageFacts {
   crossOriginForm: boolean;
 }
 
-async function inspectPage(url: string): Promise<PageFacts> {
+export async function inspectPage(url: string): Promise<PageFacts> {
   const facts: PageFacts = {
     reached: false, redirects: [], crossDomainRedirect: false, tlsValid: null,
     passwordField: false, cardField: false, crossOriginForm: false,
@@ -279,17 +337,9 @@ async function inspectPage(url: string): Promise<PageFacts> {
       const contentType = response.headers.get("content-type") ?? "";
       if (contentType.includes("text/html")) {
         const body = (await response.text()).slice(0, MAX_PAGE_BYTES).toLowerCase();
-        const inputTags = body.match(/<input\b[^>]*>/g) ?? [];
-        const formTags = body.match(/<form\b[^>]*>/g) ?? [];
-        facts.passwordField = inputTags.some((tag) => /type\s*=\s*["']?password/.test(tag));
-        facts.cardField = [...inputTags, ...formTags].some((tag) => CARD_FIELD_PATTERN.test(tag));
-        const formAction = body.match(/<form[^>]+action\s*=\s*["']([^"']+)["']/);
-        if (formAction) {
-          try {
-            const actionHost = new URL(formAction[1], current).hostname.toLowerCase();
-            facts.crossOriginForm = actionHost !== new URL(current).hostname.toLowerCase();
-          } catch { /* ignore */ }
-        }
+        facts.passwordField = detectPasswordField(body);
+        facts.cardField = detectCardField(body);
+        facts.crossOriginForm = detectCrossOriginForm(body, current);
       }
       break;
     }
@@ -330,6 +380,38 @@ async function fetchPage(url: string): Promise<Response> {
     }
   }
   throw lastError ?? new Error("PAGE_FETCH_FAILED");
+}
+
+const SEVERITY_WEIGHT: Record<SignalSeverity, number> = { high: 40, medium: 15, low: 5, info: 0 };
+
+/**
+ * The one place a verdict is decided.
+ *
+ * - A single heuristic can never reach "dangerous": the heaviest one weighs 40,
+ *   and dangerous needs external evidence (a blocklist hit or brand
+ *   impersonation) or 70 points from several independent signals.
+ * - "unknown" is a real state. It is used when the page was never opened, or
+ *   when a blocklist could not be reached, because those are exactly the checks
+ *   that would have caught a bad site. An unverified link is never called safe.
+ */
+export function decideVerdict(
+  signals: Signal[],
+  pageReached: boolean,
+  sourcesFailed: string[] = [],
+): { verdict: SignalReport["verdict"]; riskScore: number | null } {
+  const score = Math.max(0, Math.min(100, signals.reduce((total, signal) => total + SEVERITY_WEIGHT[signal.severity], 0)));
+  const externalEvidence = signals.some(
+    (signal) => signal.code === "LISTED_BLOCKLIST" || signal.code === "BRAND_IMPERSONATION",
+  );
+
+  let verdict: SignalReport["verdict"];
+  if (externalEvidence || score >= 70) verdict = "dangerous";
+  else if (score >= 25) verdict = "suspicious";
+  else if (!pageReached || sourcesFailed.length > 0) verdict = "unknown";
+  else verdict = "safe";
+
+  const riskScore = verdict === "unknown" ? null : verdict === "safe" ? Math.min(score, 15) : score;
+  return { verdict, riskScore };
 }
 
 export interface AnalyzeOptions {
@@ -395,31 +477,17 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   if (page.tlsValid === false) {
     signals.push({ code: "NO_HTTPS", severity: "medium" });
   }
-  if (page.passwordField) signals.push({ code: "PAGE_PASSWORD_FIELD", severity: "medium" });
-  if (page.cardField) signals.push({ code: "PAGE_CARD_FIELD", severity: "high" });
+  // A page asking for a password or a card is what every shop and login page
+  // does. On its own it is context, not a finding, so it weighs little; it only
+  // matters next to evidence like a brand-new domain or a form posting away.
+  if (page.passwordField) signals.push({ code: "PAGE_PASSWORD_FIELD", severity: "low" });
+  if (page.cardField) signals.push({ code: "PAGE_CARD_FIELD", severity: "low" });
   if (page.crossOriginForm) signals.push({ code: "PAGE_CROSS_ORIGIN_FORM", severity: "high" });
   if (!page.reached) signals.push({ code: "PAGE_UNREACHABLE", severity: "info" });
 
   // 5. Verdict -----------------------------------------------------------
-  const weights: Record<SignalSeverity, number> = { high: 40, medium: 15, low: 5, info: 0 };
-  let score = 0;
-  for (const signal of signals) score += weights[signal.severity];
-  score = Math.max(0, Math.min(100, score));
-
-  const hasHigh = signals.some((signal) => signal.severity === "high");
-  const hasMedium = signals.some((signal) => signal.severity === "medium");
-  // A page that could not be opened was not checked. The checks that did run
-  // found nothing, and that is not the same as safe.
-  const verdict: SignalReport["verdict"] = hasHigh
-    ? "dangerous"
-    : hasMedium
-      ? "suspicious"
-      : page.reached
-        ? "safe"
-        : "unknown";
-
   if (signals.length === 0) signals.push({ code: "NO_SIGNALS", severity: "info" });
 
-  const riskScore = verdict === "unknown" ? null : verdict === "safe" ? Math.min(score, 15) : score;
+  const { verdict, riskScore } = decideVerdict(signals, page.reached, sourcesFailed);
   return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
 }
