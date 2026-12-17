@@ -71,6 +71,15 @@ test('a form posting to another registrable domain fires, a same-site form does 
   );
 });
 
+test('a form posted to a hosted form service is not a cross-domain post', () => {
+  const page = 'https://mamouniapalace.com/';
+  assert.equal(detectCrossOriginForm('<form action="https://formspree.io/f/xykakoag" method="post">', page), false);
+  assert.equal(detectCrossOriginForm('<form action="https://docs.google.com/forms/d/e/x/formResponse">', page), false);
+  assert.equal(detectCrossOriginForm('<form action="https://list-manage.com/subscribe/post">', page), false);
+  // But an unlisted lookalike still counts.
+  assert.equal(detectCrossOriginForm('<form action="https://formspree-forms.example/f/x">', page), true);
+});
+
 test('brand impersonation needs a whole label, not a substring', () => {
   assert.equal(typosquatBrand('groups.ma'), null);
   assert.equal(typosquatBrand('startups.ma'), null);
