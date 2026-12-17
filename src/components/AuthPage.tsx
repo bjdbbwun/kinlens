@@ -199,45 +199,6 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               </p>
             </div>
 
-            {/* Social sign-in: same handlers, same icons, one compact row */}
-            <div className="mb-5 flex items-start justify-center gap-10">
-              <div className="flex flex-col items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleOAuth('google')}
-                  aria-label="Continue with Google"
-                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
-                >
-                  <span className="transition-transform group-active:scale-90">
-                    <GoogleIcon />
-                  </span>
-                </button>
-                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Google</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleOAuth('apple')}
-                  aria-label="Continue with Apple"
-                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
-                >
-                  <span className="transition-transform group-active:scale-95">
-                    <AppleIcon />
-                  </span>
-                </button>
-                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Apple</span>
-              </div>
-            </div>
-
-            <div className="relative mb-5 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#2a2f4a]" />
-              </div>
-              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5a5f7a]">
-                {isRtl ? 'أو بالبريد الإلكتروني' : 'or with email'}
-              </span>
-            </div>
-
           <form onSubmit={handleAuth} className="space-y-6">
             <AnimatePresence mode="wait">
               {!isLogin && (
@@ -414,6 +375,45 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               )}
             </button>
           </form>
+
+            <div className="relative my-6 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[#2a2f4a]" />
+              </div>
+              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5a5f7a]">
+                {isRtl ? 'أو تابع باستخدام' : 'Or continue with'}
+              </span>
+            </div>
+
+            {/* Social sign-in, below the form */}
+            <div className="flex items-start justify-center gap-10">
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleOAuth('google')}
+                  aria-label="Continue with Google"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                >
+                  <span className="transition-transform group-active:scale-90">
+                    <GoogleIcon />
+                  </span>
+                </button>
+                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Google</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleOAuth('apple')}
+                  aria-label="Continue with Apple"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                >
+                  <span className="transition-transform group-active:scale-95">
+                    <AppleIcon />
+                  </span>
+                </button>
+                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Apple</span>
+              </div>
+            </div>
             <div className="mt-6 text-center">
               <button
                 type="button"
