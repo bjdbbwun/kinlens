@@ -680,8 +680,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       return res.status(500).json({ success: false, message: "Could not read threat sources.", error: sourcesError.message });
     }
 
-    const results: any[] = [];
-    for (const source of sources ?? []) {
+    // One feed at a time took 57 seconds for three feeds, which is inside the
+    // function's 60 second budget only on a good day. The sources are
+    // independent, so they run together and the slowest one sets the clock.
+    const pullSource = async (source: { name: string; url: string; kind: string }) => {
       const startedAt = new Date().toISOString();
       const { data: run } = await supabase
         .from("threat_feed_runs")
@@ -719,16 +721,18 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           .from("threat_feed_runs")
           .update({ finished_at: new Date().toISOString(), ok: true, fetched: entries.length, written })
           .eq("id", run?.id);
-        results.push({ source: source.name, ok: true, fetched: entries.length, written });
+        return { source: source.name, ok: true, fetched: entries.length, written };
       } catch (error: any) {
         const message = String(error?.message || error).slice(0, 500);
         await supabase
           .from("threat_feed_runs")
           .update({ finished_at: new Date().toISOString(), ok: false, error: message })
           .eq("id", run?.id);
-        results.push({ source: source.name, ok: false, error: message });
+        return { source: source.name, ok: false, error: message };
       }
-    }
+    };
+
+    const results = await Promise.all((sources ?? []).map(pullSource));
 
     return res.json({ success: true, sources: (sources ?? []).length, results });
   });
