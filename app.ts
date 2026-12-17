@@ -699,22 +699,14 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         const entries = parseFeed(source.kind as any, body);
         if (entries.length === 0) throw new Error("Feed returned no usable entries");
 
-        let written = 0;
-        const now = new Date().toISOString();
-        for (let i = 0; i < entries.length; i += 1000) {
-          const chunk = entries.slice(i, i + 1000).map((entry) => ({
-            source: source.name,
-            kind: source.kind,
-            entry: entry.entry,
-            host: entry.host,
-            last_seen: now,
-          }));
-          const { error } = await supabase
-            .from("threat_entries")
-            .upsert(chunk, { onConflict: "source,kind,entry", ignoreDuplicates: false });
-          if (error) throw new Error(error.message);
-          written += chunk.length;
-        }
+        // One statement for the whole list: a round trip per thousand rows put
+        // the StevenBlack list past the function's 30 second budget.
+        const { data: written, error } = await supabase.rpc("ingest_threat_entries", {
+          p_source: source.name,
+          p_kind: source.kind,
+          p_entries: entries,
+        });
+        if (error) throw new Error(error.message);
 
         await supabase
           .from("threat_feed_runs")
