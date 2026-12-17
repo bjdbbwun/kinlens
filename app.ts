@@ -448,8 +448,17 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // content. No model is involved, and the verdict is the merge of the signals
   // that actually ran.
   app.post("/api/v1/scans/analyze", async (req, res) => {
-    const user = await authenticateUser(req, res);
-    if (!user) return;
+    // A system scan is the project measuring a site on its own account, with
+    // no user behind it. It carries the ingest secret and no user reference.
+    const systemSecret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
+    const systemRequest = Boolean(systemSecret) && req.headers["x-sussbury-system"] === systemSecret;
+
+    let user: any = null;
+    if (!systemRequest) {
+      user = await authenticateUser(req, res);
+      if (!user) return;
+    }
+    const scanSource: "user" | "system" = systemRequest ? "system" : "user";
 
     const { contentType, content, language = "en" } = req.body ?? {};
 
@@ -492,7 +501,8 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       const { data: scanData, error: scanInsertError } = await supabase
         .from("scan_history")
         .insert({
-          user_id: user.id,
+          user_id: user?.id ?? null,
+          source: scanSource,
           content_type: "url",
           content_preview: trimmedUrl.slice(0, 2000),
           verdict: "suspicious",
@@ -510,16 +520,22 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .single();
 
       if (scanInsertError || !scanData) {
-        console.error("[Sussbury Scan Insert Error]:", scanInsertError?.message || scanInsertError);
-        return res.status(500).json({ success: false, message: "Failed to initialize scan." });
+        // The history row is bookkeeping. Losing it must not cost the caller
+        // the verdict they asked for, so the scan runs and the failure is
+        // logged loudly instead of being swallowed.
+        console.error("[Sussbury Scan Record Failed]: insert rejected:", scanInsertError?.message || "no row returned");
+        scanId = "";
+      } else {
+        scanId = scanData.id;
       }
-      scanId = scanData.id;
-    } catch (dbErr) {
-      console.error("[Sussbury DB Init Error]:", dbErr);
-      return res.status(500).json({ success: false, message: "Failed to initialize scan due to internal error." });
+    } catch (dbErr: any) {
+      console.error("[Sussbury Scan Record Failed]:", dbErr?.message || dbErr);
+      scanId = "";
     }
 
-    await supabase.from("scan_history").update({ processing_status: "processing" }).eq("id", scanId);
+    if (scanId) {
+      await supabase.from("scan_history").update({ processing_status: "processing" }).eq("id", scanId);
+    }
 
     // Signals: each one is measured, or reported as unavailable. None is guessed.
     const [domainAge, threatTable, dns] = await Promise.all([
@@ -568,7 +584,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .join("; ") || "NO_SIGNALS";
 
     const processedAt = new Date().toISOString();
-    try {
+    if (scanId) try {
       const { error: updateError } = await supabase
         .from("scan_history")
         .update({
@@ -585,12 +601,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .eq("id", scanId);
       if (updateError) throw new Error(updateError.message);
     } catch (error: any) {
-      console.error("[Sussbury Final Update Error]:", error?.message || error);
-      await markScanAsFailed(scanId, error?.message || "FINAL_UPDATE_FAILED");
-      return res.status(500).json({ success: false, scanId, message: "Could not save the result." });
+      console.error("[Sussbury Scan Record Failed]: final update rejected:", error?.message || error);
     }
 
-    try {
+    if (scanId) try {
       const evidenceRows = report.signals.map((signal) => ({
         scan_id: scanId,
         evidence_type: "signal",
@@ -606,7 +620,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       console.warn("[Sussbury Evidence Insert Warning]:", evidenceError);
     }
 
-    try {
+    if (scanId) try {
       await supabase.rpc("process_scan", { p_scan_id: scanId });
     } catch (rpcError) {
       console.warn("[Sussbury RPC process_scan warning]:", rpcError);
@@ -614,7 +628,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
     let incidentId: string | null = null;
     let notificationId: string | null = null;
-    try {
+    if (scanId) try {
       const { data: incident } = await supabase
         .from("incident_cases")
         .select("id")
