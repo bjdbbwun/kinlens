@@ -663,7 +663,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // sends the vercel-cron user agent; a shared secret is accepted too so the
   // job can be run by hand. Every attempt writes a row to threat_feed_runs,
   // including the failures, so a silent stale table is not possible.
-  app.all("/api/v1/internal/ingest", async (req, res) => {
+  // One source per path, so the cron can pull them separately: a single call
+  // that pulls every feed at once left no margin inside the function's budget.
+  const ingestHandler = async (req: any, res: any) => {
     const userAgent = String(req.headers["user-agent"] ?? "");
     const secret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
     const authorized = (secret && req.headers.authorization === `Bearer ${secret}`) || userAgent.includes("vercel-cron");
@@ -680,9 +682,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       return res.status(500).json({ success: false, message: "Could not read threat sources.", error: sourcesError.message });
     }
 
-    // One feed at a time took 57 seconds for three feeds, which is inside the
-    // function's 60 second budget only on a good day. The sources are
-    // independent, so they run together and the slowest one sets the clock.
+    // Each source is pulled on its own, so one slow feed cannot eat another's
+    // budget: the cron calls this endpoint once per source (see vercel.json),
+    // and a call with no ?source= still pulls everything for a manual run.
     const pullSource = async (source: { name: string; url: string; kind: string }) => {
       const startedAt = new Date().toISOString();
       const { data: run } = await supabase
@@ -732,10 +734,18 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       }
     };
 
-    const results = await Promise.all((sources ?? []).map(pullSource));
+    const only = String(req.params?.source ?? req.query.source ?? "").trim();
+    const selected = only ? (sources ?? []).filter((source) => source.name === only) : (sources ?? []);
+    const results: any[] = [];
+    for (const source of selected) {
+      results.push(await pullSource(source));
+    }
 
-    return res.json({ success: true, sources: (sources ?? []).length, results });
-  });
+    return res.json({ success: true, sources: selected.length, results });
+  };
+
+  app.all("/api/v1/internal/ingest", ingestHandler);
+  app.all("/api/v1/internal/ingest/:source", ingestHandler);
 
   // Domain registration age (RDAP). Returns status "unknown" rather than a
   // guess when the registry cannot be reached.
