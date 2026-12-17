@@ -31,6 +31,7 @@ import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
+import { ScamStatsPanel } from './components/ScamStatsPanel';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -573,6 +574,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           )}
         </AnimatePresence>
       </section>
+
+      <ScamStatsPanel language={language} />
 
       <section className="space-y-3">
         <h2 className={`text-xs font-black uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
