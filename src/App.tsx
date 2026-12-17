@@ -29,7 +29,7 @@ import { HistoryDashboardChart } from './components/HistoryDashboardChart';
 import AuthCallbackPage from './components/AuthCallbackPage';
 import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
-import { renderReasons, renderStoredExplanation } from './lib/reasons';
+import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -56,6 +56,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'Why',
     nextSteps: 'What to do next',
     nextSafe: 'Nothing to do. Still check the address bar before you type a password.',
+    whySafe: 'Nothing was found. The link was checked against public phishing lists, its redirects, HTTPS and what the page asks for.',
+    noteLabel: 'Note',
     nextSuspicious: 'Do not enter passwords or card details. Open the site by typing the address yourself, or ask the person who sent it.',
     nextDangerous: 'Do not open it. Delete the message, and tell the person who sent it that their link is unsafe.',
     nextUnknown: 'We could not check this link right now. Treat it as unsafe until you can check it again.',
@@ -89,6 +91,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'لماذا',
     nextSteps: 'ما يجب فعله',
     nextSafe: 'لا شيء مطلوب. مع ذلك تحقق من العنوان قبل كتابة كلمة السر.',
+    whySafe: 'لم يُعثر على شيء. قُورن الرابط بقوائم التصيّد العامة، وبتحويلاته، وبـHTTPS، وبما تطلبه الصفحة.',
+    noteLabel: 'ملاحظة',
     nextSuspicious: 'لا تكتب كلمة السر ولا بيانات البطاقة. افتح الموقع بكتابة عنوانه بنفسك، أو اسأل من أرسل لك الرابط.',
     nextDangerous: 'لا تفتحه. احذف الرسالة، وأخبر من أرسلها أن رابطه غير آمن.',
     nextUnknown: 'لم نتمكن من فحص هذا الرابط الآن. اعتبره غير آمن إلى أن تتمكن من فحصه مرة أخرى.',
@@ -122,6 +126,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'Pourquoi',
     nextSteps: 'Que faire',
     nextSafe: "Rien à faire. Vérifiez quand même l'adresse avant de saisir un mot de passe.",
+    whySafe: "Rien n'a été trouvé. Le lien a été comparé aux listes publiques d'hameçonnage, à ses redirections, à HTTPS et à ce que la page demande.",
+    noteLabel: 'Remarque',
     nextSuspicious: 'Ne saisissez ni mot de passe ni carte bancaire. Ouvrez le site en tapant son adresse vous-même, ou demandez à la personne qui vous a envoyé le lien.',
     nextDangerous: "Ne l'ouvrez pas. Supprimez le message et prévenez la personne qui vous l'a envoyé.",
     nextUnknown: 'Nous ne pouvons pas vérifier ce lien maintenant. Considérez-le comme dangereux jusqu’à une nouvelle vérification.',
@@ -155,6 +161,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'Por qué',
     nextSteps: 'Qué hacer',
     nextSafe: 'Nada que hacer. Aun así revisa la dirección antes de escribir una contraseña.',
+    whySafe: 'No se encontró nada. El enlace se comparó con listas públicas de phishing, sus redirecciones, HTTPS y lo que pide la página.',
+    noteLabel: 'Nota',
     nextSuspicious: 'No escribas contraseñas ni datos de tarjeta. Abre el sitio escribiendo tú la dirección, o pregunta a quien te envió el enlace.',
     nextDangerous: 'No lo abras. Borra el mensaje y avisa a quien te lo envió de que su enlace no es seguro.',
     nextUnknown: 'Ahora mismo no podemos revisar este enlace. Trátalo como peligroso hasta que puedas revisarlo otra vez.',
@@ -188,6 +196,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'Warum',
     nextSteps: 'Was jetzt zu tun ist',
     nextSafe: 'Nichts zu tun. Prüfe trotzdem die Adresse, bevor du ein Passwort eingibst.',
+    whySafe: 'Nichts gefunden. Der Link wurde mit öffentlichen Phishing-Listen, seinen Weiterleitungen, HTTPS und dem, was die Seite abfragt, abgeglichen.',
+    noteLabel: 'Hinweis',
     nextSuspicious: 'Gib keine Passwörter oder Kartendaten ein. Öffne die Seite, indem du die Adresse selbst tippst, oder frage die Person, die den Link geschickt hat.',
     nextDangerous: 'Nicht öffnen. Lösche die Nachricht und sage der Person, die sie geschickt hat, dass ihr Link unsicher ist.',
     nextUnknown: 'Dieser Link lässt sich gerade nicht prüfen. Behandle ihn als unsicher, bis du ihn erneut prüfen kannst.',
@@ -221,6 +231,8 @@ const COPY: Record<UiLanguage, Record<string, string>> = {
     reasons: 'Waarom',
     nextSteps: 'Wat nu te doen',
     nextSafe: 'Niets te doen. Controleer toch het adres voordat je een wachtwoord intypt.',
+    whySafe: 'Niets gevonden. De link is vergeleken met openbare phishinglijsten, zijn doorverwijzingen, HTTPS en wat de pagina vraagt.',
+    noteLabel: 'Let op',
     nextSuspicious: 'Vul geen wachtwoorden of kaartgegevens in. Open de site door het adres zelf te typen, of vraag het aan wie de link stuurde.',
     nextDangerous: 'Open hem niet. Verwijder het bericht en zeg tegen de afzender dat de link onveilig is.',
     nextUnknown: 'We kunnen deze link nu niet checken. Behandel hem als onveilig tot je hem opnieuw kunt checken.',
@@ -262,6 +274,8 @@ interface CheckResult {
   verdict: Verdict;
   riskScore: number | null;
   reasons: string[];
+  /** Context that is not a reason for the verdict, e.g. a registry that did not answer. */
+  notes: string[];
   checkedAt: Date;
   url: string;
 }
@@ -385,7 +399,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         setError(payload?.message || copy.serviceDown);
-        setResult({ verdict: 'unknown', riskScore: null, reasons: [], checkedAt: new Date(), url: submitted });
+        setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
         return;
       }
 
@@ -398,15 +412,38 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           ? scan.verdict
           : 'unknown';
 
-      let reasons = renderReasons(evidence.signals, language);
-      if (reasons.length === 0) {
+      // The WHY section has to explain the verdict, so it only carries signals
+      // that argue for it. Informational ones, such as a registry that did not
+      // answer, are context and go in the footnote instead: a missing
+      // registration date is never the reason a site is called safe.
+      const signals: ScanSignal[] = Array.isArray(evidence.signals) ? (evidence.signals as ScanSignal[]) : [];
+      const supporting = signals.filter((signal) => signal.severity !== 'info');
+      const informational = signals.filter((signal) => signal.severity === 'info' && signal.code !== 'NO_SIGNALS');
+
+      let reasons: string[];
+      let notes: string[] = [];
+      if (verdict === 'unknown') {
+        // Nothing was verified, so the informational lines ARE the explanation.
+        reasons = renderReasons(
+          signals.length > 0 ? signals : [{ code: 'PAGE_UNREACHABLE', severity: 'info' }],
+          language,
+        );
+      } else if (supporting.length > 0) {
+        reasons = renderReasons(supporting, language);
+        notes = renderReasons(informational, language, 2);
+      } else if (verdict === 'safe') {
+        reasons = [copy.whySafe];
+        notes = renderReasons(informational, language, 2);
+      } else {
         reasons = renderReasons([{ code: 'NO_SIGNALS', severity: 'info' }], language);
+        notes = renderReasons(informational, language, 2);
       }
 
       setResult({
         verdict,
         riskScore: typeof scan.riskScore === 'number' ? scan.riskScore : null,
         reasons: reasons.slice(0, 3),
+        notes,
         checkedAt: new Date(),
         url: submitted,
       });
@@ -425,7 +462,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     } catch (err) {
       console.error('Link check failed:', err);
       setError(copy.serviceDown);
-      setResult({ verdict: 'unknown', riskScore: null, reasons: [], checkedAt: new Date(), url: submitted });
+      setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
     } finally {
       setIsChecking(false);
       await onChecked();
@@ -513,6 +550,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {result.notes.length > 0 && (
+                <p className="text-[11px] leading-relaxed opacity-60">
+                  <span className="font-black uppercase tracking-widest">{copy.noteLabel}: </span>
+                  {result.notes.join(' ')}
+                </p>
               )}
 
               <div className="space-y-1">

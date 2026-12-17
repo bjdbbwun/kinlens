@@ -202,3 +202,29 @@ test('inspectPage reports a closed port as not reached', async () => {
   const facts = await inspectPage('http://127.0.0.1:1/');
   assert.equal(facts.reached, false);
 });
+
+// ---------------------------------------------------------------------------
+// Registration age when RDAP has nothing (.ma).
+// ---------------------------------------------------------------------------
+
+import { parseWhoisCreationDate } from '../domain-age.ts';
+
+test('a .ma WHOIS response yields the real creation date', () => {
+  const whois = `Domain Name: bricoma.ma
+Updated Date: 2026-03-23T00:00:57Z
+Creation Date: 2012-02-21T00:00:00Z
+Registry Expiry Date: 2027-02-21T00:00:00Z
+Registrar: ITISSALAT AL-MAGHRIB`;
+  assert.equal(parseWhoisCreationDate(whois), '2012-02-21T00:00:00.000Z');
+});
+
+test('other spellings of the registration date are read too', () => {
+  assert.equal(parseWhoisCreationDate('created: 2019-04-02'), '2019-04-02T00:00:00.000Z');
+  assert.equal(parseWhoisCreationDate('Registered on: 2001-01-01T00:00:00Z'), '2001-01-01T00:00:00.000Z');
+});
+
+test('a WHOIS answer without a usable date stays unknown', () => {
+  assert.equal(parseWhoisCreationDate('No match for "nope.ma".'), null);
+  assert.equal(parseWhoisCreationDate('Creation Date: not-a-date'), null);
+  assert.equal(parseWhoisCreationDate(''), null);
+});

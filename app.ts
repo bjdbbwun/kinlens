@@ -42,6 +42,7 @@ function getSupabaseAdmin(): SupabaseClient {
 }
 
 import { analyzeUrlSignals, type SignalReport } from "./signals.js";
+import { whoisCreationDate } from "./domain-age.js";
 
 
 async function authenticateUser(req: any, res: any): Promise<any | null> {
@@ -271,6 +272,23 @@ async function lookupDomainAge(domain: string): Promise<DomainAgeLookup> {
     domainAgeCache.set(domain, { value: result, expiresAt: Date.now() + DOMAIN_AGE_HIT_TTL_MS });
     return result;
   } catch (error: any) {
+    // RDAP has nothing for this TLD (no service is registered for .ma, for
+    // one), so ask the registry's WHOIS before giving up. It returns the real
+    // registration date, which is the same fact RDAP would have given.
+    const whoisRegisteredAt = await whoisCreationDate(domain);
+    if (whoisRegisteredAt) {
+      const registeredAt = new Date(whoisRegisteredAt);
+      const result: DomainAgeLookup = {
+        status: "known",
+        domain,
+        ageDays: Math.max(0, Math.floor((Date.now() - registeredAt.getTime()) / 86400000)),
+        registeredAt: registeredAt.toISOString(),
+        source: "WHOIS",
+      };
+      domainAgeCache.set(domain, { value: result, expiresAt: Date.now() + DOMAIN_AGE_HIT_TTL_MS });
+      return result;
+    }
+
     // Never invent an age: report the signal as unknown.
     const result: DomainAgeLookup = {
       status: "unknown",
