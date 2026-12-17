@@ -188,12 +188,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         </aside>
 
         <section className="w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7"
-          >
+          <div className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7">
             <div className="mb-5">
               <h1 className="text-[23px] font-black leading-tight tracking-tight text-white">
                 {isLogin ? (isRtl ? 'تسجيل الدخول' : 'Sign in') : (isRtl ? 'إنشاء حساب' : 'Create account')}
@@ -442,7 +437,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                 )}
               </button>
             </div>
-          </motion.div>
+          </div>
 
           {/* Phones only: one short line under the form */}
           <p className="mt-6 text-center text-[13px] font-medium leading-relaxed text-white/35 lg:hidden">
