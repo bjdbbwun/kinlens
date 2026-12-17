@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { MOROCCAN_BRANDS, isOfficialDomain, moroccanBrandInTitle } from '../moroccan-brands.ts';
 import {
   brandInTitle,
   decideVerdict,
@@ -338,4 +339,50 @@ test('a free-hosted page with a password field is suspicious, not dangerous', ()
     { code: 'CONTENT_FREE_HOST_CREDENTIALS', severity: 'high' },
   ];
   assert.equal(decideVerdict(signals, true, []).verdict, 'suspicious');
+});
+
+// ---------------------------------------------------------------------------
+// Moroccan brands: the real domain stays clean, a fake page naming the brand
+// on someone else's domain fires.
+// ---------------------------------------------------------------------------
+
+test('the Moroccan list is well formed: every brand has aliases, domains and a confidence', () => {
+  assert.equal(MOROCCAN_BRANDS.length, 22);
+  for (const brand of MOROCCAN_BRANDS) {
+    assert.ok(brand.aliases.length > 0, `${brand.id} has aliases`);
+    assert.ok(brand.officialDomains.length > 0, `${brand.id} has domains`);
+    assert.ok(['own-page', 'domain-answered', 'dns-only'].includes(brand.confidence), `${brand.id} confidence`);
+  }
+});
+
+test('a brand on its own domain, including subdomains and the redirect case, never fires', () => {
+  assert.equal(moroccanBrandInTitle('attijariwafa bank - espace client', 'attijariwafabank.com'), null);
+  assert.equal(moroccanBrandInTitle('attijarinet', 'attijarinet.attijariwafa.com'), null);
+  assert.equal(moroccanBrandInTitle('banque populaire - accueil', 'bcp.ma'), null);
+  assert.equal(moroccanBrandInTitle('banque centrale populaire', 'www.groupecp.com'), null);
+  assert.equal(moroccanBrandInTitle('cih bank', 'cihbank.ma'), null);
+  assert.equal(moroccanBrandInTitle('glovo - livraison', 'glovoapp.com'), null);
+  assert.equal(moroccanBrandInTitle('maroc telecom', 'iam.ma'), null);
+});
+
+test('a page naming a Moroccan brand on a foreign domain fires', () => {
+  assert.equal(moroccanBrandInTitle('attijariwafa bank - connexion securisee', 'attijari-secure.top')?.id, 'attijariwafa');
+  assert.equal(moroccanBrandInTitle('cih bank | verification', 'cih-bank.verify-login.com')?.id, 'cih');
+  assert.equal(moroccanBrandInTitle('banque populaire - mise a jour', 'bp-secure.xyz')?.id, 'bcp');
+  assert.equal(moroccanBrandInTitle('glovo refund', 'glovo.com-refund.info')?.id, 'glovo');
+  assert.equal(moroccanBrandInTitle('wafacash', 'wafacash-service.info')?.id, 'wafacash');
+});
+
+test('a multi-word alias needs every word, and a generic word alone is not a brand', () => {
+  assert.equal(moroccanBrandInTitle('orange maroc - recharge', 'orange-maroc.top')?.id, 'orange');
+  assert.equal(moroccanBrandInTitle('couleurs orange et bleu', 'hotel-atlas.ma'), null);
+  assert.equal(moroccanBrandInTitle('poste de direction', 'cabinet-laraki.com'), null);
+  assert.equal(moroccanBrandInTitle('hotel atlas marrakech', 'hotelatlas.ma'), null);
+});
+
+test('official domains are matched exactly or as subdomains, never as lookalikes', () => {
+  assert.equal(isOfficialDomain('cihbank.ma', ['cihbank.ma']), true);
+  assert.equal(isOfficialDomain('www.cihbank.ma', ['cihbank.ma']), true);
+  assert.equal(isOfficialDomain('cihbank.ma.evil.top', ['cihbank.ma']), false);
+  assert.equal(isOfficialDomain('notcihbank.ma', ['cihbank.ma']), false);
 });

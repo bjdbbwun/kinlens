@@ -10,6 +10,8 @@
 // the scan still returns a verdict from the signals that did run.
 // ---------------------------------------------------------------------------
 
+import { moroccanBrandInTitle } from "./moroccan-brands.js";
+
 export type SignalSeverity = "high" | "medium" | "low" | "info";
 
 export interface Signal {
@@ -702,6 +704,17 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     const namedBrand = brandInTitle(page.title, host);
     if (namedBrand) {
       signals.push({ code: "CONTENT_BRAND_TITLE", severity: "medium", params: { brand: namedBrand } });
+    }
+    // Moroccan brands, from the list built against each brand's own domains.
+    // A brand whose domain we have only seen through DNS could be wrong about
+    // which domain is really theirs, so it weighs less than one we read.
+    const moroccan = moroccanBrandInTitle(page.title, host);
+    if (moroccan && moroccan.name !== namedBrand) {
+      signals.push({
+        code: "CONTENT_BRAND_TITLE",
+        severity: moroccan.confidence === "dns-only" ? "low" : "medium",
+        params: { brand: moroccan.name },
+      });
     }
     if (detectUrgencyDemand(page.text)) {
       signals.push({ code: "CONTENT_URGENCY_DEMAND", severity: "medium" });
