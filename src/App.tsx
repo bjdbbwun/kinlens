@@ -575,7 +575,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         </AnimatePresence>
       </section>
 
-      <ScamStatsPanel language={language} />
+      <ScamStatsPanel language={language} theme={dark ? 'dark' : 'light'} />
 
       <section className="space-y-3">
         <h2 className={`text-xs font-black uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>

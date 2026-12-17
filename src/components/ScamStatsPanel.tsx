@@ -85,9 +85,12 @@ const STATS: Stat[] = [
 
 interface ScamStatsPanelProps {
   language: string;
+  /** The app carries its own dark palette, so the panel follows the same flag. */
+  theme?: 'light' | 'dark';
 }
 
-export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
+export const ScamStatsPanel = ({ language, theme = 'light' }: ScamStatsPanelProps) => {
+  const dark = theme === 'dark';
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
   const isRtl = language === 'Arabic';
   const heading =
@@ -101,21 +104,23 @@ export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="mt-10 rounded-3xl border border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.03] p-5 sm:p-6"
+      className={`mt-10 rounded-3xl border p-5 sm:p-6 ${
+        dark ? 'border-white/10 bg-white/[0.04]' : 'border-slate-200 bg-slate-50'
+      }`}
       aria-label={heading}
     >
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">{heading}</h2>
+      <h2 className={`text-xs font-semibold uppercase tracking-widest ${dark ? 'text-white/50' : 'text-slate-500'}`}>{heading}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {STATS.map((stat) => (
           <li key={stat.id} className="text-sm">
-            <p className="text-2xl font-bold text-slate-900 dark:text-white">{stat.figure}</p>
-            <p className="mt-1 text-slate-600 dark:text-slate-300 leading-relaxed">{stat.reading[lang]}</p>
-            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500 leading-relaxed">
+            <p className={`text-2xl font-bold ${dark ? 'text-white' : 'text-slate-900'}`}>{stat.figure}</p>
+            <p className={`mt-1 leading-relaxed ${dark ? 'text-white/80' : 'text-slate-700'}`}>{stat.reading[lang]}</p>
+            <p className={`mt-2 text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-500'}`}>
               <a
                 href={stat.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline decoration-slate-300 dark:decoration-slate-600 underline-offset-2 hover:text-slate-600 dark:hover:text-slate-300"
+                className={`underline underline-offset-2 ${dark ? 'decoration-white/30 hover:text-white/80' : 'decoration-slate-300 hover:text-slate-700'}`}
               >
                 {stat.source}
               </a>
