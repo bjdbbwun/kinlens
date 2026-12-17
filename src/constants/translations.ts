@@ -1,6 +1,6 @@
-export type AppLanguage = 'English' | 'Arabic' | 'Spanish' | 'French' | 'German' | 'Dutch' | 'Auto';
+export type AppLanguage = 'English' | 'Arabic' | 'Darija' | 'Spanish' | 'French' | 'German' | 'Dutch' | 'Auto';
 
-export const translations: Record<Exclude<AppLanguage, 'Auto'>, any> = {
+export const translations: Record<string, any> = {
   English: {
     tagline: "Simple digital protection for you and your family.",
     slogan: "Check before you trust.",
@@ -470,3 +470,7 @@ export const translations: Record<Exclude<AppLanguage, 'Auto'>, any> = {
     classificationSafe: "Veilig"
   }
 };
+
+// Darija shares the Arabic chrome for now: the explanations are the part that
+// speaks Darija (see lib/darija.ts). The app's own labels stay in Arabic script.
+translations.Darija = translations.Arabic;
