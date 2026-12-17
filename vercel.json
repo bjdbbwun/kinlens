@@ -17,5 +17,11 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/internal/ingest",
+      "schedule": "17 3 * * *"
+    }
   ]
 }
