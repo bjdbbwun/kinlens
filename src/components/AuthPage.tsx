@@ -150,15 +150,14 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-hidden bg-[#0a0e27] font-sans text-white">
-      {/* Background: the same hex grid, one soft glow, no floating orbs */}
+      {/* Background: one smooth gradient in the app palette, no pattern, no shapes */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.03]"
+        className="pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='none' stroke='%2300d4ff' stroke-width='1' d='M13.9 49L0 41.1V25.2l13.9-7.9l13.9 7.9v15.9L13.9 49zM0 8.2V0h27.8v8.2l-13.9 7.9L0 8.2z'/%3E%3C/svg%3E")`,
-          backgroundSize: '28px 49px'
+          background:
+            'radial-gradient(115% 85% at 80% -12%, rgba(0,112,243,0.30) 0%, rgba(0,112,243,0.08) 42%, rgba(0,112,243,0) 68%), radial-gradient(85% 65% at 4% 108%, rgba(0,212,255,0.13) 0%, rgba(0,212,255,0) 62%), linear-gradient(180deg, #0a0e27 0%, #080b1e 58%, #0a0e27 100%)'
         }}
       />
-      <div className="pointer-events-none absolute -top-32 right-[-15%] h-[380px] w-[380px] rounded-full bg-[#0070f3] opacity-20 blur-[110px]" />
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-5 pb-10 pt-6 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-20 lg:py-14">
         {/* Phones: the mark and the name sit small above the form */}
