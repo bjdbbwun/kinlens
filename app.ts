@@ -41,7 +41,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
-import { analyzeUrlSignals, type SignalReport } from "./signals.js";
+import { analyzeUrlSignals, threatLookupKeys, type SignalReport } from "./signals.js";
 import { whoisCreationDate } from "./domain-age.js";
 import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
@@ -179,7 +179,7 @@ const domainAgeCache = new Map<string, { value: DomainAgeLookup; expiresAt: numb
 
 // Sussbury's own threat table. One indexed lookup, no third party in the scan
 // path, and a table that is too old is reported as stale rather than trusted.
-async function lookupThreatTable(host: string): Promise<ThreatLookup> {
+async function lookupThreatTable(url: string, host: string): Promise<ThreatLookup> {
   try {
     const supabase = getSupabaseAdmin();
     const { data: lastRun, error: runError } = await supabase
@@ -195,7 +195,7 @@ async function lookupThreatTable(host: string): Promise<ThreatLookup> {
     const { data: hit, error: hitError } = await supabase
       .from("threat_entries")
       .select("source")
-      .eq("host", host)
+      .in("entry", threatLookupKeys(url, host))
       .limit(1)
       .maybeSingle();
     if (hitError) throw new Error(hitError.message);
@@ -544,7 +544,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     // Signals: each one is measured, or reported as unavailable. None is guessed.
     const [domainAge, threatTable, dns] = await Promise.all([
       lookupDomainAge(hostname),
-      lookupThreatTable(hostname),
+      lookupThreatTable(trimmedUrl, hostname),
       lookupDns(hostname),
     ]);
     let report: SignalReport;

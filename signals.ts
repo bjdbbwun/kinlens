@@ -305,7 +305,7 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>();
 
-function normalizeUrl(input: string): string | null {
+export function normalizeUrl(input: string): string | null {
   try {
     const parsed = new URL(input.trim());
     parsed.hash = "";
@@ -314,6 +314,22 @@ function normalizeUrl(input: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The keys a threat-table lookup is allowed to match on.
+ *
+ * A feed that lists whole domains is stored under the bare host. A feed that
+ * lists individual URLs is stored under the normalised URL, and matching only
+ * its host would turn one reported page into a verdict on everything that host
+ * serves: a single reported link on google.com would make google.com dangerous.
+ * So the exact URL is tried first, and the host is only tried as an entry of
+ * its own, which is how the domain feeds are stored.
+ */
+export function threatLookupKeys(url: string, host: string): string[] {
+  const entry = normalizeUrl(url);
+  if (!entry || entry === host) return [host];
+  return [entry, host];
 }
 
 async function fetchFeed(feed: Feed): Promise<CacheEntry> {
