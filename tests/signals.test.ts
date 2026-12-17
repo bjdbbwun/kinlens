@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { MOROCCAN_BRANDS, isOfficialDomain, moroccanBrandInTitle } from '../moroccan-brands.ts';
+import { MOROCCAN_BRANDS, isOfficialDomain, moroccanBrandInHost, moroccanBrandInTitle } from '../moroccan-brands.ts';
 import {
   brandInTitle,
   decideVerdict,
@@ -385,4 +385,19 @@ test('official domains are matched exactly or as subdomains, never as lookalikes
   assert.equal(isOfficialDomain('www.cihbank.ma', ['cihbank.ma']), true);
   assert.equal(isOfficialDomain('cihbank.ma.evil.top', ['cihbank.ma']), false);
   assert.equal(isOfficialDomain('notcihbank.ma', ['cihbank.ma']), false);
+});
+
+test('a Moroccan brand carried by the domain itself fires, even with no page title', () => {
+  assert.equal(moroccanBrandInHost('attijariwafabank.cn')?.id, 'attijariwafa');
+  assert.equal(moroccanBrandInHost('secure-cih-login.top')?.id, 'cih');
+  assert.equal(moroccanBrandInHost('glovo.com-refund.info')?.id, 'glovo');
+  assert.equal(moroccanBrandInHost('banque-populaire-v2.xyz')?.id, 'bcp');
+});
+
+test('the brand own domains never fire on the host check either', () => {
+  assert.equal(moroccanBrandInHost('cihbank.ma'), null);
+  assert.equal(moroccanBrandInHost('www.attijariwafabank.com'), null);
+  assert.equal(moroccanBrandInHost('attijarinet.attijariwafa.com'), null);
+  assert.equal(moroccanBrandInHost('groupecp.com'), null);
+  assert.equal(moroccanBrandInHost('hotelatlas.ma'), null);
 });
