@@ -1578,7 +1578,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
                 }`}
               >
                 <span
-                  className={`absolute inset-x-2 top-0 h-[3px] rounded-b ${isActive ? 'bg-[var(--sussbury-navy)]' : 'bg-transparent'}`}
+                  className={`absolute left-1/2 top-0 h-[3px] w-7 -translate-x-1/2 rounded-b-full ${isActive ? 'bg-[var(--sussbury-navy)]' : 'bg-transparent'}`}
                 />
                 <Icon className="h-5 w-5" />
                 <span>{tab.label}</span>
