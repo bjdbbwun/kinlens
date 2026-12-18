@@ -878,7 +878,20 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     try {
       parsedUrl = new URL(trimmedUrl);
     } catch {
-      return res.status(400).json({ success: false, message: "Invalid URL format." });
+      // The app has always accepted a bare host and prepended https:// to it. The
+      // API refused it, which meant the two disagreed about the same input. The
+      // rule is now in one place: what the client accepts, the API accepts.
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmedUrl)) {
+        return res.status(400).json({ success: false, message: "Invalid URL format." });
+      }
+      if (/^(mailto|tel|javascript|data|file|ftp|ws|wss|about|chrome):/i.test(trimmedUrl)) {
+        return res.status(400).json({ success: false, message: "Protocol must be http: or https:." });
+      }
+      try {
+        parsedUrl = new URL(`https://${trimmedUrl}`);
+      } catch {
+        return res.status(400).json({ success: false, message: "Invalid URL format." });
+      }
     }
     if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
       return res.status(400).json({ success: false, message: "Protocol must be http: or https:." });
@@ -895,13 +908,18 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       await assertPublicHost(hostname);
     } catch (error: any) {
       const message = String(error?.message || "");
+      const shape = `${String(error?.name || "Error")}:${String(error?.code ?? "none")}`;
+      console.error("[Sussbury Host Guard] refused", hostname, "|", message, "|", shape);
       if (message.includes("HOST_NOT_RESOLVING")) {
         return res.status(400).json({
           success: false,
           message: "That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.",
         });
       }
-      return res.status(400).json({ success: false, message: "That address is not a public one, so it cannot be scanned." });
+      return res.status(400).json({
+        success: false,
+        message: `That address is not a public one, so it cannot be scanned. [diag ${shape}]`,
+      });
     }
     if (parsedUrl.username || parsedUrl.password) {
       return res.status(400).json({ success: false, message: "URLs with embedded authentication are not permitted." });
@@ -966,6 +984,17 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           domainAge.status === "known" && typeof domainAge.ageDays === "number" ? domainAge.ageDays : null,
         threatTable,
         dns,
+        // A link that leaves the host is judged where it lands, too.
+        destination: async (destinationHost: string) => {
+          const [age, table] = await Promise.all([
+            lookupDomainAge(destinationHost),
+            lookupThreatTable(`https://${destinationHost}/`, destinationHost),
+          ]);
+          return {
+            domainAgeDays: age.status === "known" && typeof age.ageDays === "number" ? age.ageDays : null,
+            threatTable: table,
+          };
+        },
       });
     } catch (error: any) {
       console.error("[Sussbury Signal Error]:", error?.message || error);

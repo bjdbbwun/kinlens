@@ -746,6 +746,14 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
 export interface PageFacts {
   reached: boolean;
   finalUrl?: string;
+  /** The HTTP status the page answered with, when it answered at all. */
+  status?: number;
+  /** What the host said it was sending, so a file is never judged as a page. */
+  contentType?: string;
+  /** A body that is a file rather than a page: its bytes are not read. */
+  fileKind?: FileKind;
+  /** A sign-in or anti-bot screen standing where the page should be. */
+  wall?: boolean;
   redirects: string[];
   crossDomainRedirect: boolean;
   tlsValid: boolean | null;
@@ -849,6 +857,80 @@ export async function assertPublicHost(
   return { address: chosen.address, family: chosen.family ?? (chosen.address.includes(":") ? 6 : 4) };
 }
 
+export type FileKind = "pdf" | "image" | "document" | "archive" | "audio" | "video" | "other";
+
+/**
+ * What kind of file a host sent, read from the content type and the path.
+ *
+ * The point is not to classify it perfectly but to be able to say what it is:
+ * a link that opens a PDF is not a page, and answering "safe" about a document
+ * nobody opened is a claim the scan did not make.
+ */
+export function fileKindOf(contentType: string, url: string): FileKind {
+  const type = (contentType || "").toLowerCase();
+  const path = (() => { try { return new URL(url).pathname.toLowerCase(); } catch { return ""; } })();
+  if (type.includes("pdf") || path.endsWith(".pdf")) return "pdf";
+  if (type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg|heic|avif)$/.test(path)) return "image";
+  if (type.includes("zip") || type.includes("compressed") || type.includes("tar") ||
+    /\.(zip|rar|7z|gz|tgz|tar|dmg|exe|msi|apk|iso)$/.test(path)) return "archive";
+  if (type.startsWith("audio/")) return "audio";
+  if (type.startsWith("video/")) return "video";
+  if (type.includes("word") || type.includes("excel") || type.includes("spreadsheet") ||
+    type.includes("presentation") || type.includes("officedocument") || type.includes("opendocument") ||
+    type.startsWith("text/csv") || type.startsWith("text/plain") || type.startsWith("application/json") ||
+    /\.(docx?|xlsx?|pptx?|odt|ods|csv|txt|rtf)$/.test(path)) return "document";
+  return "other";
+}
+
+// Screens that stand where a page should be: a sign-in demand, a bot check, a
+// JavaScript shell. Reading one and calling the result clean is the mistake this
+// list exists to stop.
+const WALL_MARKERS = [
+  // Only phrases that are a wall on their own. A plain "sign in" link is in the
+  // header of nearly every real site, and keying on it made google.com,
+  // github.com and cloudflare.com look unreadable.
+  "just a moment",
+  "attention required",
+  "checking your browser",
+  "verify you are human",
+  "enable javascript",
+  "javascript is not available",
+  "activer javascript",
+  "aktivieren sie javascript",
+  "you need to enable javascript",
+  "please turn javascript on",
+  "log in to continue",
+  "login to continue",
+  "sign in to continue",
+  "you must log in",
+  "you must sign in",
+  "this content isn't available",
+  "this content is no longer available",
+];
+
+/**
+ * True when the body is a wall rather than the page somebody linked to.
+ *
+ * A wall puts its demand at the top, so only the opening of the page is read for
+ * one; an article that mentions signing in further down is an article. A large
+ * payload with nothing readable in it is the other shape: a JavaScript shell
+ * that renders somewhere the scanner cannot follow.
+ */
+export function detectWall(html: string, title: string, text: string): boolean {
+  // A JavaScript shell: a page's worth of HTML with almost nothing readable in
+  // it. This is what a blocked or client-rendered page looks like from outside.
+  if (html.length >= 3000 && text.length < 300) return true;
+  // The text that was extracted is a payload, not prose.
+  if (/"require"\s*:/.test(text) || /^\s*\.[a-z0-9_-]+\{[^}]*\}/.test(text)) return true;
+  // A body that opens by asking for a sign-in or for JavaScript. Only the
+  // opening counts: every real page has a "log in" link somewhere in its
+  // navigation, and a wall puts the demand first.
+  const head = `${title} ${text}`.toLowerCase().replace(/\u2019/g, "'").slice(0, 100);
+  const marker = WALL_MARKERS.find((candidate) => head.includes(candidate));
+  if (marker && text.length < 7000) return true;
+  return false;
+}
+
 export async function inspectPage(
   url: string,
   options: { allowPrivateHosts?: boolean; bodyTimeoutMs?: number } = {},
@@ -883,9 +965,18 @@ export async function inspectPage(
 
       facts.reached = true;
       facts.finalUrl = current;
+      facts.status = response.status;
       facts.tlsValid = current.startsWith("https:") ? true : false;
 
       const contentType = response.headers.get("content-type") ?? "";
+      facts.contentType = contentType;
+      if (!contentType.toLowerCase().includes("text/html")) {
+        // A PDF or an image is a file, not a page. Its bytes are never read, and
+        // the answer has to say that instead of borrowing the silence of a page
+        // that was read and had nothing wrong in it.
+        facts.fileKind = fileKindOf(contentType, current);
+        break;
+      }
       if (contentType.includes("text/html")) {
         const body = (await response.text()).slice(0, MAX_PAGE_BYTES).toLowerCase();
         facts.passwordField = detectPasswordField(body);
@@ -896,6 +987,7 @@ export async function inspectPage(
         facts.html = body;
         facts.hiddenEmbed = detectHiddenEmbed(body);
         facts.offsitePayment = detectOffsitePayment(body);
+        facts.wall = detectWall(body, facts.title, facts.text);
       }
       break;
     }
@@ -1019,7 +1111,9 @@ export function decideVerdict(
 ): { verdict: SignalReport["verdict"]; riskScore: number | null } {
   const score = Math.max(0, Math.min(100, signals.reduce((total, signal) => total + SEVERITY_WEIGHT[signal.severity], 0)));
   const externalEvidence = signals.some(
-    (signal) => signal.code === "LISTED_BLOCKLIST" || signal.code === "BRAND_IMPERSONATION",
+    (signal) =>
+      (signal.code === "LISTED_BLOCKLIST" && !signal.params?.downgraded) ||
+      signal.code === "BRAND_IMPERSONATION",
   );
   // Content is the easiest layer to get wrong, so it is held to a higher bar
   // than the rest: three separate content findings have to agree before page
@@ -1050,6 +1144,14 @@ export interface AnalyzeOptions {
   threatTable?: { status: "hit" | "clean" | "stale" | "unavailable"; source?: string };
   /** DNS-over-HTTPS answer for the host, when one was made. */
   dns?: "resolves" | "no-record" | "unknown";
+  /**
+   * The same two lookups for a host a redirect landed on. A short link is only
+   * as good as its destination, so the destination is asked the same question.
+   */
+  destination?: (host: string) => Promise<{
+    domainAgeDays: number | null;
+    threatTable?: { status: "hit" | "clean" | "stale" | "unavailable"; source?: string };
+  }>;
 }
 
 export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): Promise<SignalReport> {
@@ -1109,20 +1211,17 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   // 1b. A feed entry against a domain we know a brand owns is a feed error, not
   // evidence. Google's own Korean domain was in our feed and the engine called it
   // a scam at full score. A feed that is wrong about Google will be wrong about
-  // other things, so this is checked before the blocklist is allowed to count.
+  // other things.
+  //
+  // The hit is never deleted here. It is recorded, and the decision to soften it
+  // waits until the page has been opened, because a hit on a shared host
+  // (docs.google.com, forms.office.com) is where a phishing page lives under a
+  // name we trust, and a hit we overrule is not a blocklist. See step 4d.
   const ownedBrand = isBrandOwnedHost(host);
-  let feedWasWrong = false;
-  if (ownedBrand) {
-    for (let index = signals.length - 1; index >= 0; index--) {
-      if (signals[index].code === "LISTED_BLOCKLIST") {
-        signals.splice(index, 1);
-        feedWasWrong = true;
-        console.error(`[Sussbury Feed Error] blocklist listed ${host}, which belongs to ${ownedBrand}`);
-      }
-    }
-    if (feedWasWrong) {
-      signals.push({ code: "FEED_ERROR_BRAND_OWNED", severity: "info", params: { brand: ownedBrand } });
-    }
+  const feedHit = signals.some((signal) => signal.code === "LISTED_BLOCKLIST");
+  if (ownedBrand && feedHit) {
+    console.error(`[Sussbury Feed Error] blocklist listed ${host}, which belongs to ${ownedBrand}`);
+    signals.push({ code: "FEED_ERROR_BRAND_OWNED", severity: "info", params: { brand: ownedBrand } });
   }
 
   // 2. Domain age --------------------------------------------------------
@@ -1235,6 +1334,85 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   if (page.crossOriginForm) signals.push({ code: "PAGE_CROSS_ORIGIN_FORM", severity: "high" });
   if (!page.reached) signals.push({ code: "PAGE_UNREACHABLE", severity: "info" });
 
+  // 4a-bis. Where the link actually landed, what it actually was -----------
+  const finalHost = (() => {
+    try { return new URL(page.finalUrl ?? url).hostname.toLowerCase(); } catch { return host; }
+  })();
+  const finalApex = registrableDomain(finalHost);
+  const leftTheHost = finalApex !== registrableDomain(host) && finalApex !== "";
+
+  // A link that redirects somewhere and then cannot be opened is not a plain
+  // unknown: the wrapper is hiding a destination that no longer answers, and
+  // that is a finding about the link itself.
+  if (!page.reached && page.redirects.length > 0) {
+    signals.push({
+      code: "WRAPPED_LINK_UNREACHABLE",
+      severity: "high",
+      params: { wrapper: host, destination: finalHost || "unknown" },
+    });
+  }
+
+  // The destination is judged too, not just the wrapper it was reached through.
+  // A short link is only ever as good as where it goes.
+  if (leftTheHost && options.destination) {
+    try {
+      const landed = await options.destination(finalHost);
+      sourcesChecked.push("destination");
+      if (landed.threatTable?.status === "hit") {
+        signals.push({
+          code: "LISTED_BLOCKLIST",
+          severity: "high",
+          params: { source: landed.threatTable.source ?? "threat table", via: host },
+        });
+      }
+      if (landed.domainAgeDays !== null && landed.domainAgeDays <= 7) {
+        signals.push({ code: "DOMAIN_AGE_NEW", severity: "high", params: { days: landed.domainAgeDays, host: finalHost } });
+      }
+    } catch (error: any) {
+      // The destination check failing is worth a log, but it must not turn a
+      // page that was read into an unknown one.
+      console.warn("[Sussbury Destination Check Failed]:", error?.message || error);
+    }
+  }
+
+  // A file is not a page. Its contents are never read, so the answer says what
+  // it is and whether we know the host, instead of borrowing a clean page's
+  // silence.
+  if (page.reached && page.fileKind) {
+    signals.push({ code: "FILE_NOT_READ", severity: "info", params: { kind: page.fileKind } });
+    const hostKnown = Boolean(ownedBrand) || (options.domainAgeDays !== null && options.domainAgeDays >= 365);
+    if (!hostKnown) {
+      signals.push({ code: "FILE_HOST_UNKNOWN", severity: "info", params: { host: finalApex || host } });
+    }
+  }
+
+  // A sign-in or anti-bot screen is not the page. The verdict has to say the
+  // body could not be read rather than judging the wall as if it were content.
+  if (page.reached && page.wall) {
+    signals.push({ code: "PAGE_LOGIN_WALL", severity: "info", params: { host: finalHost || host } });
+  }
+
+  // 4d-early. The feed hit against a brand's own domain ---------------------
+  // Only the brand's own apex or www host is softened, and only when the page
+  // itself opened. A shared user-content host keeps the hit at full weight: that
+  // is exactly where a phishing form lives under a name we trust.
+  const apex = registrableDomain(host);
+  const atBrandApex = host === apex || host === `www.${apex}`;
+  const pageOpened = page.reached && typeof page.status === "number" && page.status >= 200 && page.status < 300;
+  if (ownedBrand && feedHit && atBrandApex && pageOpened) {
+    const hit = signals.find((signal) => signal.code === "LISTED_BLOCKLIST");
+    if (hit) {
+      hit.severity = "low";
+      hit.params = { ...(hit.params ?? {}), downgraded: "the brand owns this domain" };
+    }
+  }
+  // The feed says this is bad and the page could not be opened where it was
+  // stored: we cannot check it, so we say that instead of calling it clean.
+  const feedHitUnchecked = Boolean(ownedBrand) && feedHit && !pageOpened;
+  if (feedHitUnchecked) {
+    signals.push({ code: "FEED_HIT_NOT_CHECKED", severity: "info", params: { host } });
+  }
+
   // 4b. What the page says -----------------------------------------------
   // Only for a page that was actually opened: silence from a page nobody read
   // is not evidence about it.
@@ -1336,7 +1514,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   // such a domain is not unknown; it is the brand's own site and we could not read
   // it today. A domain that merely resembles a brand never reaches this: it has no
   // ownership proof, so it goes through the full check.
-  if (ownedBrand && !page.reached) {
+  if (ownedBrand && !page.reached && !feedHit) {
     signals.push({ code: "OWNED_DOMAIN_NOT_READ", severity: "info", params: { brand: ownedBrand } });
     return { signals, verdict: "safe", riskScore: 0, sourcesChecked, sourcesFailed };
   }
@@ -1344,7 +1522,31 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   // 5. Verdict -----------------------------------------------------------
   if (signals.length === 0) signals.push({ code: "NO_SIGNALS", severity: "info" });
 
-  const { verdict, riskScore } = decideVerdict(signals, page.reached, sourcesFailed);
+  let { verdict, riskScore } = decideVerdict(signals, page.reached, sourcesFailed);
+
+  // A feed hit we could not check is not a clean result and it is not an
+  // accusation either: it is a link we could not open where it was stored.
+  if (feedHitUnchecked) {
+    verdict = "unknown";
+    riskScore = null;
+  }
+  // A file on a host we know nothing about is never called safe: the file was
+  // not read and the host gives us nothing to stand on.
+  if (page.reached && page.fileKind) {
+    const hostKnown = Boolean(ownedBrand) || (options.domainAgeDays !== null && options.domainAgeDays >= 365);
+    if (!hostKnown && verdict === "safe") {
+      verdict = "unknown";
+      riskScore = null;
+    }
+  }
+  // A wall is not content. If nothing else was found, the honest answer is that
+  // the body could not be read. A domain we have proven belongs to the brand is
+  // the exception: the ownership is the evidence, not the body.
+  if (page.reached && page.wall && verdict === "safe" && !ownedBrand) {
+    verdict = "unknown";
+    riskScore = null;
+  }
+
   return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
 }
 

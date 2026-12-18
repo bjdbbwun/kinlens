@@ -45,6 +45,29 @@ export function chainsMatching(value: string): WalletChain[] {
   return chains;
 }
 
+// Characters that mean the string is part of a path, a query or an identifier
+// rather than an address standing on its own.
+const ADDRESS_NEIGHBOURS = new Set(["/", "=", "?", "&", ".", "-", "_", "%", "@", ":", "+"]);
+
+/**
+ * Whether a shape that matched is plausibly an address and not a word.
+ *
+ * The loose patterns (Solana's and XRP's) match any 32 to 44 base58 characters,
+ * which is most of the identifiers in a modern page: a React symbol, a build
+ * hash, a long number in a path. A real address carries digits and letters, is
+ * never a run of digits alone, and stands on its own instead of sitting inside
+ * a URL or an identifier.
+ */
+function looksLikeAddress(text: string, address: string, index: number): boolean {
+  if (/^\d+$/.test(address)) return false;
+  if (!/[0-9]/.test(address) || !/[a-z]/i.test(address)) return false;
+  if ((address.match(/[0-9]/g) ?? []).length < 2) return false;
+  const before = index > 0 ? text[index - 1] : "";
+  const after = index + address.length < text.length ? text[index + address.length] : "";
+  if (ADDRESS_NEIGHBOURS.has(before) || ADDRESS_NEIGHBOURS.has(after)) return false;
+  return true;
+}
+
 export function detectWalletAddresses(text: string): WalletHit[] {
   const found: WalletHit[] = [];
   const seen = new Set<string>();
@@ -54,6 +77,7 @@ export function detectWalletAddresses(text: string): WalletHit[] {
       if (seen.has(address)) continue;
       // A Solana-shaped string with characters base58 never uses is not one.
       if (chain === "solana" && /[0OIl]/.test(address)) continue;
+      if (!looksLikeAddress(text, address, match.index ?? 0)) continue;
       seen.add(address);
       found.push({ chain, address });
     }
