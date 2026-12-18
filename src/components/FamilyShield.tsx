@@ -57,7 +57,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     seniorView: "Senior view",
     seniorModeActive: "Senior Protection Mode",
     seniorModeToggle: "Enable Accessible Senior Mode",
-    trustedContacts: "Emergency Circle Contacts",
+    trustedContacts: "Trusted contacts",
     addContact: "Add Trusted Contact",
     emergencySos: "Emergency Alert (SOS)",
     voiceAssistant: "Sussbury Safety Voice Companion",
@@ -88,16 +88,12 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   const [seniorModeEnabled, setSeniorModeEnabled] = useState(false);
   const [guardianTab, setGuardianTab] = useState<GuardianTab>('dashboard');
 
-  // Trusted contacts come only from what the user adds (backed by localStorage).
-  // No seeded people: an invented contact with a phone number is not something
-  // a safety product should ever show.
-  const [contacts, setContacts] = useState<TrustedContact[]>(() => {
-    const saved = localStorage.getItem('sentry_trusted_contacts');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore malformed storage */ }
-    }
-    return [];
-  });
+  // Trusted contacts come only from what the user adds, and they live in the
+  // database so the list follows the person from one device to the next. No
+  // seeded people: an invented contact with a phone number is not something a
+  // safety product should ever show.
+  const [contacts, setContacts] = useState<TrustedContact[]>([]);
+  const [contactsState, setContactsState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   // Adding Contact form
   const [newContactName, setNewContactName] = useState('');
@@ -126,10 +122,45 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   // Sound enablement
   const [isSoundOn, setIsSoundOn] = useState(true);
 
-  // Save contacts
+  // Load contacts, and carry over anything saved in this browser by the version
+  // that kept them in localStorage. The old copy is cleared only after the rows
+  // are in the database, so a failed import loses nothing.
   useEffect(() => {
-    localStorage.setItem('sentry_trusted_contacts', JSON.stringify(contacts));
-  }, [contacts]);
+    let cancelled = false;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setContactsState('ready'); return; }
+      const { data, error } = await (supabase.from('trusted_contacts') as any)
+        .select('id, name, relationship, phone, email')
+        .order('created_at', { ascending: true });
+      if (error) { setContactsState('error'); return; }
+      let rows = (data ?? []) as TrustedContact[];
+
+      const legacy = localStorage.getItem('sentry_trusted_contacts');
+      if (legacy && rows.length === 0) {
+        try {
+          const parsed = JSON.parse(legacy) as TrustedContact[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const { data: inserted } = await (supabase.from('trusted_contacts') as any)
+              .insert(parsed.map((c) => ({
+                owner_id: user.id,
+                name: c.name,
+                relationship: c.relationship || 'Family',
+                phone: c.phone,
+                email: c.email || null,
+              })))
+              .select('id, name, relationship, phone, email');
+            if (inserted) { rows = inserted as TrustedContact[]; localStorage.removeItem('sentry_trusted_contacts'); }
+          } else {
+            localStorage.removeItem('sentry_trusted_contacts');
+          }
+        } catch (e) { /* a malformed old copy is left alone rather than guessed at */ }
+      }
+
+      if (!cancelled) { setContacts(rows); setContactsState('ready'); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // Fetch linked seniors (from Supabase + local mock fallbacks)
   useEffect(() => {
@@ -183,36 +214,55 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     }
   };
 
-  // Add Trusted Contact
-  const handleAddContact = (e: React.FormEvent) => {
+  // Add Trusted Contact: the row is written first, and the list and the spoken
+  // confirmation follow only if the database accepted it. A contact that was not
+  // saved must never be announced as saved.
+  const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newContactName || !newContactPhone) return;
 
-    const newContact: TrustedContact = {
-      id: `c-${Date.now()}`,
+    const draft = {
       name: newContactName,
       relationship: newContactRel || 'Family',
       phone: newContactPhone,
-      email: newContactEmail || ''};
+      email: newContactEmail || '',
+    };
 
-    setContacts(prev => [...prev, newContact]);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setContactsState('error');
+      return;
+    }
+
+    const { data, error } = await (supabase.from('trusted_contacts') as any)
+      .insert({ owner_id: user.id, ...draft, email: draft.email || null })
+      .select('id, name, relationship, phone, email')
+      .single();
+
+    if (error || !data) {
+      setContactsState('error');
+      return;
+    }
+
+    setContactsState('ready');
+    setContacts(prev => [...prev, data as TrustedContact]);
     setNewContactName('');
     setNewContactPhone('');
     setNewContactRel('');
     setNewContactEmail('');
-    
-    speak( `Successfully added ${newContact.name} to your trusted emergency contacts.`
-    );
+    speak(`Added ${draft.name} to your emergency contacts.`);
   };
 
   // Delete Trusted Contact
-  const handleDeleteContact = (id: string) => {
+  const handleDeleteContact = async (id: string) => {
     const deleted = contacts.find(c => c.id === id);
-    setContacts(prev => prev.filter(c => c.id !== id));
-    if (deleted) {
-      speak( `Removed ${deleted.name} from emergency contacts.`
-      );
+    const { error } = await (supabase.from('trusted_contacts') as any).delete().eq('id', id);
+    if (error) {
+      setContactsState('error');
+      return;
     }
+    setContacts(prev => prev.filter(c => c.id !== id));
+    if (deleted) speak(`Removed ${deleted.name} from your emergency contacts.`);
   };
 
   // Synthesis siren generator
@@ -922,7 +972,19 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                     </div>
                   ))}
 
-                  {contacts.length === 0 && (
+                  {contactsState === 'error' && (
+                    <div className="col-span-2 rounded-2xl border border-[var(--sussbury-danger)]/30 bg-[var(--sussbury-danger)]/5 p-4 text-xs text-[var(--sussbury-danger)]">
+                      Could not reach your contacts. Nothing was saved. Try again.
+                    </div>
+                  )}
+
+                  {contactsState === 'loading' && contacts.length === 0 && (
+                    <div className="col-span-2 p-12 text-center text-xs text-[var(--sussbury-text)]/40">
+                      Loading your contacts.
+                    </div>
+                  )}
+
+                  {contactsState === 'ready' && contacts.length === 0 && (
                     <div className="col-span-2 p-12 bg-[#0D0F12] border border-dashed border-white/5 rounded-2xl text-center text-xs text-[var(--sussbury-text)]/40">
                       {tLocal.noContacts}
                     </div>
