@@ -891,6 +891,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .single();
 
       const raiseAlert = async (message: string) => {
+        // A source we switched off on purpose is not a failure. An alert about
+        // one would be a false alarm, and false alarms teach people to ignore
+        // the banner.
+        if ((source as any).enabled === false) return;
         try {
           await supabase.from("feed_alerts").insert({ source: source.name, message });
         } catch (alertError: any) {

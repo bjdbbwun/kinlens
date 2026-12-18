@@ -108,8 +108,11 @@ AS $$
     -- not an alert, so these come back at the top of the payload.
     'alerts', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'source', source, 'message', message, 'at', created_at) ORDER BY created_at DESC)
-        FROM (SELECT source, message, created_at FROM public.feed_alerts
-              WHERE acknowledged_at IS NULL ORDER BY created_at DESC LIMIT 5) a), '[]'::jsonb)
+        FROM (SELECT a.source, a.message, a.created_at
+              FROM public.feed_alerts a
+              JOIN public.threat_sources s ON s.name = a.source AND s.enabled
+              WHERE a.acknowledged_at IS NULL
+              ORDER BY a.created_at DESC LIMIT 5) alerts), '[]'::jsonb)
   );
 $$;
 

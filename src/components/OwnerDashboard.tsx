@@ -567,9 +567,9 @@ export function OwnerDashboard({ language, dark }: Props) {
             <p className={`mb-3 text-xs ${muted}`}>{copy.feeds}</p>
             <ul className="space-y-2">
               {data.feeds.map((feed) => (
-                <li key={feed.name} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-[var(--sussbury-text)]">{feed.name}</span>
-                  <span className={!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger)]'}>
+                <li key={feed.name} className="text-sm">
+                  <span className="block text-[var(--sussbury-text)]">{feed.name}</span>
+                  <span className={`mt-0.5 block text-xs ${!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger)]'}`}>
                     {!feed.enabled
                       ? `${copy.off}${feed.licence ? ` · ${feed.licence}` : ''}`
                       : feed.ok
