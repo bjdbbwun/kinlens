@@ -1235,8 +1235,8 @@ function HistoryView({
                   <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <p dir="auto" className="min-w-0 flex-1 truncate text-sm text-[var(--sussbury-text)]">
-                    {row.content_preview || '—'}
+                  <p className="min-w-0 flex-1 truncate text-sm text-[var(--sussbury-text)]">
+                    <span dir="auto">{row.content_preview || '—'}</span>
                   </p>
                 </div>
                 {reason && (
