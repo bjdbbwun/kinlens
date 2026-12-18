@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
 import { Lock, Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react';
 import supabase from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 
+// The page a password-reset email lands on. It was the last screen still built
+// on the old blue palette - blue links, a white card floating on a coloured
+// gradient, pill inputs and a shadow - so it is written here on the tokens the
+// rest of the app uses: one flat surface, one jade primary, no gradients.
 export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -16,7 +19,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password || password !== confirmPassword) {
-      setError(isRtl ? 'كلمات المرور غير متطابقة' : 'Passwords do not match');
+      setError(isRtl ? 'كلمتا المرور غير متطابقتين.' : 'The two passwords are not the same.');
       return;
     }
 
@@ -35,92 +38,89 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
     }
   };
 
+  const field =
+    'w-full rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] py-3.5 text-[15px] font-normal text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)]';
+
   return (
-    <div className="min-h-screen bg-[#f5f7fa] flex items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100 via-slate-50 to-emerald-50">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-[450px] bg-white rounded-[32px] p-10 md:p-12 shadow-[0_8px_40px_rgba(0,0,0,0.06)] border border-white/40 backdrop-blur-xl"
-      >
-        <div className="text-center mb-10">
-          <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Lock className="w-8 h-8 text-[#0070f3]" />
-          </div>
-          <h1 className="text-3xl font-normal text-[#121417] tracking-tight mb-3">
-            {isRtl ? 'تعيين كلمة مرور جديدة' : 'Set New Password'}
-          </h1>
-          <p className="text-slate-500 font-normal">
-            {isRtl ? 'يرجى إدخال كلمة المرور الجديدة وتأكيدها' : 'Please enter and confirm your new password'}
-          </p>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="w-full max-w-[420px]">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img src="/brand/stacked-dark.svg" alt="Sussbury" width={180} height={180} className="h-auto w-[180px] select-none" />
         </div>
 
-        {success ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-8"
-          >
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+        <div className="rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
+          {success ? (
+            <div className="py-6 text-center">
+              <CheckCircle2 className="mx-auto mb-4 h-9 w-9 text-[var(--sussbury-safe)]" />
+              <h1 className="text-[23px] font-normal leading-tight tracking-tight">
+                {isRtl ? 'تم تحديث كلمة المرور' : 'Your password is updated'}
+              </h1>
+              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
+                {isRtl ? 'سنعيدك إلى صفحة تسجيل الدخول.' : 'Taking you back to sign in.'}
+              </p>
             </div>
-            <h2 className="text-xl font-normal text-slate-900 mb-2">
-              {isRtl ? 'تم التحديث بنجاح!' : 'Update Successful!'}
-            </h2>
-            <p className="text-slate-500">
-              {isRtl ? 'سيتم توجيهك إلى صفحة تسجيل الدخول...' : 'Redirecting you to sign in...'}
-            </p>
-          </motion.div>
-        ) : (
-          <form onSubmit={handleReset} className="space-y-6">
-            <div className="relative group">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
-                placeholder={isRtl ? 'كلمة المرور الجديدة' : 'New Password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#f0f0f0] flex items-center justify-center`}>
-                <Lock className="w-[18px] h-[18px] text-[#666]" />
+          ) : (
+            <>
+              <div className="mb-5">
+                <h1 className="text-[23px] font-normal leading-tight tracking-tight">
+                  {isRtl ? 'تعيين كلمة مرور جديدة' : 'Set a new password'}
+                </h1>
+                <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
+                  {isRtl ? 'أدخل كلمة المرور الجديدة مرتين.' : 'Enter your new password twice.'}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className={`absolute top-[8px] ${isRtl ? 'left-[8px]' : 'right-[8px]'} w-[36px] h-[36px] rounded-full flex items-center justify-center text-slate-400 hover:text-[#0070f3] transition-colors`}
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
 
-            <div className="relative group">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
-                placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm Password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#f0f0f0] flex items-center justify-center`}>
-                <Lock className="w-[18px] h-[18px] text-[#666]" />
-              </div>
-            </div>
+              <form onSubmit={handleReset} className="space-y-3">
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sussbury-text-muted)] ltr:left-4 rtl:right-4" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className={`${field} ltr:pl-11 ltr:pr-11 rtl:pr-11 rtl:pl-11`}
+                    placeholder={isRtl ? 'كلمة المرور الجديدة' : 'New password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute top-1/2 h-9 w-9 -translate-y-1/2 rounded-full text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)] ltr:right-2 rtl:left-2"
+                  >
+                    {showPassword ? <EyeOff className="mx-auto h-5 w-5" /> : <Eye className="mx-auto h-5 w-5" />}
+                  </button>
+                </div>
 
-            {error && (
-              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl text-red-500 text-xs font-normal text-center">
-                {error}
-              </div>
-            )}
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sussbury-text-muted)] ltr:left-4 rtl:right-4" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className={`${field} ltr:pl-11 rtl:pr-11`}
+                    placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0060d1] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
-            >
-              {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'تحديث كلمة المرور' : 'Update Password')}
-            </button>
-          </form>
-        )}
-      </motion.div>
+                {error && (
+                  <p className="rounded-xl border border-[var(--sussbury-danger)]/40 bg-[var(--sussbury-danger)]/10 px-4 py-3 text-[13px] font-normal text-[var(--sussbury-danger)]">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="mt-1 flex h-12 w-full items-center justify-center rounded-[22px] bg-[var(--sussbury-accent)] text-[15px] font-normal text-[var(--sussbury-ground)] transition-opacity disabled:opacity-60"
+                >
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : isRtl ? 'تحديث كلمة المرور' : 'Update password'}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

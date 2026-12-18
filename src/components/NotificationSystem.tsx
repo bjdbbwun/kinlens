@@ -199,7 +199,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     switch (type) {
       case 'critical_threat': return <AlertCircle className="w-5 h-5 text-red-500" />;
       case 'sos_manual': return <ShieldAlert className="w-5 h-5 text-red-600 animate-pulse" />;
-      case 'weekly_report': return <FileText className="w-5 h-5 text-indigo-500" />;
+      case 'weekly_report': return <FileText className="w-5 h-5 text-[var(--sussbury-accent)]" />;
       default: return <Bell className="w-5 h-5 text-[var(--sussbury-accent)]" />;
     }
   };

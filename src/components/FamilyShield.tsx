@@ -595,7 +595,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             exit={{ opacity: 0, y: -50, scale: 0.95 }}
             className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-full max-w-xl px-4"
           >
-            <div className="bg-gradient-to-r from-red-950 via-[#1a0505] to-red-950 border-2 border-red-500/50 text-red-400 p-5 rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.8),0_0_25px_rgba(239,68,68,0.25)] backdrop-blur-xl flex flex-col gap-3 relative overflow-hidden">
+            <div className="bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/40 text-[var(--sussbury-danger)] p-5 rounded-2xl flex flex-col gap-3 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/5 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-red-500/15 border border-red-500/30 rounded-xl animate-pulse">
@@ -1287,7 +1287,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               <div className="relative">
                 <button
                   onClick={activateVoiceRecognition}
-                  className={`relative rounded-full flex items-center justify-center transition-all bg-gradient-to-br from-[var(--sussbury-accent)] to-blue-900 border border-[var(--sussbury-accent)]/30 active:scale-95 hover:border-[var(--sussbury-accent)] shadow-xl ${
+                  className={`relative rounded-full flex items-center justify-center transition-all bg-[var(--sussbury-accent)] border border-[var(--sussbury-accent)]/30 active:scale-95 hover:border-[var(--sussbury-accent)] ${
  voiceState === 'listening' ? 'shadow-[var(--sussbury-accent)]/30' : ''
  } ${seniorModeEnabled ? 'w-32 h-32' : 'w-24 h-24'}`}
                 >

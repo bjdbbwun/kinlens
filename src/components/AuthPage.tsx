@@ -286,9 +286,9 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
               
               {!isLogin && (
                 <div className="flex gap-1.5 px-4">
-                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 1 ? 'bg-red-500' : 'bg-[#2a2f4a]'}`} />
-                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 2 ? 'bg-orange-400' : 'bg-[#2a2f4a]'}`} />
-                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 3 ? 'bg-emerald-500' : 'bg-[#2a2f4a]'}`} />
+                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 1 ? 'bg-[var(--sussbury-danger)]' : 'bg-[var(--sussbury-border)]'}`} />
+                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 2 ? 'bg-[var(--sussbury-unknown)]' : 'bg-[var(--sussbury-border)]'}`} />
+                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${passwordStrength >= 3 ? 'bg-[var(--sussbury-safe)]' : 'bg-[var(--sussbury-border)]'}`} />
                 </div>
               )}
             </div>
@@ -447,7 +447,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
         </section>
 
         {/* The footer carries the language switcher and nothing else. */}
-        <footer className="mt-8 flex flex-wrap items-center justify-center gap-1 lg:col-span-2">
+        <footer className="mt-8 grid grid-cols-3 items-center justify-items-center gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
           {(['English', 'Arabic', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
             <button
               key={name}

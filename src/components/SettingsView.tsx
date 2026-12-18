@@ -48,7 +48,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
             {language === 'Arabic' ? 'الملف الشخصي' : 'Profile'}
           </h3>
           <div className="mt-6 flex items-center gap-4">
-            <div className="w-16 h-16 bg-indigo-500 rounded-full flex items-center justify-center text-[var(--sussbury-text)] text-2xl font-normal border-2 border-white dark:border-white/10 shadow-lg">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] text-2xl font-normal">
               {initial}
             </div>
             <div>
@@ -92,7 +92,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
               <button
                 onClick={() => setTheme('light')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[14px] text-xs font-normal transition-all ${
- theme === 'light' ? 'bg-white text-[var(--sussbury-accent)] shadow-md' : 'text-slate-400'
+ theme === 'light' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]' : 'text-[var(--sussbury-text-muted)]'
  }`}
               >
                 <Sun className="w-4 h-4" />
@@ -101,7 +101,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
               <button
                 onClick={() => setTheme('dark')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[14px] text-xs font-normal transition-all ${
- theme === 'dark' ? 'bg-[#1a1a2e] text-[var(--sussbury-accent)] shadow-md border border-white/10' : 'text-slate-400'
+ theme === 'dark' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]' : 'text-[var(--sussbury-text-muted)]'
  }`}
               >
                 <Moon className="w-4 h-4" />
@@ -133,7 +133,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
                className="flex items-center justify-between p-4 rounded-2xl hover:bg-slate-100 dark:hover:bg-white/5 transition-all text-slate-600 dark:text-slate-300 w-full"
              >
                <div className="flex items-center gap-3">
-                 <HelpCircle className="w-5 h-5 text-[#888888]" />
+                 <HelpCircle className="w-5 h-5 text-[var(--sussbury-text-muted)]" />
                  <span className="font-normal">{language === 'Arabic' ? 'مركز المساعدة' : 'Help Center'}</span>
                </div>
                <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
