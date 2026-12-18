@@ -13,12 +13,13 @@
 // ---------------------------------------------------------------------------
 
 import { extractUrl } from './share.js';
+import { detectProofAsk } from './proof-asks.js';
 
 export type MessageLanguage = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 export type MessageVerdict = 'dangerous' | 'suspicious' | 'clean' | 'empty';
 
-export type MessageSeverity = 'high' | 'medium' | 'low';
+export type MessageSeverity = 'proof' | 'high' | 'medium' | 'low';
 
 export interface MessageSignal {
   code: MessageSignalCode;
@@ -31,6 +32,11 @@ export type MessageSignalCode =
   | 'MSG_ACCOUNT_THREAT'
   | 'MSG_PRIZE'
   | 'MSG_ADVANCED_FEE'
+  | 'PROOF_SEED_PHRASE'
+  | 'PROOF_CARD_PIN'
+  | 'PROOF_GIFT_CARD_PAYMENT'
+  | 'PROOF_REMOTE_INSTALL'
+  | 'PROOF_CRYPTO_PAYMENT'
   | 'MSG_URGENCY'
   | 'MSG_IMPERSONATION'
   | 'MSG_SHORTENER'
@@ -313,7 +319,7 @@ const SHORTENER_HOSTS = new Set([
   'bit.do',
 ]);
 
-const WEIGHT: Record<MessageSeverity, number> = { high: 40, medium: 25, low: 10 };
+const WEIGHT: Record<MessageSeverity, number> = { proof: 100, high: 40, medium: 25, low: 10 };
 
 export function normalizeMessageLanguage(input: string | null | undefined): MessageLanguage {
   const value = (input ?? '').trim().toLowerCase();
@@ -362,6 +368,12 @@ export function checkMessage(text: string, language: string | null | undefined =
   // under. Both halves are already detected; the pair is the finding.
   if (found.has('MSG_PRIZE') && found.has('MSG_PAYMENT_ASK')) found.set('MSG_ADVANCED_FEE', 'high');
 
+  // The proof layer, the same one the page path runs. A seed-phrase ask in a
+  // message is the same ask as a seed-phrase ask on a page, and the person who
+  // pasted it came to us before acting.
+  const proofAsk = detectProofAsk(body);
+  if (proofAsk) found.set(proofAsk.code as MessageSignalCode, 'proof');
+
   if (link) found.set('MSG_LINK', 'low');
   const host = hostOf(link);
   if (host && SHORTENER_HOSTS.has(host)) found.set('MSG_SHORTENER', 'low');
@@ -383,7 +395,8 @@ export function checkMessage(text: string, language: string | null | undefined =
   // customs-fee shape. An invoice that expects to be paid does not usually
   // threaten a deadline in the same breath.
   const moneyOnADeadline = has('MSG_PAYMENT_ASK') && has('MSG_URGENCY') && has('MSG_LINK');
-  const verdict: MessageVerdict = twoHalves || moneyOnADeadline || score >= 65 ? 'dangerous' : 'suspicious';
+  const hasProof = signals.some((signal) => signal.severity === 'proof');
+  const verdict: MessageVerdict = hasProof || twoHalves || moneyOnADeadline || score >= 65 ? 'dangerous' : 'suspicious';
 
   return {
     verdict,

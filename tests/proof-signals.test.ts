@@ -44,3 +44,19 @@ test('a form posting to its own host, or to a known receiver, is not a finding',
   const stripe = formsInPage('<form action="https://checkout.stripe.com/pay/cs_test"><input type="text"></form>', 'https://shop.example.com/');
   assert.equal(offsiteFormFinding(stripe, 'shop.example.com', null), null);
 });
+
+test('the message path runs the same proof layer as the page path', async () => {
+  const { checkMessage } = await import('../src/lib/message-check.ts');
+  const seed = checkMessage('Enter your recovery phrase to restore your wallet and claim the airdrop.', 'en');
+  assert.equal(seed.verdict, 'dangerous');
+  assert.ok(seed.signals.some((s) => s.code === 'PROOF_SEED_PHRASE' && s.severity === 'proof'));
+
+  const pin = checkMessage('Confirm your card PIN to release the transfer.', 'en');
+  assert.equal(pin.verdict, 'dangerous');
+
+  const gift = checkMessage('Pay with a gift card code and send us the number.', 'en');
+  assert.equal(gift.verdict, 'dangerous');
+
+  const warning = checkMessage('Never share your recovery phrase with anyone, including us.', 'en');
+  assert.notEqual(warning.verdict, 'dangerous');
+});

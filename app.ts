@@ -808,6 +808,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         return res.status(400).json({ success: false, message: "That message is too long (maximum 5000 characters)." });
       }
       const report = checkMessage(pasted, language);
+      const proofSignal = report.signals.find((signal) => signal.severity === "proof");
       const verdict =
         report.verdict === "dangerous" ? "dangerous" : report.verdict === "suspicious" ? "suspicious" : "safe";
       const signals: Signal[] = report.signals.map((signal) => ({
@@ -830,7 +831,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
             risk_level: verdict === "dangerous" ? "high" : verdict === "suspicious" ? "medium" : "low",
             explanation: signals.map((signal) => signal.code).join("; ") || "NO_SIGNALS",
             language_detected: "en",
-            risk_score: report.riskScore ?? 0,
+            risk_score: proofSignal ? 100 : report.riskScore ?? 0,
             confidence_score: 0,
             processing_status: "completed",
             processed_at: new Date().toISOString(),
@@ -851,7 +852,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           verdict,
           threatType: verdict === "dangerous" ? "phishing" : "none",
           riskLevel: verdict === "dangerous" ? "high" : verdict === "suspicious" ? "medium" : "low",
-          riskScore: report.riskScore ?? null,
+          riskScore: proofSignal ? 100 : report.riskScore ?? null,
           explanation: signals.map((signal) => signal.code).join("; ") || "NO_SIGNALS",
           processingStatus: "completed",
           processedAt: new Date().toISOString(),
@@ -1104,6 +1105,15 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     const authorized = Boolean(secret) && presented === `Bearer ${secret}`;
     if (!authorized) {
       return res.status(401).json({ success: false, message: "Not authorized." });
+    }
+
+    // The monthly brand verification cannot run inside a sixty-second function, so
+    // it is handed to the long-running service on the first of the month.
+    if (new Date().getUTCDate() === 1 && process.env.VERIFY_SERVICE_URL) {
+      fetch(`${process.env.VERIFY_SERVICE_URL.replace(/\/$/, "")}/api/v1/internal/verify-brands`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${(process.env.CRON_SECRET ?? process.env.INGEST_SECRET ?? "").trim()}` },
+      }).catch((error: any) => console.error("[Sussbury Brand Verify] could not reach the service:", error?.message));
     }
 
     const supabase = getSupabaseAdmin();
