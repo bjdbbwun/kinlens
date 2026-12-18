@@ -42,6 +42,12 @@ export interface ScamCategory {
    * as government impersonation, because that category carries the larger loss.
    */
   brandKind?: 'government' | 'business';
+  /**
+   * How specific the finding is, when two categories match the same evidence. A
+   * category named by a pairing (a prize AND a payment) beats one named by a
+   * single component of it, because the pairing is what makes it a scam.
+   */
+  specificity?: number;
 }
 
 export const SCAM_TAXONOMY: ScamCategory[] = [
@@ -194,6 +200,7 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     mechanism:
       "They pretend a large sum is waiting for you and only a fee stands between you and it. What they ask for is that fee, then another. The money moves to them and the large sum never existed.",
     signals: ['MSG_ADVANCED_FEE'],
+    specificity: 2,
     complaints2025: 2020,
     losses2025: 65877660,
   },
@@ -345,7 +352,13 @@ export function matchScam(signals: ScamSignal[]): ScamCategory | null {
     return category.brandKind === (copiedGovernment ? 'government' : 'business');
   });
   if (matched.length === 0) return null;
-  return matched.reduce((best, c) => (c.losses2025 > best.losses2025 ? c : best), matched[0]);
+  // Most specific first, then the largest loss: the category that describes the
+  // mechanism beats the one that only names a component of it.
+  return matched.reduce((best, c) => {
+    const specificity = (c.specificity ?? 1) - (best.specificity ?? 1);
+    if (specificity !== 0) return specificity > 0 ? c : best;
+    return c.losses2025 > best.losses2025 ? c : best;
+  }, matched[0]);
 }
 
 /**

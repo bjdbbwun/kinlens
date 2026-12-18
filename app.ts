@@ -42,6 +42,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
+import { checkMessage } from "./src/lib/message-check.js";
 import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, registrableDomain, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
@@ -128,43 +129,55 @@ interface RateLimiterOptions {
 }
 
 function createRateLimiter({ windowMs, max, keyPrefix }: RateLimiterOptions) {
-  const hits = new Map<string, { count: number; resetTime: number }>();
+  // The count lives in Postgres, not in the process: a serverless function that
+  // keeps its own tally gives every instance its own ceiling, which is no ceiling
+  // at all. The write is one upsert on a two-column primary key, and the daily
+  // cron deletes windows older than an hour, so the table never grows.
+  const local = new Map<string, { count: number; resetTime: number }>();
 
-  return function rateLimit(req: express.Request, res: express.Response, next: express.NextFunction) {
-    // The last entry is the one the platform in front of us appended. The first
-    // is whatever the caller typed, so trusting it means a script can send a new
-    // address on every request and never be counted.
+  return async function rateLimit(req: express.Request, res: express.Response, next: express.NextFunction) {
     const forwarded = req.headers["x-forwarded-for"];
     const chain = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean);
     const ip = chain[chain.length - 1] || req.socket.remoteAddress || "unknown";
-    const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
+    const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
+    const key = `${keyPrefix}:${ip}`;
 
-    if (hits.size > 5000) {
-      for (const [entryKey, entry] of hits) {
-        if (now > entry.resetTime) hits.delete(entryKey);
+    let count: number | null = null;
+    try {
+      const { data, error } = await getSupabaseAdmin().rpc("rate_limit_hit", {
+        p_bucket: key,
+        p_window_start: windowStart.toISOString(),
+      });
+      if (!error && typeof data === "number") count = data;
+    } catch {
+      count = null;
+    }
+
+    if (count === null) {
+      // The counter is a guard, not the product: if the database will not take
+      // the write, fall back to counting in this process rather than refusing
+      // every request.
+      const entry = local.get(key);
+      if (!entry || entry.resetTime <= now) {
+        local.set(key, { count: 1, resetTime: now + windowMs });
+        count = 1;
+      } else {
+        entry.count += 1;
+        count = entry.count;
+      }
+      if (local.size > 5000) {
+        for (const [entryKey, value] of local) if (value.resetTime <= now) local.delete(entryKey);
       }
     }
 
-    let tracker = hits.get(key);
-    if (!tracker || now > tracker.resetTime) {
-      tracker = { count: 0, resetTime: now + windowMs };
-      hits.set(key, tracker);
+    if (count > max) {
+      res.setHeader("Retry-After", String(Math.ceil(windowMs / 1000)));
+      return res.status(429).json({ success: false, message: "Too many requests. Try again in a minute." });
     }
-    tracker.count++;
-
-    if (tracker.count > max) {
-      const retryAfter = Math.max(1, Math.ceil((tracker.resetTime - now) / 1000));
-      res.setHeader("Retry-After", retryAfter);
-      return res.status(429).json({
-        error: "Too Many Requests",
-        message: `Rate limit exceeded. Retry in ${retryAfter} seconds.`,
-      });
-    }
-
     next();
   };
 }
@@ -275,6 +288,30 @@ const DOMAIN_AGE_TIMEOUT_MS = 5000;
 const RDAP_BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json";
 const RDAP_BOOTSTRAP_TTL_MS = 24 * 60 * 60 * 1000;
 let rdapBootstrapCache: { services: Map<string, string>; expiresAt: number } | null = null;
+
+/**
+ * What a scan is allowed to remember.
+ *
+ * The URL a person checks can be intimate: a clinic page, a dating profile, a
+ * bank login. The host and the path are what makes a check recognisable later;
+ * the query string is where the intimate part usually sits, so it is dropped
+ * before the row is written rather than deleted ninety days later. A message is
+ * capped, because it is the person's own words and we only need enough to
+ * recognise the check.
+ */
+export function sanitizePreview(contentType: string, value: string): string {
+  const trimmed = (value || "").trim();
+  if (contentType === "url") {
+    try {
+      const parsed = new URL(trimmed);
+      const hostAndPath = `${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}`;
+      return hostAndPath.slice(0, 200);
+    } catch {
+      return trimmed.split("?")[0].split("#")[0].slice(0, 200);
+    }
+  }
+  return trimmed.slice(0, 200);
+}
 
 function normalizeDomain(input: string): string | null {
   const candidate = input.trim().toLowerCase().replace(/\.$/, "");
@@ -702,7 +739,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
             user_id: user?.id ?? null,
             source: scanSource,
             content_type: "crypto_wallet",
-            content_preview: wallet.address.slice(0, 2000),
+            content_preview: sanitizePreview("wallet", wallet.address),
             verdict,
             threat_type: "none",
             risk_level: verdict === "unknown" ? "medium" : "medium",
@@ -739,8 +776,72 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       });
     }
 
+    if (contentType === "message") {
+      // A pasted message is read whole, so unlike a link there is nothing left
+      // unverified: the answer is about what the words ask for.
+      const pasted = String(content ?? "").trim();
+      if (!pasted) {
+        return res.status(400).json({ success: false, message: "Paste the message you want checked." });
+      }
+      if (pasted.length > 5000) {
+        return res.status(400).json({ success: false, message: "That message is too long (maximum 5000 characters)." });
+      }
+      const report = checkMessage(pasted, language);
+      const verdict =
+        report.verdict === "dangerous" ? "dangerous" : report.verdict === "suspicious" ? "suspicious" : "safe";
+      const signals: Signal[] = report.signals.map((signal) => ({
+        code: signal.code,
+        severity: signal.severity,
+      }));
+
+      const supabase = getSupabaseAdmin();
+      let scanId = "";
+      try {
+        const { data } = await supabase
+          .from("scan_history")
+          .insert({
+            user_id: user?.id ?? null,
+            source: scanSource,
+            content_type: "message",
+            content_preview: sanitizePreview("message", pasted),
+            verdict,
+            threat_type: verdict === "dangerous" ? "phishing" : "none",
+            risk_level: verdict === "dangerous" ? "high" : verdict === "suspicious" ? "medium" : "low",
+            explanation: signals.map((signal) => signal.code).join("; ") || "NO_SIGNALS",
+            language_detected: "en",
+            risk_score: report.riskScore ?? 0,
+            confidence_score: 0,
+            processing_status: "completed",
+            processed_at: new Date().toISOString(),
+            processing_error: null,
+          })
+          .select("id")
+          .single();
+        scanId = data?.id ?? "";
+      } catch (dbErr: any) {
+        console.error("[Sussbury Scan Record Failed]:", dbErr?.message || dbErr);
+      }
+
+      return res.json({
+        success: true,
+        scan: {
+          id: scanId,
+          contentType: "message",
+          verdict,
+          threatType: verdict === "dangerous" ? "phishing" : "none",
+          riskLevel: verdict === "dangerous" ? "high" : verdict === "suspicious" ? "medium" : "low",
+          riskScore: report.riskScore ?? null,
+          explanation: signals.map((signal) => signal.code).join("; ") || "NO_SIGNALS",
+          processingStatus: "completed",
+          processedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        },
+        evidence: { signals, sourcesChecked: ["message"], sourcesFailed: [], link: report.link },
+      });
+    }
+
     if (contentType !== "url") {
-      return res.status(400).json({ success: false, message: "Content type must be 'url' or 'wallet'." });
+      return res.status(400).json({ success: false, message: "Content type must be 'url', 'wallet' or 'message'." });
     }
     if (!content || typeof content !== "string" || !content.trim()) {
       return res.status(400).json({ success: false, message: "Content must be a non-empty string." });
@@ -790,7 +891,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           user_id: user?.id ?? null,
           source: scanSource,
           content_type: "url",
-          content_preview: trimmedUrl.slice(0, 2000),
+          content_preview: sanitizePreview("url", trimmedUrl),
           verdict: "suspicious",
           threat_type: "none",
           risk_level: "medium",
@@ -978,6 +1079,16 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     }
 
     const supabase = getSupabaseAdmin();
+    // The rate-limit windows are only useful for the window they count. This run
+    // happens once a day, which is often enough to keep the table at a few rows.
+    try {
+      await supabase
+        .from("rate_limit_windows")
+        .delete()
+        .lt("window_start", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    } catch (cleanupError: any) {
+      console.error("[Sussbury Rate Window Cleanup]:", cleanupError?.message || cleanupError);
+    }
     const { data: sources, error: sourcesError } = await supabase
       .from("threat_sources")
       .select("name,url,kind")

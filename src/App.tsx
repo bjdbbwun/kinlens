@@ -60,7 +60,7 @@ const COPY: Record<string, Record<string, string>> = {
     title: 'Check before you trust it',
     subtitle: productLine('English'),
     placeholder: 'https://example.com or 0x742d35Cc…',
-    button: 'Check link',
+    button: 'Check',
     checking: 'Checking…',
     safe: 'Safe',
     suspicious: 'Suspicious',
@@ -142,7 +142,7 @@ const COPY: Record<string, Record<string, string>> = {
     title: 'Comprueba antes de confiar',
     subtitle: productLine('Spanish'),
     placeholder: 'https://example.com or 0x742d35Cc…',
-    button: 'Revisar enlace',
+    button: 'Revisar',
     checking: 'Revisando…',
     safe: 'Seguro',
     suspicious: 'Sospechoso',
@@ -403,13 +403,52 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     setReported(false);
     setPickingReason(false);
 
+        // A pasted message is not a URL either. It is recognised by shape: several
+      // words, no scheme, and long enough to be a sentence rather than a name.
+      const looksLikeMessage =
+        !/^[a-z][a-z0-9+.-]*:\/\//i.test(submitted) &&
+        submitted.trim().split(/\s+/).length >= 4 &&
+        !firstWalletAddress(submitted);
+      if (looksLikeMessage) {
+        const headers = await getAuthHeaders();
+        if (!headers.Authorization) { setError(copy.needAuth); return; }
+        const response = await fetch('/api/v1/scans/analyze', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            contentType: 'message',
+            content: submitted,
+            language: { English: 'en', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
+          }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setError(payload?.message || copy.serviceDown);
+          setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
+          return;
+        }
+        const ev = payload?.evidence ?? {};
+        const messageSignals: ScanSignal[] = Array.isArray(ev.signals) ? ev.signals : [];
+        const messageVerdict = payload?.scan?.verdict;
+        setResult({
+          verdict: messageVerdict === 'dangerous' ? 'dangerous' : messageVerdict === 'suspicious' ? 'suspicious' : 'safe',
+          riskScore: typeof payload?.scan?.riskScore === 'number' ? payload.scan.riskScore : null,
+          reasons: renderReasons(messageSignals.filter((s) => s.severity !== 'info' || s.code === 'MSG_LINK'), language),
+          notes: [],
+          checkedAt: new Date(),
+          url: submitted.length > 80 ? `${submitted.slice(0, 77)}…` : submitted,
+          signals: messageSignals,
+        });
+        return;
+      }
+
     // A phone number or an account is not a link, so it is read before the URL
     // parser ever sees it: the person does not have to say which one they mean.
     const moneyTarget = readMoneyTarget(submitted);
     if (moneyTarget) {
       setIsChecking(true);
       try {
-        // A bare wallet address is not a URL: it has no host to fetch. It gets its
+      // A bare wallet address is not a URL: it has no host to fetch. It gets its
       // own path, which says what is knowable and what is not.
       const bareWallet = !/[\s/]/.test(submitted) ? firstWalletAddress(submitted) : null;
       if (bareWallet) {

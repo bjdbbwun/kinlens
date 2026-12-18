@@ -101,3 +101,13 @@ test('a first answer that is private is refused, whatever comes after it', async
     /BLOCKED_HOST/,
   );
 });
+
+test('a prize with a fee is the advance fee, not the prize', () => {
+  const category = matchScam([
+    { code: 'MSG_PRIZE', severity: 'high' },
+    { code: 'MSG_PAYMENT_ASK', severity: 'high' },
+    { code: 'MSG_ADVANCED_FEE', severity: 'high' },
+  ]);
+  assert.ok(category);
+  assert.equal(category.slug, 'advanced-fee');
+});
