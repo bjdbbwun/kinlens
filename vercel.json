@@ -26,6 +26,10 @@
     {
       "path": "/api/v1/internal/ingest/phishtank",
       "schedule": "17 4 * * *"
+    },
+    {
+      "path": "/api/v1/internal/verify-brands",
+      "schedule": "23 5 1 * *"
     }
   ]
 }
