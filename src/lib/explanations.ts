@@ -8,7 +8,6 @@
 // that the scanner did not measure.
 // ---------------------------------------------------------------------------
 
-import { explainInArabic, type ArabicSignal } from './arabic-explanations';
 import { renderReasons, type ScanSignal } from './reasons';
 
 export type ExplainVerdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
@@ -16,7 +15,7 @@ export type ExplainVerdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
 export interface ExplainInput {
   verdict: ExplainVerdict;
   signals: ScanSignal[] | undefined;
-  /** App language name, e.g. "Darija", "Arabic", "French". */
+  /** App language name, e.g. "English", "French". */
   language: string;
   /** Optional fetcher, so the model path can be tested without a network. */
   fetchImpl?: typeof fetch;
@@ -30,17 +29,7 @@ export interface ExplainResult {
   source: 'template' | 'model';
 }
 
-// Arabic carries the three-line explanation layer (lib/arabic-explanations.ts).
-const ARABIC_LANGUAGES = new Set(['arabic', 'ar', 'ar-ma']);
-
-export function isArabic(language: string): boolean {
-  return ARABIC_LANGUAGES.has(String(language ?? '').trim().toLowerCase());
-}
-
 function templateLines(input: ExplainInput): string[] {
-  if (isArabic(input.language)) {
-    return explainInArabic(input.verdict, (input.signals ?? []) as ArabicSignal[]);
-  }
   if (input.verdict === 'unknown') {
     const signals = input.signals && input.signals.length > 0
       ? input.signals

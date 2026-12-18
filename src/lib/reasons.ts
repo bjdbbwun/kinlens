@@ -21,6 +21,13 @@ const LANG_BY_NAME: Record<string, Lang> = {
 const TEMPLATES: Record<Lang, Record<string, string>> = {
   en: {
     LISTED_BLOCKLIST: 'This address is on a public list of known bad domains ({source}).',
+    CONTENT_BRAND_TITLE: 'The page title says {brand}. The site does not belong to them.',
+    CONTENT_FREE_HOST: 'This site runs on free hosting ({host}).',
+    CONTENT_FREE_HOST_CREDENTIALS: 'This site runs on free hosting ({host}) and asks for a password.',
+    CONTENT_SCAM_PHRASES: 'The page uses phrases that scams use ({phrase}).',
+    CONTENT_URGENCY_DEMAND: 'The page pushes you to act immediately.',
+    CONTENT_HIDDEN_EMBED: 'The page hides a form or a frame.',
+    CONTENT_OFFSITE_PAYMENT: 'Payment goes to a personal account, not a shop.',
     DNS_NO_RECORD: 'The domain name does not resolve, so nothing could be opened.',
     DOMAIN_AGE_NEW: 'The domain was registered {days} days ago.',
     DOMAIN_AGE_YOUNG: 'The domain was registered {days} days ago, which is recent.',
