@@ -164,7 +164,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
   };
 
   return (
-    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[var(--sussbury-ground)] font-sans text-[var(--sussbury-text)]">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="relative min-h-[100dvh] overflow-x-hidden bg-[var(--sussbury-ground)] font-sans text-[var(--sussbury-text)]">
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-5 pb-10 pt-6 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-20 lg:py-14">
 
