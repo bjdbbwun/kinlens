@@ -46,16 +46,15 @@ interface TrustedContact {
   relationship: string;
   phone: string;
   email: string;
-  status: 'Linked'| 'Standby';
 }
 
 const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   English: {
-    title: "Family Protection Center",
-    tagline: "Sussbury Safe Circle & Senior Care",
+    title: "Family",
+    tagline: "Family",
     familyDashboard: "Family Safety Dashboard",
-    guardianView: "Guardian Console",
-    seniorView: "Senior Care Assistant",
+    guardianView: "Guardian",
+    seniorView: "Senior view",
     seniorModeActive: "Senior Protection Mode",
     seniorModeToggle: "Enable Accessible Senior Mode",
     trustedContacts: "Emergency Circle Contacts",
@@ -70,7 +69,6 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     familyScore: "Family Protection Index",
     scamDetected: "ALERT: SECURE SCAN BLOCKED SCAM",
     readAloud: "Sussbury Voice: Read Aloud",
-    simText: "Simulate Family Scam Call Alert",
  talkToSussbury: "TAP TO TALK FOR ASSISTANCE",
     guardianBack: "Back to Mode Selection",
     noContacts: "No emergency contacts listed yet.",
@@ -118,17 +116,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   const sirenRef = useRef<{ stop: () => void } | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // High-Risk Scam Alerts & Notifications Simulation
-  const [activeScamSimulation, setActiveScamSimulation] = useState<{
-    id: string;
-    title: string;
-    body: string;
-    score: number;
-    urgency: string;
-    matchedPattern: string;
-  } | null>(null);
-
-  const [simulationBanner, setSimulationBanner] = useState<string | null>(null);
 
   // Guardian reports
   const [seniors, setSeniors] = useState<any[]>([]);
@@ -206,8 +193,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       name: newContactName,
       relationship: newContactRel || 'Family',
       phone: newContactPhone,
-      email: newContactEmail || '',
-      status: 'Standby'};
+      email: newContactEmail || ''};
 
     setContacts(prev => [...prev, newContact]);
     setNewContactName('');
@@ -332,25 +318,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       console.error(e);
     }
 
-    // Also update localized alerts logs
-    setSeniors(prev => prev.map(s => {
-      if (s.id === 'mock-grandpa') {
-        return {
-          ...s,
-          status: 'danger',
-          alerts: [
-            {
-              id: `sos-${Date.now()}`,
- title:  'Active SOS Alert Pressed',
-              desc:  'Senior pressed the manual physical SOS button.',
-              time: 'Just now',
-              risk: 'high'},
-            ...s.alerts
-          ]
-        };
-      }
-      return s;
-    }));
   };
 
   // Voice Speech synthesis speaker
@@ -386,8 +353,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     } else if (cmd.includes('call') || cmd.includes('son') || cmd.includes('daughter') || cmd.includes('اتصل')) {
       const first = contacts[0];
       if (first) {
-        speak( `Initiating mock phone call to ${first.name} on ${first.phone}`
-        );
+        speak( `Calling ${first.name}.`);
+        window.location.href = `tel:${first.phone}`;
       } else {
         speak( "No trusted contacts registered to call.");
       }
@@ -453,7 +420,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     return `${head}\n${body}`;
   };
 
-  // Generate AI security report
+  // A summary built only from the alerts already recorded
   const handleGenerateReport = async (senior: any) => {
     if (!senior) return;
     setIsGeneratingReport(true);
@@ -470,89 +437,10 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     }
   };
 
-  // High-Risk Scam simulation trigger
-  const triggerScamSimulation = () => {
-    const scam = {
-      id: `scam-${Date.now()}`,
- title:  "Urgent Phishing Bank Warning Detected!",
-      body:  "Security Alert: Your bank account has been locked. Click here immediately to review unauthorized activity and restore access: http://login-chase-update.net",
-      score: 96,
-      urgency: "Immediate Critical Blocked",
-      matchedPattern: "Brand impersonation (Chase Bank) and credential harvesting"};
-
-    setActiveScamSimulation(scam);
-    
-    // Add threat to alerts list in dashboard
-    setSeniors(prev => prev.map(s => {
-      if (s.id === 'mock-grandpa') {
-        return {
-          ...s,
-          status: 'warning',
-          safetyScore: Math.max(30, s.safetyScore - 18),
-          alerts: [
-            {
-              id: scam.id,
-              title: scam.title,
-              desc: scam.body,
-              time: 'Just now',
-              risk: 'high'},
-            ...s.alerts
-          ]
-        };
-      }
-      return s;
-    }));
-
-    // Trigger visual warning banner
-    setSimulationBanner(scam.title);
-    setTimeout(() => {
-      setSimulationBanner(null);
-    }, 6000);
-
-    // Speak alert out loud for senior accessibility
-    speak( `High risk scam alert! We blocked an urgent phishing text message claiming your bank account is frozen. Your phone is protected and your family contact has been notified.`
-    );
-  };
 
   return (
     <div className="max-w-6xl mx-auto px-4" dir={ 'ltr'}>
       
-      {/* Simulation Banner Notification for High-Risk scam detection */}
-      <AnimatePresence>
-        {simulationBanner && (
-          <motion.div
-            initial={{ opacity: 0, y: -80, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.95 }}
-            className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-full max-w-xl px-4">
-            <div className="bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/40 text-[var(--sussbury-danger)] p-5 rounded-2xl flex flex-col gap-3 relative overflow-hidden">
-              
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-[var(--sussbury-danger)]/15 border border-[var(--sussbury-danger)]/30 rounded-xl animate-pulse">
-                  <ShieldAlert className="w-6 h-6 text-[var(--sussbury-danger)]"/>
-                </div>
-                <div className="flex-1">
-                  <span className="text-[9px] font-mono text-[var(--sussbury-danger)] font-normal block">
-                    Sussbury Proactive Alert Shield
-                  </span>
-                  <h4 className="text-sm font-normal text-[var(--sussbury-text)] leading-tight">{simulationBanner}</h4>
-                </div>
-                <button onClick={() => setSimulationBanner(null)} className="text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)] p-1">
-                  <X className="w-5 h-5"/>
-                </button>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed bg-black/30 p-2.5 rounded-xl border border-[var(--sussbury-danger)]/10 font-mono">
-                {activeScamSimulation?.body}
-              </p>
-              <div className="flex items-center justify-between text-[10px] font-mono text-[var(--sussbury-danger)] pt-1 border-t border-[var(--sussbury-danger)]/10">
-                <span>Threat Score: {activeScamSimulation?.score}/100</span>
-                <span>Actions: Autonomously Blocked</span>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* SOS Active Overlay Screen Siren */}
       <AnimatePresence>
         {sosTriggered && (
@@ -607,9 +495,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       {/* Mode selection & Accessibility bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-6 mb-8">
         <div>
-          <span className="text-xs font-mono font-normal text-[var(--sussbury-accent)] block">
-            {tLocal.tagline}
-          </span>
           <h1 className="text-2xl font-normal text-slate-900 dark:text-[var(--sussbury-text)] tracking-tight">
             {tLocal.title}
           </h1>
@@ -649,12 +534,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             <span>{tLocal.seniorModeToggle}</span>
           </button>
 
-          {/* Quick simulation trigger */}
-          <button
-            onClick={triggerScamSimulation}
-            className="px-4 py-2 bg-[var(--sussbury-danger)] text-[var(--sussbury-ground)] rounded-xl text-[10px] font-normal transition-opacity hover:opacity-90 active:scale-95">
-            <ShieldAlert className="h-4 w-4"/> {tLocal.simText}
-          </button>
         </div>
       </div>
 
@@ -698,15 +577,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <Users className="w-7 h-7 text-[var(--sussbury-accent)]"/>
               </div>
               <div>
-                <span className="text-[10px] font-mono text-[var(--sussbury-accent)] font-normal block mb-1">Circle Monitoring</span>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.guardianView}</h3>
                 <p className="text-slate-400 text-xs mt-2 leading-relaxed">
-                  { 'Monitor and coordinate security policies for your parents and seniors. View active block logs, trace alerts, and build AI security digests.'}
+                  { 'See what the people you look after have checked, and what the scan found.'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 text-[var(--sussbury-accent)] font-normal text-[11px] mt-8">
-              <span>Enter Guardian Panel</span>
+              <span>Open</span>
               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform"/>
             </div>
           </button>
@@ -726,7 +604,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <ShieldCheck className="w-7 h-7 text-[var(--sussbury-safe)]"/>
               </div>
               <div>
-                <span className="text-[10px] font-mono text-[var(--sussbury-safe)] font-normal block mb-1">Accessible Circle</span>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.seniorView}</h3>
                 <p className="text-slate-400 text-xs mt-2 leading-relaxed">
                   { 'Simplified high-contrast protection center with massive fonts, tactile large-target action buttons, 1-tap SOS alarm, and interactive spoken assistant.'}
@@ -734,7 +611,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               </div>
             </div>
             <div className="flex items-center gap-2 text-[var(--sussbury-safe)] font-normal text-[11px] mt-8">
-              <span>Open Senior Suite</span>
+              <span>Open</span>
               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform"/>
             </div>
           </button>
@@ -814,7 +691,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                     <span className="text-4xl font-normal text-[var(--sussbury-text)]">{contacts.length}</span>
                     <span className="text-slate-400 text-xs">Ready in circle</span>
                   </div>
-                  <p className="text-[10px] text-[var(--sussbury-text)]/40 mt-3 font-mono">RELIABLE FAILSAFE ACTIVE</p>
+                  
                 </div>
 
                 <div className="p-5 bg-[#0D0F12] border border-white/5 rounded-2xl">
@@ -908,14 +785,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                           )}
                         </div>
 
-                        {/* Action buttons (AI synthesis & Emergency override) */}
+                        {/* The one action on a family member */}
                         <div className="flex flex-wrap gap-2.5 mt-6 pt-5 border-t border-white/5">
                           <button
                             onClick={() => handleGenerateReport(senior)}
                             disabled={isGeneratingReport}
                             className="px-5 py-2.5 bg-[var(--sussbury-accent)] text-black hover:opacity-90 rounded-xl text-xs font-normal transition-all shadow-lg shadow-[var(--sussbury-accent)]/10 flex items-center gap-1.5 disabled:opacity-50">
                             {isGeneratingReport ? <Loader2 className="w-4 h-4 animate-spin"/> : <Sparkles className="w-4 h-4 text-black"/>}
-                            <span>Generate AI Forensics Summary</span>
+                            <span>Show recorded alerts</span>
                           </button>
                         </div>
                       </div>
@@ -924,7 +801,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 )}
               </div>
 
-              {/* AI Report display banner */}
+              {/* The recorded alerts, as a list */}
               <AnimatePresence>
                 {aiReport && (
                   <motion.div
@@ -1024,10 +901,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-mono text-[var(--sussbury-accent)] font-normal bg-[var(--sussbury-accent)]/10 px-2 py-0.5 rounded">
                             {contact.relationship}
-                          </span>
-                          <span className={`text-[9px] font-mono font-normal px-2 py-0.5 rounded-full ${
- contact.status === 'Linked' ? 'bg-[var(--sussbury-safe)]/15 border border-[var(--sussbury-safe)]/20 text-[var(--sussbury-safe)]' : 'bg-[var(--sussbury-unknown)]/15 border border-[var(--sussbury-unknown)]/20 text-[var(--sussbury-unknown)]'}`}>
-                            {contact.status}
                           </span>
                         </div>
                         
@@ -1144,7 +1017,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               )}
             </div>
 
-            {/* Sussbury AI Spoken assistant Companion */}
+            {/* Spoken assistant */}
             <div className={`p-8 bg-[var(--sussbury-accent)]/20 border border-[var(--sussbury-accent)]/20 rounded-[32px] space-y-6 flex flex-col items-center text-center ${
  seniorModeEnabled ? 'p-10' : ''}`}>
               <div className="flex items-center gap-2.5">
