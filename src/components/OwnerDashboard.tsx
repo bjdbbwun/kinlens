@@ -551,7 +551,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
       )}
 
       {state === 'loading' && <p className={`text-sm ${muted}`}>{copy.empty}</p>}
-      {state === 'error' && <p className="text-sm text-[var(--sussbury-danger)]">{copy.empty}</p>}
+      {state === 'error' && <p className="text-sm text-[var(--sussbury-danger-ink)]">{copy.empty}</p>}
 
       {state === 'ready' && data && (
         <>
@@ -689,7 +689,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                 {data.feeds.map((feed) => (
                   <li key={feed.name} className="text-sm">
                     <span className="block text-[var(--sussbury-text)]">{feed.name}</span>
-                    <span className={`mt-0.5 block text-xs ${!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger)]'}`}>
+                    <span className={`mt-0.5 block text-xs ${!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger-ink)]'}`}>
                       {!feed.enabled
                         ? `${copy.off}${feed.licence ? ` · ${feed.licence}` : ''}`
                         : feed.ok
@@ -852,7 +852,7 @@ function DayChart({
 
       {active !== null && rows[active] && (
         <div className="pointer-events-none absolute inset-x-0 -top-1 flex justify-center">
-          <div className="rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] px-3 py-2 text-[11px] shadow-none">
+          <div className="rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] px-3 py-2 text-[11px] ">
             <p className="tabular-nums text-[var(--sussbury-text)]">
               {new Date(rows[active].day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ·{' '}
               {rows[active].dangerous + rows[active].safe + rows[active].unknown + rows[active].suspicious} {copy.total}

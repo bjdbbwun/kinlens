@@ -196,8 +196,8 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
 
   const getAlertIcon = (type: string) => {
     switch (type) {
-      case 'critical_threat' : return <AlertCircle className="w-5 h-5 text-[var(--sussbury-danger)]"/>;
-      case 'sos_manual' : return <ShieldAlert className="w-5 h-5 text-[var(--sussbury-danger)] animate-pulse"/>;
+      case 'critical_threat' : return <AlertCircle className="w-5 h-5 text-[var(--sussbury-danger-ink)]"/>;
+      case 'sos_manual' : return <ShieldAlert className="w-5 h-5 text-[var(--sussbury-danger-ink)] animate-pulse"/>;
       case 'weekly_report' : return <FileText className="w-5 h-5 text-[var(--sussbury-accent)]"/>;
       default: return <Bell className="w-5 h-5 text-[var(--sussbury-accent)]"/>;
     }
@@ -221,11 +221,11 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={`relative p-2.5 rounded-2xl transition-all ${
- theme === 'dark' ? 'bg-white/5 border-white/10 text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'} border shadow-sm active:scale-95`}
+ theme === 'dark' ? 'bg-white/5 border-white/10 text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'} border active:scale-95`}
       >
         <Bell className="w-5 h-5"/>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--sussbury-danger)] text-[var(--sussbury-text)] text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--sussbury-danger)] text-[var(--sussbury-on-verdict)] text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[var(--sussbury-ground)] ">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -234,11 +234,11 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <AnimatePresence>
         {isOpen && (
           <div
-            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
- theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
+            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[var(--sussbury-surface)] border ${
+ theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] z-[100] flex flex-col`}
           >
             <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-              <h4 className="text-xs font-normal text-[#888]">{ 'Notifications'}</h4>
+              <h4 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{ 'Notifications'}</h4>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => {
@@ -276,7 +276,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                           <span className={`text-xs font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
                             {alert.senior_name}
                           </span>
-                          <span className="text-[9px] font-mono text-[#888]">
+                          <span className="text-[9px] text-[var(--sussbury-text-muted)]">
                             {getTimeAgo(alert.created_at)}
                           </span>
                         </div>
@@ -291,7 +291,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                           </button>
                           <button 
                             onClick={() => markAsRead(alert.id)}
-                            className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[#888] transition-opacity">
+                            className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[var(--sussbury-text-muted)] transition-opacity">
                             { 'Dismiss'}
                           </button>
                         </div>
@@ -302,16 +302,16 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               ) : (
                 <div className="py-12 text-center flex flex-col items-center gap-3">
                   <div className={`p-4 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
-                    <Bell className="w-8 h-8 text-[#444]"/>
+                    <Bell className="w-8 h-8 text-[var(--sussbury-text-muted)]"/>
                   </div>
-                  <p className="text-[10px] font-normal text-[#888]">
+                  <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">
                     { 'No new notifications'}
                   </p>
                 </div>
               )}
             </div>
 
-            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
+            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[var(--sussbury-text-muted)]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
               { 'View all alerts'}
             </button>
           </div>

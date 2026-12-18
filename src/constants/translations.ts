@@ -1,4 +1,4 @@
-export type AppLanguage = 'English' | 'Spanish' | 'French' | 'German' | 'Dutch' | 'Auto';
+export type AppLanguage = 'English' | 'Arabic' | 'Spanish' | 'French' | 'German' | 'Dutch' | 'Auto';
 
 export const translations: Record<string, any> = {
   English: {
@@ -390,3 +390,39 @@ export const translations: Record<string, any> = {
     classificationSafe: "Veilig"
   }
 };
+
+// Darija, in Arabic script, added with the visual identity pass. The screens
+// that still read from this table (sign in, family, notifications) fall back to
+// their English words where no Darija copy exists yet; the check page carries
+// its own complete Darija copy in App.tsx, and that is the screen this language
+// was added for.
+translations.Arabic = {
+  ...translations.English,
+
+    tagline: "حماية رقمية بسيطة ليك وللعائلة ديالك.",
+    slogan: "تحقق قبل ما تثق.",
+    engine: "سوسبري",
+    scanner: "التحقق",
+    placeholder: "لصق الرسالة ولا الرابط هنا…",
+    scan: "تحقق",
+    scanning: "كنتحققو…",
+    historyTitle: "السجل",
+    exportCsv: "صدر CSV",
+    clearHistory: "حيد السجل",
+    emptyHistory: "ما زال ما تحقق من والو.",
+    familyShield: "حماية العائلة",
+    guardian: "الوصي",
+    senior: "فرد من العائلة",
+    familyDashboard: "لوحة العائلة",
+    noSeniors: "ما زال ما تربط حتى فرد من العائلة.",
+    activeProtection: "الحماية خدامة",
+    threatAlerts: "آخر التنبيهات",
+    weeklyReport: "تقرير الأسبوع",
+    manageFamily: "دبر العائلة",
+    alertCritical: "تحذير: خطر كبير",
+    alertAction: "خاصك تتصرف",
+    threatClassification: "نوع الخطر",
+    classificationPhishing: "تصيد",
+    classificationScam: "نصب",
+    classificationSafe: "سالم",
+  };

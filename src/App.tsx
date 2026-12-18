@@ -2,10 +2,7 @@ import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
-  ShieldAlert,
-  ShieldQuestion,
   Loader2,
-  Link2,
   LogOut,
   Trash2,
   Download,
@@ -16,7 +13,6 @@ import {
   History as HistoryIcon,
   HelpCircle,
   X,
-  ChevronRight,
   WifiOff,
   BarChart3,
 } from 'lucide-react';
@@ -291,7 +287,143 @@ const COPY: Record<string, Record<string, string>> = {
     helpBody:
       'Elke link wordt vergeleken met openbare phishinglijsten, de registratiedatum van het domein, de doorverwijzingen, het HTTPS-certificaat en wat de pagina vraagt. Het oordeel komt alleen uit die controles. Kan een controle niet lopen, dan geldt de link niet als veilig.',
   },
+  // Darija, in Arabic script. The product is built for Moroccan families, so
+  // this is the first language it should read well in, not the last.
+  Arabic: {
+    tabScanner: 'تحقق',
+    tabOwner: 'المالك',
+    tabHistory: 'السجل',
+    tabFamily: 'العائلة',
+    tabSettings: 'الإعدادات',
+    title: 'تحقق قبل ما تثق',
+    subtitle: productLine('Arabic'),
+    placeholder: 'https://example.com ولا 0x742d35Cc…',
+    button: 'تحقق',
+    checking: 'كنتحققو…',
+    safe: 'سالم',
+    suspicious: 'مشبوه',
+    dangerous: 'خطر',
+    unknown: 'ما قدرناش نتحققو',
+    score: 'درجة الخطر',
+    reasons: 'علاش',
+    nextSteps: 'شنو دير دابا',
+    nextSafe: 'ما كاين حتى شي حاجة تديرها. ولكن شوف العنوان مزيان قبل ما تكتب شي كلمة سر.',
+    whySafe: 'ما لقينا والو. الرابط تقارن مع لوائح النصب العمومية، التحويلات ديالو، HTTPS، وشنو كتطلب الصفحة.',
+    noteLabel: 'ملاحظة',
+    nextSuspicious: 'ما تدخلش كلمات السر ولا معلومات البنك. حل الموقع بالعنوان ديالك، ولا سول اللي صيفط ليك الرابط.',
+    nextDangerous: 'ما تحلوش. حيد الرسالة، وقول للي صيفطها بلي الرابط ديالو ماشي مأمون.',
+    nextDangerousMessage: 'ما تجاوبش وما تصيفطش فلوس. حيد الرسالة، وحظر الرقم اللي جات منو.',
+    deleteTitle: 'حيد الحساب ديالي',
+    deleteSentence: 'هادشي كيحيد الحساب ديالك وكلشي فيه: الملف ديالك، كل تحقيق درتيه، الأسباب اللي وراه، جهات الاتصال الموثوقة، والتنبيهات ديالك. ما يمكنش نرجعوه.',
+    deleteButton: 'حيد كلشي',
+    deleteCancel: 'خلي الحساب ديالي',
+    deletedTitle: 'الحساب تحيد',
+    deletedBody: 'كلشي كان هنا مشى. تسدّيتي. إلا سجلتي من جديد كتبدا من الصفر.',
+    nextUnknown: 'تعامل مع هاد الرابط بحذر حتى تقدر تحقق فيه مرة أخرى.',
+    recent: 'آخر التحققات',
+    recentEmpty: 'ما زال ما تحقق من حتى رابط.',
+    invalidUrl: 'هادشي ما كيبانش بحال عنوان ديال موقع. جرب شي حاجة بحال example.com، ولا لصق الرابط كامل.',
+    needAuth: 'دخل من جديد باش تحقق فالروابط.',
+    serviceDown: 'ما قدرناش نديرو التحقق. عاود جرب من بعد شوية.',
+    offlineHit: 'هاد العنوان كاين فالنسخة اللي بلا أنترنيت من {date}.',
+    offlineMiss: 'هاد العنوان ما كاينش فالنسخة اللي بلا أنترنيت من {date}. بلا اتصال ما يمكنش نتحققو فيه مزيان.',
+    offlineNoCopy: 'ما كايناش نسخة بلا أنترنيت فهاد الجهاز، يعني هاد الرابط ما تحققش.',
+    offlineNote: 'تحقق بلا أنترنيت على نسخة محفوظة من اللوائح العمومية. اتصل باش تحقق مباشرة.',
+    offlineCopyLabel: 'نسخة بلا أنترنيت من {date}',
+    exportCsv: 'صدر CSV',
+    clearHistory: 'حيد السجل',
+    emptyHistory: 'ما زال والو.',
+    help: 'كيفاش كيخدم',
+    helpBody:
+      'كل رابط كيتقارن مع لوائح النصب العمومية، تاريخ تسجيل الدومين، التحويلات ديالو، شهادة HTTPS، وشنو كتطلب الصفحة. الحكم كيجي من هاد التحققات بوحدها. ملي تحقيق ما يقدرش يدوز، الرابط ما كيتسماش سالم.',
+  },
 };
+
+// The verdict sentence. One line, in the person's own language, that says what
+// the verdict means and what not to do about it. It sits beside the verdict
+// word, so the verdict is never carried by the colour of a chip alone.
+const VERDICT_LINE: Record<string, { safe: string; dangerous: string; unknown: string }> = {
+  English: {
+    dangerous: 'This link shows signs of a scam. Do not enter any information and do not send money.',
+    safe: 'The checks that ran found no known warning sign. Stay careful with any sudden request.',
+    unknown: 'We could not verify this link. Do not enter personal or banking information.',
+  },
+  Arabic: {
+    dangerous: 'هاد الرابط فيه علامات نصب. ما تدخلش معلومات وما تصيفطش فلوس.',
+    safe: 'الفحوصات اللي دارت ما لقاو حتى علامة خطر معروفة. بقى حذر من أي طلب مفاجئ.',
+    unknown: 'ما قدرناش نتحققو من هاد الرابط. ما تدخلش معلومات شخصية ولا بنكية.',
+  },
+  French: {
+    dangerous: "Ce lien présente des signes d'arnaque. Ne saisissez aucune information et n'envoyez pas d'argent.",
+    safe: "Les vérifications effectuées n'ont trouvé aucun signe d'alerte connu. Restez prudent face à toute demande soudaine.",
+    unknown: "Nous n'avons pas pu vérifier ce lien. Ne saisissez aucune information personnelle ou bancaire.",
+  },
+  Spanish: {
+    dangerous: 'Este enlace tiene señales de estafa. No introduzcas información ni envíes dinero.',
+    safe: 'Las comprobaciones realizadas no encontraron ninguna señal de peligro conocida. Sigue con cuidado ante cualquier petición repentina.',
+    unknown: 'No pudimos verificar este enlace. No introduzcas datos personales ni bancarios.',
+  },
+  German: {
+    dangerous: 'Dieser Link zeigt Anzeichen eines Betrugs. Gib keine Daten ein und schicke kein Geld.',
+    safe: 'Die durchgeführten Prüfungen fanden kein bekanntes Warnzeichen. Bleib vorsichtig bei jeder plötzlichen Aufforderung.',
+    unknown: 'Wir konnten diesen Link nicht prüfen. Gib keine persönlichen oder Bankdaten ein.',
+  },
+  Dutch: {
+    dangerous: 'Deze link vertoont tekenen van oplichting. Vul geen gegevens in en stuur geen geld.',
+    safe: 'De uitgevoerde controles vonden geen bekend waarschuwingssignaal. Blijf voorzichtig bij elk plotseling verzoek.',
+    unknown: 'We konden deze link niet controleren. Vul geen persoonlijke of bankgegevens in.',
+  },
+};
+
+// The two fields, in the order they are read: the message first, the link
+// second. Most people meet a scam as a message that carries a link, and the
+// message is what they have in their hand.
+const INPUT_COPY: Record<string, { messageLabel: string; messagePlaceholder: string; linkLabel: string; both: string }> = {
+  English: {
+    messageLabel: 'The message',
+    messagePlaceholder: 'Paste the whole message as it arrived, from SMS, WhatsApp or email',
+    linkLabel: 'The link',
+    both: 'Both are filled in, so the message is checked, and the link inside it.',
+  },
+  Arabic: {
+    messageLabel: 'الرسالة',
+    messagePlaceholder: 'لصق الرسالة كاملة بحال ما وصلاتك، من SMS ولا WhatsApp ولا الإيميل',
+    linkLabel: 'الرابط',
+    both: 'عمرتي الجوج، يعني كنفحصو الرسالة والرابط اللي فيها.',
+  },
+  French: {
+    messageLabel: 'Le message',
+    messagePlaceholder: 'Collez le message entier tel qu’il est arrivé, par SMS, WhatsApp ou e-mail',
+    linkLabel: 'Le lien',
+    both: 'Les deux sont remplis : c’est le message qui est vérifié, et le lien qu’il contient.',
+  },
+  Spanish: {
+    messageLabel: 'El mensaje',
+    messagePlaceholder: 'Pega el mensaje completo tal como llegó, de SMS, WhatsApp o correo',
+    linkLabel: 'El enlace',
+    both: 'Los dos están rellenos: se revisa el mensaje y el enlace que contiene.',
+  },
+  German: {
+    messageLabel: 'Die Nachricht',
+    messagePlaceholder: 'Füge die ganze Nachricht ein, so wie sie kam, aus SMS, WhatsApp oder E-Mail',
+    linkLabel: 'Der Link',
+    both: 'Beides ist ausgefüllt: geprüft wird die Nachricht und der Link darin.',
+  },
+  Dutch: {
+    messageLabel: 'Het bericht',
+    messagePlaceholder: 'Plak het hele bericht zoals het aankwam, uit sms, WhatsApp of e-mail',
+    linkLabel: 'De link',
+    both: 'Beide zijn ingevuld: het bericht wordt gecontroleerd, en de link erin.',
+  },
+};
+
+function verdictLine(language: string) {
+  return VERDICT_LINE[language] ?? VERDICT_LINE.English;
+}
+
+function inputCopy(language: string) {
+  return INPUT_COPY[language] ?? INPUT_COPY.English;
+}
 
 
 // ---------------------------------------------------------------------------
@@ -345,36 +477,46 @@ const AppLogo = ({ dark }: { dark: boolean }) => (
   />
 );
 
-function verdictMeta(verdict: Verdict, copy: Record<string, string>, kind: 'url' | 'wallet' | 'message' = 'url') {
+// A verdict is a chip: the verdict colour as its fill, navy text inside it, the
+// word itself, and the sentence that says what it means. Colour never carries a
+// verdict on its own, and it is never used as text on the light ground.
+function verdictMeta(
+  verdict: Verdict,
+  copy: Record<string, string>,
+  line: { safe: string; dangerous: string; unknown: string },
+  kind: 'url' | 'wallet' | 'message' = 'url',
+) {
   switch (verdict) {
     case 'safe' :       return {
         label: copy.safe,
         next: copy.nextSafe,
-        icon: <ShieldCheck className="w-8 h-8" />,
-        tone: 'border-[var(--sussbury-safe)]/60',
-        toneText: 'text-[var(--sussbury-safe)]',
+        line: line.safe,
+        chip: 'bg-[var(--sussbury-safe)] text-[var(--sussbury-on-verdict)]',
+        tone: 'border-[var(--sussbury-safe)]',
       };
     case 'suspicious' :       return {
         label: copy.suspicious,
         next: copy.nextSuspicious,
-        icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'border-[var(--sussbury-text-muted)]/60',
-        toneText: 'text-[var(--sussbury-text)]',
+        // Not one of the three verdicts in the palette, so it takes the neutral
+        // and says its meaning in words only.
+        line: '',
+        chip: 'bg-[var(--sussbury-neutral)] text-[var(--sussbury-on-neutral)]',
+        tone: 'border-[var(--sussbury-neutral)]',
       };
     case 'dangerous' :       return {
         label: copy.dangerous,
         next: kind === 'message' ? copy.nextDangerousMessage : copy.nextDangerous,
-        icon: <ShieldAlert className="w-8 h-8" />,
-        tone: 'border-[var(--sussbury-danger)]/60',
-        toneText: 'text-[var(--sussbury-danger)]',
+        line: line.dangerous,
+        chip: 'bg-[var(--sussbury-danger)] text-[var(--sussbury-on-verdict)]',
+        tone: 'border-[var(--sussbury-danger)]',
       };
     default:
       return {
         label: copy.unknown,
         next: copy.nextUnknown,
-        icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'border-[var(--sussbury-unknown)]/60',
-        toneText: 'text-[var(--sussbury-text)]',
+        line: line.unknown,
+        chip: 'bg-[var(--sussbury-unknown)] text-[var(--sussbury-on-verdict)]',
+        tone: 'border-[var(--sussbury-unknown)]',
       };
   }
 }
@@ -399,12 +541,17 @@ interface ScannerProps {
 }
 
 function Scanner({ copy, language, theme, history, onChecked, profile }: ScannerProps) {
+  const [message, setMessage] = useState('');
   const [url, setUrl] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
 
   const dark = theme === 'dark';
+  const fields = inputCopy(language);
+  const fieldClass = dark
+    ? 'bg-[var(--sussbury-ground)] border-white/10 text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text-muted)]'
+    : 'bg-white border-[var(--sussbury-border)] text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text-muted)]';
 
   // The offline copy lives on the device: refreshed once a day while online,
   // and shown on screen so an offline verdict is never mistaken for a live one.
@@ -434,7 +581,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     setError(null);
     setResult(null);
 
-    const submitted = url.trim();
+    const submitted = message.trim() || url.trim();
+    const fromMessageField = message.trim().length > 0;
     setMoney(null);
     setMoneyError(null);
     setReported(false);
@@ -443,9 +591,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         // A pasted message is not a URL either. It is recognised by shape: several
       // words, no scheme, and long enough to be a sentence rather than a name.
       const looksLikeMessage =
-        !/^[a-z][a-z0-9+.-]*:\/\//i.test(submitted) &&
+        fromMessageField ||
+        (!/^[a-z][a-z0-9+.-]*:\/\//i.test(submitted) &&
         submitted.trim().split(/\s+/).length >= 4 &&
-        !firstWalletAddress(submitted);
+        !firstWalletAddress(submitted));
       if (looksLikeMessage) {
         const headers = await getAuthHeaders();
         if (!headers.Authorization) { setError(copy.needAuth); return; }
@@ -455,7 +604,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           body: JSON.stringify({
             contentType: 'message',
             content: submitted,
-            language: { English: 'en', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
+            language: { English: 'en', Arabic: 'ar', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
           }),
         });
         const payload = await response.json().catch(() => ({}));
@@ -496,7 +645,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           body: JSON.stringify({
             contentType: 'wallet',
             content: submitted,
-            language: { English: 'en', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
+            language: { English: 'en', Arabic: 'ar', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
           }),
         });
         const payload = await response.json().catch(() => ({}));
@@ -712,6 +861,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       }
 
       setUrl('');
+      setMessage('');
     } catch (err) {
       console.error('Link check failed:', err);
       setError(copy.serviceDown);
@@ -722,13 +872,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     }
   };
 
-  const meta = result ? verdictMeta(result.verdict, copy, result.kind ?? 'url') : null;
+  const meta = result ? verdictMeta(result.verdict, copy, verdictLine(language), result.kind ?? 'url') : null;
   // The taxonomy line is an argument, not decoration: it appears only on a
   // dangerous verdict whose findings name a category. Everywhere else, nothing.
   const scam = result && result.verdict === 'dangerous' ? matchScam(result.signals ?? []) : null;
 
   return (
-    <div className="space-y-8" dir={ 'ltr'}>
+    <div className="space-y-8" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
       <section
         className={`rounded-[28px] border p-6 md:p-8 space-y-6 ${
  dark ? 'bg-[var(--sussbury-surface)] border-white/5' : 'bg-white border-slate-200'
@@ -741,41 +891,62 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/60' : 'text-slate-600'}`}>{copy.subtitle}</p>
         </header>
 
-        <form onSubmit={handleCheck} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Link2 className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${ 'left-4'} text-slate-400`} />
+        <form onSubmit={handleCheck} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="check-message" className="block text-[11px] font-normal text-[var(--sussbury-text-muted)]">
+              {fields.messageLabel}
+            </label>
+            <textarea
+              id="check-message"
+              rows={3}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              placeholder={fields.messagePlaceholder}
+              className={`w-full resize-none rounded-2xl border p-4 text-sm font-normal leading-relaxed outline-none focus:border-[var(--sussbury-accent)] ${fieldClass}`}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="check-link" className="block text-[11px] font-normal text-[var(--sussbury-text-muted)]">
+              {fields.linkLabel}
+            </label>
             <input
+              id="check-link"
               type="text"
               inputMode="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder={copy.placeholder}
-              aria-label={copy.title}
-              className={`w-full rounded-2xl border py-4 ${ 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-[var(--sussbury-accent)] ${
- dark ? 'bg-[#07090A] border-white/10 text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text)]/30' : 'bg-slate-50 border-slate-200 text-slate-900'
- }`}
+              className={`w-full rounded-2xl border px-4 py-4 text-sm font-normal outline-none focus:border-[var(--sussbury-accent)] ${fieldClass}`}
             />
           </div>
+
           <button
             type="submit"
             disabled={isChecking}
-            className="rounded-2xl bg-[var(--sussbury-accent)] px-7 py-4 text-xs font-normal text-[var(--sussbury-ground)] transition hover:brightness-105 disabled:opacity-70 flex items-center justify-center gap-2"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--sussbury-accent)] px-7 py-4 text-sm font-medium text-[var(--sussbury-ground)] transition disabled:opacity-70"
           >
-            {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+            {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
             {isChecking
               ? copy.checking
-              : url.trim() === ''
-                ? mc.checkNeutral
-                : readMoneyTarget(url.trim())
-                  ? (readMoneyTarget(url.trim())?.kind === 'account' ? mc.checkAccount : mc.checkPhone)
-                  : looksLikeMoneyTarget(url.trim())
-                    ? mc.checkNeutral
-                    : copy.button}
+              : message.trim() !== ''
+                ? copy.button
+                : url.trim() === ''
+                  ? mc.checkNeutral
+                  : readMoneyTarget(url.trim())
+                    ? (readMoneyTarget(url.trim())?.kind === 'account' ? mc.checkAccount : mc.checkPhone)
+                    : looksLikeMoneyTarget(url.trim())
+                      ? mc.checkNeutral
+                      : copy.button}
           </button>
+
+          {message.trim() !== '' && url.trim() !== '' && (
+            <p className="text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]">{fields.both}</p>
+          )}
         </form>
 
         {!online && (
-          <p className="flex items-center gap-2 text-[11px] font-normal text-[var(--sussbury-unknown)]">
+          <p className="flex items-center gap-2 text-[11px] font-normal text-[var(--sussbury-unknown-ink)]">
             <WifiOff className="w-3.5 h-3.5" />
             {offlineCopy
               ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy))
@@ -784,13 +955,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger)]">
+          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger-ink)]">
             {error}
           </p>
         )}
 
         {moneyError && (
-          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger)]">
+          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger-ink)]">
             {moneyError}
           </p>
         )}
@@ -800,7 +971,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         {money && (
           <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className={`text-xl font-medium ${money.count > 0 ? 'text-[var(--sussbury-unknown)]' : dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
+              <p className={`text-xl font-medium ${money.count > 0 ? 'text-[var(--sussbury-unknown-ink)]' : dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
               <span className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>
@@ -834,7 +1005,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             )}
 
             {reported ? (
-              <p className={`text-xs font-normal ${dark ? 'text-[var(--sussbury-safe)]' : 'text-[var(--sussbury-safe)]'}`}>{mc.thanks}</p>
+              <p className={`text-xs font-normal ${dark ? 'text-[var(--sussbury-safe-ink)]' : 'text-[var(--sussbury-safe-ink)]'}`}>{mc.thanks}</p>
             ) : pickingReason ? (
               <div className="space-y-2">
                 <p className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
@@ -881,31 +1052,35 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
         {result && meta && (
             <div
-              className={`rounded-2xl border-2 bg-[var(--sussbury-surface)] p-6 space-y-5 text-[var(--sussbury-text)] ${meta.tone}`}
+              className={`space-y-5 rounded-2xl border bg-[var(--sussbury-surface)] p-6 text-[var(--sussbury-text)] ${meta.tone}`}
             >
-              <div className="flex items-center gap-4">
-                {meta.icon}
-                <div className="space-y-1">
-                  <p className={`text-2xl font-medium tracking-tight ${meta.toneText}`}>{meta.label}</p>
-                  <p className="text-xs font-mono text-[var(--sussbury-text-muted)] break-all">{result.url}</p>
-                </div>
+              {/* The verdict, in a word and in a sentence. Never the colour
+                  alone: the chip carries the word, and the line under it says
+                  what it means and what not to do. */}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={`inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-semibold ${meta.chip}`}>
+                  {meta.label}
+                </span>
                 {result.riskScore !== null && (
-                  <div className="ms-auto shrink-0 text-end">
-                    <p className="text-[10px] text-[var(--sussbury-text-muted)] whitespace-nowrap">{copy.score}</p>
-                    <p className={`text-3xl font-medium tabular-nums ${meta.toneText}`}>{result.riskScore}</p>
-                  </div>
+                  <span className="ms-auto shrink-0 text-[11px] text-[var(--sussbury-text-muted)]">
+                    {copy.score}{' '}
+                    <span className="font-medium tabular-nums text-[var(--sussbury-text)]">{result.riskScore}</span>
+                  </span>
                 )}
               </div>
 
+              {meta.line && (
+                <p className="text-[15px] font-medium leading-relaxed text-[var(--sussbury-text)]">{meta.line}</p>
+              )}
+
+              <p className="text-[11px] break-all text-[var(--sussbury-text-muted)]">{result.url}</p>
+
               {result.reasons.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">{copy.reasons}</p>
-                  <ul className="space-y-1 text-sm font-normal">
+                  <p className="text-[10px] font-normal uppercase tracking-wide text-[var(--sussbury-text-muted)]">{copy.reasons}</p>
+                  <ul className="list-disc space-y-1 ps-5 text-sm font-normal leading-relaxed">
                     {result.reasons.map((reason, index) => (
-                      <li key={index} className="flex gap-2">
-                        <ChevronRight className={`w-4 h-4 shrink-0 mt-0.5 ${meta.toneText}`} />
-                        <span>{reason}</span>
-                      </li>
+                      <li key={index}>{reason}</li>
                     ))}
                   </ul>
                 </div>
@@ -925,7 +1100,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               )}
 
               <div className="space-y-1">
-                <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">{copy.nextSteps}</p>
+                <p className="text-[10px] font-normal uppercase tracking-wide text-[var(--sussbury-text-muted)]">{copy.nextSteps}</p>
                 <p className="text-sm font-normal leading-relaxed">{meta.next}</p>
               </div>
             </div>
@@ -943,7 +1118,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         ) : (
           <ul className="space-y-2">
             {history.slice(0, 5).map((row) => {
-              const rowMeta = verdictMeta(row.verdict, copy);
+              const rowMeta = verdictMeta(row.verdict, copy, verdictLine(language));
               return (
                 <li
                   key={row.id}
@@ -951,10 +1126,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
  dark ? 'bg-[var(--sussbury-surface)] border-white/5 text-[var(--sussbury-text)]/70' : 'bg-white border-slate-200 text-slate-700'
  }`}
                 >
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${rowMeta.tone}`}>
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <span className="truncate font-mono">{row.content_preview || '—'}</span>
+                  <span className="truncate ">{row.content_preview || '—'}</span>
                   <span className="ms-auto shrink-0 text-[10px] opacity-50">
                     {row.timestamp.toLocaleString()}
                   </span>
@@ -990,7 +1165,7 @@ function HistoryView({
   const dark = theme === 'dark';
 
   return (
-    <div className="space-y-6" dir={ 'ltr'}>
+    <div className="space-y-6" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
@@ -1007,7 +1182,7 @@ function HistoryView({
           <button
             onClick={onClear}
             disabled={history.length === 0}
-            className="rounded-xl border border-[var(--sussbury-danger)]/30 px-4 py-2 text-[10px] font-normal text-[var(--sussbury-danger)] disabled:opacity-40"
+            className="rounded-xl border border-[var(--sussbury-danger)]/30 px-4 py-2 text-[10px] font-normal text-[var(--sussbury-danger-ink)] disabled:opacity-40"
           >
             <Trash2 className="w-3 h-3 inline me-1" />
             {copy.clearHistory}
@@ -1022,7 +1197,7 @@ function HistoryView({
       ) : (
         <ul className="space-y-2">
           {history.map((row) => {
-            const rowMeta = verdictMeta(row.verdict, copy);
+            const rowMeta = verdictMeta(row.verdict, copy, verdictLine(language));
             const rowReasons = renderStoredExplanation(row.explanation, language);
             return (
               <li
@@ -1032,10 +1207,10 @@ function HistoryView({
  }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${rowMeta.tone}`}>
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <span className={`truncate font-mono text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-slate-700'}`}>
+                  <span className={`truncate text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-slate-700'}`}>
                     {row.content_preview || '—'}
                   </span>
                   <span className="ms-auto shrink-0 text-[10px] opacity-50">
@@ -1212,10 +1387,10 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${ ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[#F7F6F3] text-[var(--sussbury-text-on-light)]'}`}
-      dir={ 'ltr'}
+      className={`min-h-screen ${ ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[var(--sussbury-ground)] text-[var(--sussbury-text-on-light)]'}`}
+      dir={language === 'Arabic' ? 'rtl' : 'ltr'}
     >
-      <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
+      <header className={`sticky top-0 z-30 border-b ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <AppLogo dark={dark} />
 
@@ -1320,24 +1495,24 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
         )}
 
         {activeTab === 'settings' && accountDeleted && (
-          <section className={`mt-6 rounded-2xl border p-5 space-y-2 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)]' : 'border-[#E3E0DA] bg-white'}`}>
+          <section className={`mt-6 rounded-2xl border p-5 space-y-2 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)]' : 'border-[var(--sussbury-border)] bg-white'}`}>
             <h2 className="text-sm font-medium">{copy.deletedTitle}</h2>
-            <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text-muted)]' : 'text-[#5C6469]'}`}>
+            <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text-muted)]' : 'text-[var(--sussbury-text-muted)]'}`}>
               {copy.deletedBody}
             </p>
           </section>
         )}
 
         {activeTab === 'settings' && !accountDeleted && (
-          <section className={`mt-6 rounded-2xl border p-5 space-y-3 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)]' : 'border-[#E3E0DA] bg-white'}`}>
+          <section className={`mt-6 rounded-2xl border p-5 space-y-3 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)]' : 'border-[var(--sussbury-border)] bg-white'}`}>
             <h2 className="text-sm font-medium">{copy.deleteTitle}</h2>
-            <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text-muted)]' : 'text-[#5C6469]'}`}>
+            <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text-muted)]' : 'text-[var(--sussbury-text-muted)]'}`}>
               {copy.deleteSentence}
             </p>
             {!confirmDelete ? (
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="rounded-lg border border-[var(--sussbury-danger)]/60 px-4 py-2 text-sm text-[var(--sussbury-danger)]"
+                className="rounded-lg border border-[var(--sussbury-danger)]/60 px-4 py-2 text-sm text-[var(--sussbury-danger-ink)]"
               >
                 {copy.deleteTitle}
               </button>
@@ -1352,13 +1527,13 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
                 </button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className={`rounded-lg border px-4 py-2 text-sm ${dark ? 'border-[var(--sussbury-border)]' : 'border-[#E3E0DA]'}`}
+                  className={`rounded-lg border px-4 py-2 text-sm ${dark ? 'border-[var(--sussbury-border)]' : 'border-[var(--sussbury-border)]'}`}
                 >
                   {copy.deleteCancel}
                 </button>
               </div>
             )}
-            {deleteError && <p className="text-sm text-[var(--sussbury-danger)]">{deleteError}</p>}
+            {deleteError && <p className="text-sm text-[var(--sussbury-danger-ink)]">{deleteError}</p>}
           </section>
         )}
       </main>
@@ -1457,6 +1632,15 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     root.classList.toggle('light', theme === 'light');
   }, [theme]);
+
+  // Arabic and Darija read right to left, so the page turns with the language
+  // and the Arabic face takes over from Inter.
+  useEffect(() => {
+    const root = document.documentElement;
+    const rtl = language === 'Arabic';
+    root.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+    root.setAttribute('lang', rtl ? 'ar' : 'en');
+  }, [language]);
 
   const currentLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
 

@@ -170,10 +170,10 @@ const COPY: Record<Lang, Copy> = {
 };
 
 const VERDICT_STYLE: Record<Verdict, { ring: string; text: string; chip: string }> = {
-  safe: { ring: 'border-[var(--sussbury-safe)]/30', text: 'text-[var(--sussbury-safe)]', chip: 'bg-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)]' },
+  safe: { ring: 'border-[var(--sussbury-safe)]/30', text: 'text-[var(--sussbury-safe-ink)]', chip: 'bg-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe-ink)]' },
   suspicious: { ring: 'border-[var(--sussbury-text-muted)]/30', text: 'text-[var(--sussbury-text-muted)]', chip: 'bg-[var(--sussbury-text-muted)]/10 text-[var(--sussbury-text-muted)]' },
-  dangerous: { ring: 'border-[var(--sussbury-danger)]/30', text: 'text-[var(--sussbury-danger)]', chip: 'bg-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]' },
-  unknown: { ring: 'border-[var(--sussbury-unknown)]/30', text: 'text-[var(--sussbury-unknown)]', chip: 'bg-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]' },
+  dangerous: { ring: 'border-[var(--sussbury-danger)]/30', text: 'text-[var(--sussbury-danger-ink)]', chip: 'bg-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger-ink)]' },
+  unknown: { ring: 'border-[var(--sussbury-unknown)]/30', text: 'text-[var(--sussbury-unknown-ink)]', chip: 'bg-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown-ink)]' },
 };
 
 interface Props {
@@ -310,7 +310,7 @@ export function ShareTargetPage({ user, language }: Props) {
         ) : null}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.openApp}
         </a>
@@ -327,7 +327,7 @@ export function ShareTargetPage({ user, language }: Props) {
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.iosCta}
         </a>
@@ -343,7 +343,7 @@ export function ShareTargetPage({ user, language }: Props) {
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] font-normal px-4 py-3"
         >
           <LogIn className="w-4 h-4" /> {copy.signInCta}
         </a>
@@ -366,7 +366,7 @@ export function ShareTargetPage({ user, language }: Props) {
         </div>
       ) : state === 'error' ? (
         <div className="rounded-2xl border border-[var(--sussbury-unknown)]/30 bg-[var(--sussbury-unknown)]/5 p-5">
-          <p className="font-normal text-[var(--sussbury-unknown)] mb-1">{copy.unknown}</p>
+          <p className="font-normal text-[var(--sussbury-unknown-ink)] mb-1">{copy.unknown}</p>
           <p className="text-sm text-[var(--sussbury-text)]/60">{copy.failed}</p>
           <button
             onClick={() => void runCheck()}

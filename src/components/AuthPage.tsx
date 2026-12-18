@@ -223,7 +223,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
                       type="button" onClick={() => setRole('guardian')}
                       className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'guardian' ? 'border-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] opacity-60 hover:opacity-100 hover:border-[var(--sussbury-accent)]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-text)] shadow-lg shadow-none' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] ' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
                         <Shield className="w-5 h-5"/>
                       </div>
                       <span className="text-xs font-normal text-[var(--sussbury-text)]">{ 'Guardian'}</span>
@@ -232,7 +232,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
                       type="button" onClick={() => setRole('senior')}
                       className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'senior' ? 'border-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] opacity-60 hover:opacity-100 hover:border-[var(--sussbury-accent)]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-text)] shadow-lg shadow-none' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] ' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
                         <User className="w-5 h-5"/>
                       </div>
                       <span className="text-xs font-normal text-[var(--sussbury-text)]">{ 'Senior'}</span>
@@ -332,13 +332,13 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             )}
 
             {error && (
-              <div className="p-4 bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/20 rounded-2xl flex flex-col gap-2 text-[var(--sussbury-danger)] text-xs font-normal">
+              <div className="p-4 bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/20 rounded-2xl flex flex-col gap-2 text-[var(--sussbury-danger-ink)] text-xs font-normal">
                 <div className="flex items-center gap-3">
                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--sussbury-danger)]"/>
                   {error}
                 </div>
                 {error.toLowerCase().includes('redirect_uri') && (
-                  <div className="mt-2 pt-2 border-t border-[var(--sussbury-danger)]/10 text-[10px] text-[var(--sussbury-danger)] leading-relaxed font-mono">
+                  <div className="mt-2 pt-2 border-t border-[var(--sussbury-danger)]/10 text-[10px] text-[var(--sussbury-danger-ink)] leading-relaxed ">
  TROUBLESHOOTING: Ensure the Redirect URL is added to Supabase — Auth — Settings — Allowed Redirect URLs.
                   </div>
                 )}
@@ -388,8 +388,8 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
         </section>
 
         {/* The footer carries the language switcher and nothing else. */}
-        <footer className="mt-8 grid grid-cols-5 items-center justify-items-center gap-x-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
-          {(['English', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
+        <footer className="mt-8 grid grid-cols-3 items-center justify-items-center gap-x-1 gap-y-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
+          {(['Arabic', 'English', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
             <button
               key={name}
               type="button" onClick={() => onLanguageChange?.(name)}
@@ -397,7 +397,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
                 language === name
                   ? 'text-[var(--sussbury-accent)]' : 'text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)]'}`}
             >
-              {name}
+              {name === 'Arabic' ? 'الدارجة' : name}
             </button>
           ))}
         </footer>
@@ -406,12 +406,12 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
       {/* Forgot Password Modal */}
       <AnimatePresence>
         {showForgotModal && (
-          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-black/50 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-black/50 ">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-[420px] bg-[var(--sussbury-surface)] border border-[var(--sussbury-accent)]/15 rounded-[24px] p-8 md:p-10 shadow-2xl relative">
+              className="w-full max-w-[420px] bg-[var(--sussbury-surface)] border border-[var(--sussbury-accent)]/15 rounded-[24px] p-8 md:p-10 relative">
               <button 
                 onClick={() => setShowForgotModal(false)}
                 className="absolute top-6 right-6 w-9 h-9 rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-accent)] transition-colors">

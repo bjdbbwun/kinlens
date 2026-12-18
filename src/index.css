@@ -1,39 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@1,700;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-/* Sussbury — design tokens. Paste into the app's global stylesheet. */
+/* Sussbury — design tokens.
+   One palette: a navy base, an ivory canvas, three verdict colours and one
+   slate. The verdict colours are the fill of a chip with navy text in it, and
+   they are never text on the ivory ground: green measures 1.52:1 there, amber
+   1.97:1, red 3.86:1, and none of the three can be read. Inside a chip against
+   navy text they measure 10.46:1, 8.09:1 and 4.13:1. */
 :root {
   /* palette */
-  --sussbury-ground: #0E1012;        /* page background */
-  --sussbury-surface: #17191C;       /* cards, panels, inputs */
-  --sussbury-surface-raised: #1E2124; /* the one focal card on a screen */
-  --sussbury-accent: #3FB8A0;        /* jade: the mark, links, focus, section numbers */
-  --sussbury-text: #F2EFE9;          /* primary text, warm off-white */
-  --sussbury-text-muted: #9A9FA3;    /* secondary text, hex values, captions */
-  --sussbury-danger: #E8797F;        /* verdict: danger */
-  --sussbury-safe: #4FA97B;          /* verdict: safe, and nothing else */
-  --sussbury-unknown: #D9A55C;       /* verdict: could not check */
-  --sussbury-accent-on-light: #1F7C6E; /* jade, darker step, only on light grounds */
-  /* The verdict colours are tuned for the near-black ground. On a light one they
-     are pale enough to fail: #E8797F measures 2.81:1 on white. These are the same
-     three verdicts, one step darker, measured on white. */
-  --sussbury-danger-on-light: #B42318;   /* 6.57:1 on white */
-  --sussbury-safe-on-light: #1E7A4C;     /* 5.33:1 on white */
-  --sussbury-unknown-on-light: #8A5A00;  /* 5.93:1 on white */
-  --sussbury-text-on-light: #14161A;   /* text on light grounds */
-  --sussbury-text-muted-on-light: #5C6469;
+  --sussbury-navy: #101C2C;
+  --sussbury-ivory: #F6F7F4;
+  --sussbury-green: #A8D96C;
+  --sussbury-red: #D94B4B;
+  --sussbury-amber: #DDAA45;
+  --sussbury-slate: #687383;
+
+  /* dark ground, which is the default */
+  --sussbury-ground: #101C2C;
+  --sussbury-surface: #16243A;
+  --sussbury-accent: #F6F7F4;          /* the primary action on navy */
+  --sussbury-text: #F6F7F4;            /* 15.95:1 on the ground */
+  --sussbury-text-muted: #A2A9B2;      /* 7.23:1 on the ground */
+  --sussbury-border: #253246;
+
+  /* the three verdicts: a chip fill and the text inside it */
+  --sussbury-safe: #A8D96C;
+  --sussbury-danger: #D94B4B;
+  --sussbury-unknown: #DDAA45;
+  --sussbury-on-verdict: #101C2C;
+  /* A fourth state, "suspicious", is not a verdict in the palette: it gets the
+     neutral, so that amber keeps meaning "could not verify" and nothing else. */
+  --sussbury-neutral: #253246;
+  --sussbury-on-neutral: #F6F7F4;
+
+  /* The same three hues as text, which only happens off a chip. On navy they
+     are the palette colours themselves; on ivory they are one step darker, so
+     that a red error message is still readable. */
+  --sussbury-safe-ink: #A8D96C;
+  --sussbury-danger-ink: #E98A8A;      /* 6.91:1 on the ground */
+  --sussbury-unknown-ink: #DDAA45;
 
   /* type */
-  --sussbury-font-la: 'IBM Plex Sans', system-ui, sans-serif;
-  --sussbury-weight-regular: 400;   /* default, everywhere */
-  --sussbury-weight-verdict: 500;   /* the verdict word only */
-
-  /* rules that are not negotiable */
-  --sussbury-border: #23262A;       /* hairlines, 1px */
+  --sussbury-font-la: 'Inter', system-ui, sans-serif;
+  --sussbury-font-ar: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+  --sussbury-weight-regular: 400;
+  --sussbury-weight-verdict: 600;      /* the verdict word only */
 }
-/* Do not add gradients, shadows, glows or blur. Flat fills only.
-   Green (--sussbury-safe) is the verdict "safe" and never a brand colour.
-   Pick one corner radius and use it everywhere. Do not build a radius scale. */
+/* Flat fills only: no gradients, no shadows, no glows, no blur.
+   Green is the verdict "safe" and nothing else.
+   One corner radius, used everywhere. No radius scale. */
 
 
 /* The app switches theme with a class on its root element, not with the
@@ -44,14 +60,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-serif: "Playfair Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Inter", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* The neutral ramp is navy-tinted, so that the hundreds of slate-* classes
+     written before the palette existed land on it instead of on a blue-grey
+     that belongs to no part of the identity. Slate 600 is the palette's own
+     Muted Slate. */
+  --color-slate-50: #F6F7F4;
+  --color-slate-100: #E9EBE6;
+  --color-slate-200: #DDE0DA;
+  --color-slate-300: #C6CBC4;
+  --color-slate-400: #A2A9B2;
+  --color-slate-500: #7C8794;
+  --color-slate-600: #687383;
+  --color-slate-700: #3A4657;
+  --color-slate-800: #253246;
+  --color-slate-900: #101C2C;
+  --color-slate-950: #0B1420;
 }
 
-
-/* The app's own text uses the two Plex faces; the logo is outlined paths and
-   needs no font. Arabic falls to Plex Arabic, Latin to Plex Sans. */
+/* Latin is Inter, Arabic and Darija fall through to IBM Plex Sans Arabic. */
 html, body {
   background: var(--sussbury-ground);
   color: var(--sussbury-text);
@@ -59,20 +88,26 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Light theme. The tokens name the two steps that change on a light ground:
-   the accent goes darker and the text goes near-black. The ground and surface
-   values are not in the token file, so they are set here and nowhere else. */
+html[dir='rtl'] body {
+  font-family: var(--sussbury-font-ar);
+}
+
+/* Light theme: the ivory canvas, the navy ink. The verdict fills do not change,
+   because a chip carries its own navy text in both themes. */
 :root.light, .light {
-  --sussbury-ground: #F7F6F3;
+  --sussbury-ground: #F6F7F4;
   --sussbury-surface: #FFFFFF;
-  --sussbury-surface-raised: #FFFFFF;
-  --sussbury-accent: var(--sussbury-accent-on-light);
-  --sussbury-text: var(--sussbury-text-on-light);
-  --sussbury-text-muted: var(--sussbury-text-muted-on-light);
-  --sussbury-border: #E3E0DA;
-  --sussbury-danger: var(--sussbury-danger-on-light);
-  --sussbury-safe: var(--sussbury-safe-on-light);
-  --sussbury-unknown: var(--sussbury-unknown-on-light);
+  --sussbury-accent: #101C2C;          /* the primary action on ivory */
+  --sussbury-text: #101C2C;
+  --sussbury-text-muted: #5F6A79;      /* 5.11:1 on ivory */
+  --sussbury-border: #DDE0DA;
+
+  --sussbury-safe-ink: #3F6B22;        /* 5.85:1 on ivory */
+  --sussbury-danger-ink: #A3332F;      /* 6.36:1 on ivory */
+  --sussbury-unknown-ink: #7A5714;     /* 6.10:1 on ivory */
+
+  --sussbury-neutral: #E9EBE6;
+  --sussbury-on-neutral: #101C2C;
 }
 
 html.light body { background: var(--sussbury-ground); color: var(--sussbury-text); }

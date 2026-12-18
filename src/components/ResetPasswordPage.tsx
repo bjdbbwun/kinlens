@@ -52,7 +52,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
         <div className="rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
           {success ? (
             <div className="py-6 text-center">
-              <CheckCircle2 className="mx-auto mb-4 h-9 w-9 text-[var(--sussbury-safe)]" />
+              <CheckCircle2 className="mx-auto mb-4 h-9 w-9 text-[var(--sussbury-safe-ink)]" />
               <h1 className="text-[23px] font-normal leading-tight tracking-tight">
                 { 'Your password is updated'}
               </h1>
@@ -105,7 +105,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
                 </div>
 
                 {error && (
-                  <p className="rounded-xl border border-[var(--sussbury-danger)]/40 bg-[var(--sussbury-danger)]/10 px-4 py-3 text-[13px] font-normal text-[var(--sussbury-danger)]">
+                  <p className="rounded-xl border border-[var(--sussbury-danger)]/40 bg-[var(--sussbury-danger)]/10 px-4 py-3 text-[13px] font-normal text-[var(--sussbury-danger-ink)]">
                     {error}
                   </p>
                 )}

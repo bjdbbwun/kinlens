@@ -7,6 +7,8 @@
 export const PRODUCT_LINE: Record<string, string> = {
   English:
     'Paste a link, a phone number, a bank account or a wallet address. Sussbury tells you what is known about it, why, and what to do next.',
+  Arabic:
+    'لصق رابط، رقم تيليفون، حساب بنكي ولا عنوان ديال محفظة. سوسبري كيقول ليك شنو معروف عليه، علاش، وشنو دير من بعد.',
   French:
     "Collez un lien, un numéro de téléphone, un compte bancaire ou une adresse de portefeuille. Sussbury vous dit ce qu'on sait de cet élément, pourquoi, et quoi faire ensuite.",
   Spanish:

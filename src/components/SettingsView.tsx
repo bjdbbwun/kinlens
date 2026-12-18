@@ -21,6 +21,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
 
   const languages: { code: string, name: AppLanguage }[] = [
     { code: 'AUTO', name: 'Auto' },
+    { code: 'AR', name: 'Arabic' },
     { code: 'EN', name: 'English' },
     { code: 'FR', name: 'French' },
     { code: 'ES', name: 'Spanish' },
@@ -36,7 +37,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
         </h2>
       </header>
 
-      <section className="bg-white dark:bg-[var(--sussbury-surface)] rounded-[32px] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+      <section className="bg-white dark:bg-[var(--sussbury-surface)] rounded-[32px] border border-slate-200 dark:border-white/10 overflow-hidden ">
         <div className="p-6 border-b border-slate-100 dark:border-white/5">
           <h3 className="text-sm font-normal text-slate-400 flex items-center gap-2">
             <User className="w-4 h-4" />
@@ -67,11 +68,11 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
                   onClick={() => setLanguage(lang.name)}
                   className={`px-4 py-3 rounded-2xl text-xs font-normal transition-all ${
  language === lang.name 
- ? 'bg-[var(--sussbury-accent)] text-black shadow-lg shadow-none' 
+ ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] ' 
  : 'bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'
  }`}
                 >
-                  {lang.name}
+                  {lang.name === 'Arabic' ? 'الدارجة' : lang.name}
                 </button>
               ))}
             </div>
@@ -120,10 +121,10 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
              </button>
              <button 
                onClick={onLogout}
-               className="flex items-center justify-between p-4 rounded-2xl hover:bg-[var(--sussbury-danger)]/10 transition-all text-[var(--sussbury-danger)] w-full"
+               className="flex items-center justify-between p-4 rounded-2xl hover:bg-[var(--sussbury-danger)]/10 transition-all text-[var(--sussbury-danger-ink)] w-full"
              >
                <div className="flex items-center gap-3">
-                 <LogOut className="w-5 h-5 text-[var(--sussbury-danger)]" />
+                 <LogOut className="w-5 h-5 text-[var(--sussbury-danger-ink)]" />
                  <span className="font-normal">{ 'Log Out'}</span>
                </div>
              </button>

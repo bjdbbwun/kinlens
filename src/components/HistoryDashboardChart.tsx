@@ -81,16 +81,16 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       statusBg = theme === 'dark' ? 'bg-slate-500/10 border-slate-500/20' : 'bg-slate-100 border-slate-200 text-slate-700';
     } else if (hasCriticalThreats) {
       statusText =  'Action Required';
-      statusColor = 'text-[var(--sussbury-danger)]';
-      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/20' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]';
+      statusColor = 'text-[var(--sussbury-danger-ink)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/20' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger-ink)]';
     } else if (mediumCount > 0) {
       statusText =  'Active Warning';
-      statusColor = 'text-[var(--sussbury-unknown)]';
-      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/20' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]';
+      statusColor = 'text-[var(--sussbury-unknown-ink)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/20' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown-ink)]';
     } else {
       statusText =  'Fully Protected';
-      statusColor = 'text-[var(--sussbury-safe)]';
-      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/20' : 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)]';
+      statusColor = 'text-[var(--sussbury-safe-ink)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/20' : 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe-ink)]';
     }
 
     return {
@@ -107,12 +107,12 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className={`p-4 rounded-2xl border shadow-xl ${
+        <div className={`p-4 rounded-2xl border ${
  theme === 'dark' 
- ? 'bg-[#121417]/95 border-white/10 text-[var(--sussbury-text)]' 
+ ? 'bg-[var(--sussbury-surface)]/95 border-white/10 text-[var(--sussbury-text)]' 
  : 'bg-white border-slate-200 text-slate-800'
  }`}>
-          <p className={`text-xs font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'} mb-2`}>{label}</p>
+          <p className={`text-xs ${theme === 'dark' ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'} mb-2`}>{label}</p>
           <div className="space-y-1.5 text-xs font-normal">
             {payload.map((entry: any) => (
               <div key={entry.name} className="flex items-center justify-between gap-6">
@@ -124,7 +124,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
                     {entry.name === 'Low' && ( 'Low / Safe Content')}
                   </span>
                 </span>
-                <span className="font-mono text-[var(--sussbury-accent)] font-normal">{entry.value}</span>
+                <span className="text-[var(--sussbury-accent)] font-normal">{entry.value}</span>
               </div>
             ))}
           </div>
@@ -140,7 +140,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
     <div className={`p-6 md:p-8 rounded-3xl border ${
  theme === 'dark' 
  ? 'bg-[var(--sussbury-surface)] border-white/10' 
- : 'bg-white border-slate-200 shadow-sm'
+ : 'bg-white border-slate-200 '
  } space-y-6`}>
       
       {/* Header Info */}
@@ -148,7 +148,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'border-white/5' : 'border-slate-100'
  }`}>
         <div className="space-y-1">
-          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block`}>
+          <span className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block`}>
             { 'Cyber Monitoring Analytics'}
           </span>
           <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
@@ -173,7 +173,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           <div className={`p-4 rounded-2xl border ${
  theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
  }`}>
-            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block mb-1`}>
+            <span className={`text-[9px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block mb-1`}>
               { 'Total Audited Scans'}
             </span>
             <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'} tracking-tight`}>
@@ -182,10 +182,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-[var(--sussbury-danger)]/5 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]'
+ theme === 'dark' ? 'bg-[var(--sussbury-danger)]/5 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger-ink)]' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger-ink)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-danger)]' : 'text-[var(--sussbury-danger)]'}`}>
+              <span className={`text-[9px] block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-danger-ink)]' : 'text-[var(--sussbury-danger-ink)]'}`}>
                 { 'High Threats'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.highCount}</span>
@@ -194,10 +194,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/5 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]'
+ theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/5 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown-ink)]' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown-ink)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-unknown)]' : 'text-[var(--sussbury-unknown)]'}`}>
+              <span className={`text-[9px] block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-unknown-ink)]' : 'text-[var(--sussbury-unknown-ink)]'}`}>
                 { 'Medium Alerts'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.mediumCount}</span>
@@ -209,7 +209,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'bg-[var(--sussbury-accent)]/5 border-[var(--sussbury-accent)]/10 text-[var(--sussbury-accent)]' : 'bg-[var(--sussbury-accent)]/50 border-[var(--sussbury-accent)] text-[var(--sussbury-accent)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-accent)]/50' : 'text-[var(--sussbury-accent)]/60'}`}>
+              <span className={`text-[9px] block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-accent)]/50' : 'text-[var(--sussbury-accent)]/60'}`}>
                 { 'Safe / Low Risk'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.lowCount}</span>
@@ -254,19 +254,19 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
                   <Bar 
                     dataKey="High" 
                     name="High" 
-                    fill="#ef4444" 
+                    fill="#D94B4B" 
                     radius={[4, 4, 0, 0]} 
                   />
                   <Bar 
                     dataKey="Medium" 
                     name="Medium" 
-                    fill="#f59e0b" 
+                    fill="#DDAA45" 
                     radius={[4, 4, 0, 0]} 
                   />
                   <Bar 
                     dataKey="Low" 
                     name="Low" 
-                    fill="#22d3ee" 
+                    fill="#687383" 
                     radius={[4, 4, 0, 0]} 
                   />
                 </BarChart>
