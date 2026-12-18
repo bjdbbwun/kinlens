@@ -102,9 +102,8 @@ export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
       aria-label={heading}
     >
       <p className="text-[11px] text-[var(--sussbury-text-muted)]">{heading}</p>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--sussbury-text)]">
-        <span className="tabular-nums">{stat.figure}</span> {stat.reading[lang]}
-      </p>
+      <p className="mt-2 text-2xl tabular-nums text-[var(--sussbury-text)]">{stat.figure}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--sussbury-text)]">{stat.reading[lang]}</p>
       <p className="mt-1 text-[11px] text-[var(--sussbury-text-muted)]">
         <a href={stat.url} target="_blank" rel="noopener noreferrer" className="text-[var(--sussbury-accent)] underline underline-offset-2">
           {stat.source}

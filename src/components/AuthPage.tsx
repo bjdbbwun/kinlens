@@ -179,17 +179,34 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             <img src={dark ? '/brand/wordmark-dark.svg' : '/brand/wordmark-light.svg'} alt="Sussbury" width={129} height={30} className="h-auto w-[129px] select-none"/>
             <p className="mt-2 text-xs text-[var(--sussbury-text-muted)]">Check before you trust</p>
           </div>
-          <div className="w-full rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
+          <div className="w-full">
             <div className="mb-5">
               <h1 className="text-[23px] font-normal leading-tight tracking-tight text-[var(--sussbury-text)]">
                 {isLogin ? ( 'Sign in') : ( 'Create account')}
               </h1>
-              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
-                {isLogin
-                  ? ( 'With your email, or continue with Google or Apple.')
-                  : ( 'Create your account with email, or continue with Google or Apple.')}
-              </p>
             </div>
+
+            <div className="mt-6 space-y-2">
+              <button
+                type="button"
+                onClick={() => handleOAuth('google')}
+                className="flex h-[52px] w-full items-center justify-center gap-3 rounded-[26px] border border-[var(--sussbury-border)] text-[15px] font-normal text-[var(--sussbury-text)] transition-all hover:border-[var(--sussbury-accent)]/60"
+              >
+                <GoogleIcon />
+                Continue with Google
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOAuth('apple')}
+                className="flex h-[52px] w-full items-center justify-center gap-3 rounded-[26px] border border-[var(--sussbury-border)] text-[15px] font-normal text-[var(--sussbury-text)] transition-all hover:border-[var(--sussbury-accent)]/60"
+              >
+                <AppleIcon />
+                Continue with Apple
+              </button>
+            </div>
+          <div className="my-6 flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-[var(--sussbury-border)]" />
+          </div>
 
           <form onSubmit={handleAuth} className="space-y-6">
             <AnimatePresence mode="wait">
@@ -356,38 +373,6 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             </button>
           </form>
 
-            <div className="relative my-6 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[var(--sussbury-border)]"/>
-              </div>
-              <span className="relative bg-[var(--sussbury-surface)] px-3 text-[10px] font-normal text-[var(--sussbury-text-muted)]">
-                { 'Or continue with'}
-              </span>
-            </div>
-
-            {/* Social sign-in, below the form */}
-            <div className="flex items-start justify-center gap-10">
-              <div className="flex flex-col items-center gap-1.5">
-                <button
-                  type="button" onClick={() => handleOAuth('google')}
-                  aria-label="Continue with Google" className="group flex h-12 w-12 items-center justify-center rounded-full border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] transition-all hover:scale-105 hover:border-[var(--sussbury-accent)]">
-                  <span className="transition-transform group-active:scale-90">
-                    <GoogleIcon />
-                  </span>
-                </button>
-                <span className="text-[11px] font-normal text-[var(--sussbury-text)]">Google</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5">
-                <button
-                  type="button" onClick={() => handleOAuth('apple')}
-                  aria-label="Continue with Apple" className="group flex h-12 w-12 items-center justify-center rounded-full border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] transition-all hover:scale-105 hover:border-[var(--sussbury-accent)]">
-                  <span className="transition-transform group-active:scale-95">
-                    <AppleIcon />
-                  </span>
-                </button>
-                <span className="text-[11px] font-normal text-[var(--sussbury-text)]">Apple</span>
-              </div>
-            </div>
             <div className="mt-6 text-center">
               <button
                 type="button" onClick={() => {
@@ -397,7 +382,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
                 className="text-[13px] font-normal text-[var(--sussbury-text-muted)]">
                 {isLogin ? (
                   <>
-                    { "Don't have an account?"}
+                    { "Don't have an account? "}
                     <span className="font-normal text-[var(--sussbury-accent)] hover:underline">{ 'Sign Up'}</span>
                   </>
                 ) : (
@@ -410,10 +395,6 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             </div>
           </div>
 
-          {/* Phones only: one short line under the form */}
-          <p className="mt-6 text-center text-[13px] font-normal leading-relaxed text-[var(--sussbury-text)]/35 lg:hidden">
-            { 'Check a suspicious link and see why it got its verdict.'}
-          </p>
         </section>
 
         {/* The footer carries the language switcher and nothing else. */}
