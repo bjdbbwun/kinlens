@@ -9,7 +9,7 @@ import {
   LogOut,
   Trash2,
   Download,
-  Languages,
+  Settings as SettingsIcon,
   Sun,
   Moon,
   Users,
@@ -1087,7 +1087,10 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
     { id: 'history', label: copy.tabHistory, icon: HistoryIcon },
     { id: 'family', label: copy.tabFamily, icon: Users },
     ...(isOwner ? [{ id: 'owner' as TabId, label: copy.tabOwner, icon: BarChart3 }] : []),
-    { id: 'settings', label: copy.tabSettings, icon: Languages },
+    // A gear, not the language glyph: with the label hidden at phone width the
+    // language icon read as "language", which is a thing inside Settings, not
+    // the tab itself.
+    { id: 'settings', label: copy.tabSettings, icon: SettingsIcon },
   ];
 
   return (
