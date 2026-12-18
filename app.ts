@@ -896,6 +896,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
       return res.status(400).json({ success: false, message: "Protocol must be http: or https:." });
     }
+    // Everything after this point works on the same normalized URL the client
+    // would have sent, so a bare host is scanned as the address it names.
+    const scanUrl = parsedUrl.toString();
     const hostname = parsedUrl.hostname.toLowerCase();
     // The literal-string check stays as a fast refusal, but the real guard is
     // the resolved address: it also catches 127.0.0.2, decimal IPs, IPv6-mapped
@@ -908,18 +911,29 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       await assertPublicHost(hostname);
     } catch (error: any) {
       const message = String(error?.message || "");
-      const shape = `${String(error?.name || "Error")}:${String(error?.code ?? "none")}`;
-      console.error("[Sussbury Host Guard] refused", hostname, "|", message, "|", shape);
-      if (message.includes("HOST_NOT_RESOLVING")) {
+      // The resolver's failure does not always arrive with a code we can read.
+      // Measured on the deployed runtime: a plain Error with no code at all, which
+      // is why the dead-domain sentence existed in the code and never appeared.
+      // So the question "does this name exist at all" is asked again, of a second
+      // resolver, instead of being guessed from the shape of the error.
+      // A literal address is never a name that failed to resolve: it is an
+      // address we refuse to point the scanner at.
+      const isLiteralAddress = /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+      const dnsAnswer = isLiteralAddress ? "resolves" : await lookupDns(hostname);
+      console.error("[Sussbury Host Guard] refused", hostname, "|", message, "| dns:", dnsAnswer);
+      if (message.includes("HOST_NOT_RESOLVING") || dnsAnswer === "no-record") {
         return res.status(400).json({
           success: false,
           message: "That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.",
         });
       }
-      return res.status(400).json({
-        success: false,
-        message: `That address is not a public one, so it cannot be scanned. [diag ${shape}]`,
-      });
+      if (dnsAnswer === "unknown") {
+        return res.status(503).json({
+          success: false,
+          message: "We could not resolve that address just now, so it was not checked. Try again in a moment.",
+        });
+      }
+      return res.status(400).json({ success: false, message: "That address is not a public one, so it cannot be scanned." });
     }
     if (parsedUrl.username || parsedUrl.password) {
       return res.status(400).json({ success: false, message: "URLs with embedded authentication are not permitted." });
@@ -938,7 +952,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           user_id: user?.id ?? null,
           source: scanSource,
           content_type: "url",
-          content_preview: sanitizePreview("url", trimmedUrl),
+          content_preview: sanitizePreview("url", scanUrl),
           verdict: "suspicious",
           threat_type: "none",
           risk_level: "medium",
@@ -974,12 +988,12 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     // Signals: each one is measured, or reported as unavailable. None is guessed.
     const [domainAge, threatTable, dns] = await Promise.all([
       lookupDomainAge(hostname),
-      lookupThreatTable(trimmedUrl, hostname),
+      lookupThreatTable(scanUrl, hostname),
       lookupDns(hostname),
     ]);
     let report: SignalReport;
     try {
-      report = await analyzeUrlSignals(trimmedUrl, {
+      report = await analyzeUrlSignals(scanUrl, {
         domainAgeDays:
           domainAge.status === "known" && typeof domainAge.ageDays === "number" ? domainAge.ageDays : null,
         threatTable,
