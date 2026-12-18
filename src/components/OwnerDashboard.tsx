@@ -50,7 +50,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'Reports',
     empty: 'Not enough data yet.',
     emptyChart: 'No checks in this range',
-    emptyBrands: 'No brand imitations recorded this week.',
+    emptyBrands: 'Nothing imitated yet.',
     emptyTargets: 'No reports have been filed yet.',
     emptyReports: 'No reports in this range.',
     filtering: 'Filtered to',
@@ -107,7 +107,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'التبليغات',
     empty: 'لا توجد بيانات كافية بعد.',
     emptyChart: 'لا فحوص في هذه المدة',
-    emptyBrands: 'لم يُسجَّل انتحال علامة هذا الأسبوع.',
+    emptyBrands: 'لا انتحال بعد.',
     emptyTargets: 'لم يُقدَّم أي تبليغ بعد.',
     emptyReports: 'لا توجد تبليغات في هذه المدة.',
     filtering: 'مُصفّى حسب',
@@ -165,7 +165,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'Signalements',
     empty: "Pas encore assez de données.",
     emptyChart: 'Aucune vérification sur cette période',
-    emptyBrands: 'Aucune imitation de marque enregistrée cette semaine.',
+    emptyBrands: 'Aucune imitation.',
     emptyTargets: "Aucun signalement pour l'instant.",
     emptyReports: 'Aucun signalement sur cette période.',
     filtering: 'Filtré sur',
@@ -223,7 +223,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'Denuncias',
     empty: 'Todavía no hay datos suficientes.',
     emptyChart: 'Sin comprobaciones en este periodo',
-    emptyBrands: 'No se ha registrado ninguna imitación de marca esta semana.',
+    emptyBrands: 'Nada imitado aún.',
     emptyTargets: 'Todavía no se ha enviado ninguna denuncia.',
     emptyReports: 'No hay denuncias en este periodo.',
     filtering: 'Filtrado por',
@@ -281,7 +281,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'Meldungen',
     empty: 'Noch nicht genug Daten.',
     emptyChart: 'Keine Prüfungen in diesem Zeitraum',
-    emptyBrands: 'Diese Woche keine Markennachahmung erfasst.',
+    emptyBrands: 'Noch nichts imitiert.',
     emptyTargets: 'Es wurde noch nichts gemeldet.',
     emptyReports: 'Keine Meldungen in diesem Zeitraum.',
     filtering: 'Gefiltert nach',
@@ -339,7 +339,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     reports: 'Meldingen',
     empty: 'Nog niet genoeg gegevens.',
     emptyChart: 'Geen controles in deze periode',
-    emptyBrands: 'Deze week geen merknabootsing vastgelegd.',
+    emptyBrands: 'Nog niets nagebootst.',
     emptyTargets: 'Er is nog niets gemeld.',
     emptyReports: 'Geen meldingen in deze periode.',
     filtering: 'Gefilterd op',
@@ -534,7 +534,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
         .replace('{feeds}', healthyFeeds === enabledFeeds.length && enabledFeeds.length > 0 ? copy.feedsHealthy : copy.feedsSomeDown.replace('{n}', String(enabledFeeds.length - healthyFeeds)));
 
   return (
-    <div className="space-y-4" dir={rtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-5" dir={rtl ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl text-[var(--sussbury-text)]">{copy.title}</h1>
@@ -575,7 +575,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
 
       {state === 'ready' && data && (
         <>
-          <div className="grid gap-3 md:grid-cols-12">
+          <div className="grid gap-4 md:grid-cols-12">
             <section className={`${focal} md:col-span-5`} aria-label={copy.danger}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="text-xs text-[var(--sussbury-text)]">{copy.danger}</p>
@@ -599,10 +599,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
             </section>
 
             <section className={`${surface} md:col-span-7`} aria-label={copy.checks}>
-              <div className={cardHead}>
-                <p className="text-xs text-[var(--sussbury-text)]">{copy.checks}</p>
-                <p className={sub}>{copy.checksSub}</p>
-              </div>
+              <p className="text-xs text-[var(--sussbury-text)]">{copy.checks}</p>
               <p className="mt-1 text-4xl tabular-nums text-[var(--sussbury-text)]">{grouped(totals.all)}</p>
               <p className={`mt-1 text-[11px] tabular-nums ${muted}`}>
                 {copy.activity.replace('{n}', grouped(activeDays)).replace('{total}', grouped(rows.length))}
@@ -650,16 +647,12 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
               )}
             </section>
 
-            <section className={`${surface} md:col-span-5`} aria-label={copy.reports}>
-              <div className={cardHead}>
-                <p className="text-xs text-[var(--sussbury-text)]">{copy.reports}</p>
-                <p className={sub}>{copy.reportsSub}</p>
-              </div>
+            <section className={`${surface} flex flex-col md:col-span-5`} aria-label={copy.reports}>
+              <p className="text-xs text-[var(--sussbury-text)]">{copy.reports}</p>
               {reportsTotal === 0 && data.targets.length === 0 ? (
-                <div className="mt-2">
-                  <p className={`text-sm leading-relaxed ${muted}`}>{copy.reportsEmpty}</p>
+                <div className="mt-auto pt-3">
                   {onGoToCheck && (
-                    <button onClick={onGoToCheck} className="mt-3 text-sm text-[var(--sussbury-accent)] underline">
+                    <button onClick={onGoToCheck} className="text-sm text-[var(--sussbury-accent)] underline">
                       {copy.reportsGo}
                     </button>
                   )}
@@ -759,7 +752,9 @@ function DayChart({
 }) {
   const total = rows.reduce((n, row) => n + row.dangerous + row.safe + row.unknown + row.suspicious, 0);
   const plotHeight = 150;
-  const top = Math.max(maxDay, average, 1);
+  // With no data at all the axis still needs a scale that reads like a scale,
+  // so an empty chart gets a plain ten rather than a ceiling of one.
+  const top = total === 0 ? 10 : Math.max(maxDay, average, 1);
   const magnitude = Math.pow(10, Math.floor(Math.log10(Math.max(top, 1))));
   const steps = [1, 2, 2.5, 5, 10];
   const ceiling = Math.max(1, steps.map((k) => k * magnitude).find((value) => value >= top) ?? top);

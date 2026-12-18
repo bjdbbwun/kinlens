@@ -36,9 +36,6 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
         <h2 className="text-3xl font-normal text-slate-900 dark:text-[var(--sussbury-text)]">
           {language === 'Arabic' ? 'الإعدادات' : 'Settings'}
         </h2>
-        <p className="text-slate-500 dark:text-slate-400 mt-2">
-          {language === 'Arabic' ? 'إدارة تفضيلات حسابك وتطبيقك' : 'Manage your account and application preferences'}
-        </p>
       </header>
 
       <section className="bg-white dark:bg-[var(--sussbury-surface)] rounded-[32px] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">

@@ -6,7 +6,7 @@ import { translations, AppLanguage } from '../constants/translations';
 
 interface NotificationSystemProps {
   language: Exclude<AppLanguage, 'Auto'>;
-  theme: 'light' | 'dark';
+  theme: 'light'| 'dark';
 }
 
 interface AlertWithSenior extends FamilyAlert {
@@ -37,7 +37,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     soundRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
     
     // Request notification permission
-    if ('Notification' in window && Notification.permission === 'default') {
+    if ('Notification'in window && Notification.permission === 'default') {
       Notification.requestPermission().then(permission => {
         if (permission === 'granted') {
           localStorage.setItem('sentry_notifications_granted', 'true');
@@ -64,7 +64,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       if (!error && data) {
         const formattedAlerts = data.map((item: any) => ({
           ...item,
-          senior_name: item.profiles?.full_name || (stateRef.current.language === 'Arabic' ? 'فرد من العائلة' : 'Family Member')
+          senior_name: item.profiles?.full_name || (stateRef.current.language === 'Arabic'? 'فرد من العائلة': 'Family Member')
         }));
         setAlerts(formattedAlerts);
         setUnreadCount(formattedAlerts.length);
@@ -109,19 +109,19 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               
             const alertWithSenior: AlertWithSenior = {
               ...newAlert,
-              senior_name: (seniorProfile as any)?.full_name || (stateRef.current.language === 'Arabic' ? 'فرد من العائلة' : 'Family Member')
+              senior_name: (seniorProfile as any)?.full_name || (stateRef.current.language === 'Arabic'? 'فرد من العائلة': 'Family Member')
             };
 
             setAlerts(prev => [alertWithSenior, ...prev].slice(0, 20));
             setUnreadCount(prev => prev + 1);
 
             // Handle background notification
-            if (document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+            if (document.visibilityState === 'hidden'&& Notification.permission === 'granted') {
               showBrowserNotification(alertWithSenior);
             }
 
             // Handle sound using stateRef for current settings
-            if (stateRef.current.isSoundEnabled && (alertWithSenior.alert_type === 'critical_threat' || alertWithSenior.alert_type === 'sos_manual')) {
+            if (stateRef.current.isSoundEnabled && (alertWithSenior.alert_type === 'critical_threat'|| alertWithSenior.alert_type === 'sos_manual')) {
               soundRef.current?.play().catch(e => console.error('Audio play failed', e));
             }
           }
@@ -155,8 +155,8 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
   }, []); // Run only once on mount
 
   const showBrowserNotification = (alert: AlertWithSenior) => {
-    const title = language === 'Arabic' ? '🚨 تنبيه Sussbury' : '🚨 Sussbury Alert';
-    const body = `${alert.senior_name} ${language === 'Arabic' ? 'تلقى رسالة خطيرة' : 'received a dangerous message'}: ${alert.message || alert.alert_type}`;
+ const title = language === 'Arabic'? 'تنبيه Sussbury': 'Sussbury Alert';
+    const body = `${alert.senior_name} ${language === 'Arabic'? 'تلقى رسالة خطيرة': 'received a dangerous message'}: ${alert.message || alert.alert_type}`;
     
     const notification = new Notification(title, {
       body,
@@ -197,10 +197,10 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
 
   const getAlertIcon = (type: string) => {
     switch (type) {
-      case 'critical_threat': return <AlertCircle className="w-5 h-5 text-[var(--sussbury-danger)]" />;
-      case 'sos_manual': return <ShieldAlert className="w-5 h-5 text-[var(--sussbury-danger)] animate-pulse" />;
-      case 'weekly_report': return <FileText className="w-5 h-5 text-[var(--sussbury-accent)]" />;
-      default: return <Bell className="w-5 h-5 text-[var(--sussbury-accent)]" />;
+      case 'critical_threat': return <AlertCircle className="w-5 h-5 text-[var(--sussbury-danger)]"/>;
+      case 'sos_manual': return <ShieldAlert className="w-5 h-5 text-[var(--sussbury-danger)] animate-pulse"/>;
+      case 'weekly_report': return <FileText className="w-5 h-5 text-[var(--sussbury-accent)]"/>;
+      default: return <Bell className="w-5 h-5 text-[var(--sussbury-accent)]"/>;
     }
   };
 
@@ -210,25 +210,24 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
-    if (diffMins < 1) return language === 'Arabic' ? 'الآن' : 'just now';
-    if (diffMins < 60) return `${diffMins}${language === 'Arabic' ? 'د' : 'm'} ${language === 'Arabic' ? 'منذ' : 'ago'}`;
+    if (diffMins < 1) return language === 'Arabic'? 'الآن': 'just now';
+    if (diffMins < 60) return `${diffMins}${language === 'Arabic'? 'د': 'm'} ${language === 'Arabic'? 'منذ': 'ago'}`;
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}${language === 'Arabic' ? 'سا' : 'h'} ${language === 'Arabic' ? 'منذ' : 'ago'}`;
+    if (diffHours < 24) return `${diffHours}${language === 'Arabic'? 'سا': 'h'} ${language === 'Arabic'? 'منذ': 'ago'}`;
     return date.toLocaleDateString();
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative"ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={`relative p-2.5 rounded-2xl transition-all ${
- theme === 'dark' ? 'bg-white/5 border-white/10 text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
- } border shadow-sm active:scale-95`}
+ theme === 'dark'? 'bg-white/5 border-white/10 text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]': 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'} border shadow-sm active:scale-95`}
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="w-5 h-5"/>
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--sussbury-danger)] text-[var(--sussbury-text)] text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {unreadCount > 9 ? '9+': unreadCount}
           </span>
         )}
       </button>
@@ -239,12 +238,11 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
- theme === 'dark' ? 'border-white/10' : 'border-slate-200'
- } rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
+            className={`absolute ${isRtl ? 'left-0': 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
+ theme === 'dark'? 'border-white/10': 'border-slate-200'} rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
           >
-            <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-              <h4 className="text-xs font-normal text-[#888]">{language === 'Arabic' ? 'التنبيهات' : 'Notifications'}</h4>
+            <div className={`p-4 border-b ${theme === 'dark'? 'border-white/5 bg-white/[0.02]': 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
+              <h4 className="text-xs font-normal text-[#888]">{language === 'Arabic'? 'التنبيهات': 'Notifications'}</h4>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => {
@@ -252,15 +250,13 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                     setIsSoundEnabled(newValue);
                     localStorage.setItem('sentry_sound_enabled', String(newValue));
                   }}
-                  className="p-1 hover:bg-white/5 rounded-lg text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)] transition-colors"
-                >
-                  {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  className="p-1 hover:bg-white/5 rounded-lg text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)] transition-colors">
+                  {isSoundEnabled ? <Volume2 className="w-4 h-4"/> : <VolumeX className="w-4 h-4"/>}
                 </button>
                 <button 
                   onClick={markAllAsRead}
-                  className="text-[10px] font-normal text-[var(--sussbury-accent)] hover:text-[var(--sussbury-accent)] underline decoration-[var(--sussbury-accent)]/30 underline-offset-4"
-                >
-                  {language === 'Arabic' ? 'تحديد الكل كمقروء' : 'Mark all as read'}
+                  className="text-[10px] font-normal text-[var(--sussbury-accent)] hover:text-[var(--sussbury-accent)] underline decoration-[var(--sussbury-accent)]/30 underline-offset-4">
+                  {language === 'Arabic'? 'تحديد الكل كمقروء': 'Mark all as read'}
                 </button>
               </div>
             </div>
@@ -270,39 +266,37 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 alerts.map(alert => (
                   <div 
                     key={alert.id}
-                    className={`p-4 border-b ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'} hover:bg-white/[0.04] transition-colors relative group`}
+                    className={`p-4 border-b ${theme === 'dark'? 'border-white/5': 'border-slate-100'} hover:bg-white/[0.04] transition-colors relative group`}
                   >
                     {!alert.is_read && (
-                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--sussbury-accent)]" />
+                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--sussbury-accent)]"/>
                     )}
                     <div className="flex gap-3">
-                      <div className={`p-2 rounded-lg shrink-0 ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
+                      <div className={`p-2 rounded-lg shrink-0 ${theme === 'dark'? 'bg-white/5': 'bg-slate-100'}`}>
                         {getAlertIcon(alert.alert_type)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-xs font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
+                          <span className={`text-xs font-normal tracking-tight ${theme === 'dark'? 'text-[var(--sussbury-text)]': 'text-slate-900'}`}>
                             {alert.senior_name}
                           </span>
                           <span className="text-[9px] font-mono text-[#888]">
                             {getTimeAgo(alert.created_at)}
                           </span>
                         </div>
-                        <p className={`text-[11px] leading-snug mb-3 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-slate-500'}`}>
-                          {alert.message || (alert.alert_type === 'critical_threat' ? 'Critical threat detected' : alert.alert_type)}
+                        <p className={`text-[11px] leading-snug mb-3 ${theme === 'dark'? 'text-[var(--sussbury-text)]/60': 'text-slate-500'}`}>
+                          {alert.message || (alert.alert_type === 'critical_threat'? 'Critical threat detected': alert.alert_type)}
                         </p>
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={() => markAsRead(alert.id)}
-                            className="text-[9px] font-normal text-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10 px-2 py-1 rounded-lg"
-                          >
-                            {language === 'Arabic' ? 'عرض التفاصيل' : 'View Details'}
+                            className="text-[9px] font-normal text-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10 px-2 py-1 rounded-lg">
+                            {language === 'Arabic'? 'عرض التفاصيل': 'View Details'}
                           </button>
                           <button 
                             onClick={() => markAsRead(alert.id)}
-                            className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[#888] transition-opacity"
-                          >
-                            {language === 'Arabic' ? 'إخفاء' : 'Dismiss'}
+                            className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[#888] transition-opacity">
+                            {language === 'Arabic'? 'إخفاء': 'Dismiss'}
                           </button>
                         </div>
                       </div>
@@ -311,18 +305,18 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 ))
               ) : (
                 <div className="py-12 text-center flex flex-col items-center gap-3">
-                  <div className={`p-4 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
-                    <Bell className="w-8 h-8 text-[#444]" />
+                  <div className={`p-4 rounded-full ${theme === 'dark'? 'bg-white/5': 'bg-slate-100'}`}>
+                    <Bell className="w-8 h-8 text-[#444]"/>
                   </div>
                   <p className="text-[10px] font-normal text-[#888]">
-                    {language === 'Arabic' ? 'لا توجد تنبيهات جديدة' : 'No new notifications'}
+                    {language === 'Arabic'? 'لا توجد تنبيهات جديدة': 'No new notifications'}
                   </p>
                 </div>
               )}
             </div>
 
-            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
-              {language === 'Arabic' ? 'عرض كل التنبيهات' : 'View all alerts'}
+            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark'? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]': 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
+              {language === 'Arabic'? 'عرض كل التنبيهات': 'View all alerts'}
             </button>
           </motion.div>
         )}
