@@ -42,7 +42,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
-import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
+import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, registrableDomain, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
 import { whoisCreationDate } from "./domain-age.js";
@@ -309,7 +309,29 @@ async function getRdapServices(signal: AbortSignal): Promise<Map<string, string>
   return services;
 }
 
-async function lookupDomainAge(domain: string): Promise<DomainAgeLookup> {
+function parseRdapAge(domain: string, payload: any): DomainAgeLookup {
+  const events: any[] = Array.isArray(payload?.events) ? payload.events : [];
+  const registration = events.find((event) => event?.eventAction === "registration" && event?.eventDate);
+  if (!registration) throw new Error("RDAP response has no registration event");
+  const registeredAt = new Date(registration.eventDate);
+  if (Number.isNaN(registeredAt.getTime())) throw new Error("RDAP registration date could not be parsed");
+  const ageDays = Math.max(0, Math.floor((Date.now() - registeredAt.getTime()) / 86400000));
+  const result: DomainAgeLookup = {
+    status: "known",
+    domain,
+    ageDays,
+    registeredAt: registeredAt.toISOString(),
+    source: "RDAP",
+  };
+  domainAgeCache.set(domain, { value: result, expiresAt: Date.now() + DOMAIN_AGE_HIT_TTL_MS });
+  return result;
+}
+
+async function lookupDomainAge(host: string): Promise<DomainAgeLookup> {
+  // RDAP answers about a registrable domain, not about a host. Asking a registry
+  // about paypal-secure-login.verify-account.info is a 400 by design; the
+  // question is about verify-account.info.
+  const domain = registrableDomain(host);
   const cached = domainAgeCache.get(domain);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
@@ -331,31 +353,19 @@ async function lookupDomainAge(domain: string): Promise<DomainAgeLookup> {
     });
 
     if (!response.ok) {
-      throw new Error(`RDAP responded with HTTP ${response.status}`);
+      // A registry that does not answer, or answers 400 for a shape it does not
+      // accept, is not the end: rdap.org is a public front door that resolves the
+      // registry itself. One retry, then the answer is honestly unknown.
+      const fallback = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
+        headers: { Accept: "application/rdap+json, application/json" },
+        signal: controller.signal,
+        redirect: "follow",
+      });
+      if (!fallback.ok) throw new Error(`RDAP responded with HTTP ${response.status}`);
+      return parseRdapAge(domain, await fallback.json());
     }
 
-    const payload: any = await response.json();
-    const events: any[] = Array.isArray(payload?.events) ? payload.events : [];
-    const registration = events.find((event) => event?.eventAction === "registration" && event?.eventDate);
-    if (!registration) {
-      throw new Error("RDAP response has no registration event");
-    }
-
-    const registeredAt = new Date(registration.eventDate);
-    if (Number.isNaN(registeredAt.getTime())) {
-      throw new Error("RDAP registration date could not be parsed");
-    }
-
-    const ageDays = Math.max(0, Math.floor((Date.now() - registeredAt.getTime()) / 86400000));
-    const result: DomainAgeLookup = {
-      status: "known",
-      domain,
-      ageDays,
-      registeredAt: registeredAt.toISOString(),
-      source: "RDAP",
-    };
-    domainAgeCache.set(domain, { value: result, expiresAt: Date.now() + DOMAIN_AGE_HIT_TTL_MS });
-    return result;
+    return parseRdapAge(domain, await response.json());
   } catch (error: any) {
     // RDAP has nothing for this TLD (no service is registered for .ma, for
     // one), so ask the registry's WHOIS before giving up. It returns the real

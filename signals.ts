@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { lookup } from "node:dns/promises";
+import { connect as tlsConnect } from "node:tls";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
 import { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
@@ -313,7 +314,71 @@ export function detectOffsitePayment(html: string): boolean {
 // context, never a finding on its own.
 const FREE_HOSTS = ["weebly.com", "wixsite.com", "blogspot.com", "wordpress.com", "github.io",
   "netlify.app", "vercel.app", "web.app", "firebaseapp.com", "000webhostapp.com", "glitch.me",
-  "sites.google.com", "tumblr.com", "jimdofree.com", "webnode.page"];
+  "sites.google.com", "tumblr.com", "jimdofree.com", "webnode.page",
+  "pages.dev", "workers.dev", "r2.dev", "webflow.io", "bubbleapps.io", "carrd.co", "notion.site"];
+
+/** Link shorteners, which hide where a redirect is going until it happens. */
+const SHORTENER_HOSTS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
+  "cutt.ly", "rb.gy", "shorturl.at", "rebrand.ly", "s.id", "t.ly", "lnkd.in", "tiny.cc", "v.gd"]);
+
+/** Nameservers run by free hosts and throwaway DNS providers. */
+// Free hosts and throwaway DNS only. Cloudflare, HiChina and DNSPod are excluded
+// on purpose: they are infrastructure that large, legitimate sites use, and
+// naming them here made coinbase.com and irs.gov look disposable.
+const DISPOSABLE_NS = ["byet.org", "infinityfree", "000webhost", "parkingcrew", "sedoparking",
+  "dnsowl.com", "registrar-servers.com"];
+
+export interface CertificateFacts {
+  validFromDays: number | null;
+  issuer: string | null;
+}
+
+/**
+ * The certificate the host presents, read from the handshake we are already
+ * making. A certificate issued three days ago on a host named after a bank is the
+ * same evidence as a domain registered three days ago, and it costs one connect.
+ */
+export function certificateFacts(host: string, timeoutMs = 5000): Promise<CertificateFacts> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (facts: CertificateFacts) => { if (!settled) { settled = true; resolve(facts); } };
+    try {
+      const socket = tlsConnect({ host, servername: host, port: 443, timeout: timeoutMs, rejectUnauthorized: false }, () => {
+        const cert = socket.getPeerCertificate();
+        const from = cert?.valid_from ? new Date(cert.valid_from) : null;
+        const issuer = cert?.issuer?.O || cert?.issuer?.CN || null;
+        const validFromDays = from && !Number.isNaN(from.getTime())
+          ? Math.max(0, Math.floor((Date.now() - from.getTime()) / 86400000))
+          : null;
+        done({ validFromDays, issuer: typeof issuer === "string" ? issuer : null });
+        socket.end();
+      });
+      socket.on("timeout", () => { done({ validFromDays: null, issuer: null }); socket.destroy(); });
+      socket.on("error", () => done({ validFromDays: null, issuer: null }));
+    } catch {
+      done({ validFromDays: null, issuer: null });
+    }
+  });
+}
+
+/** The nameservers the domain delegates to, over DNS-over-HTTPS. */
+export async function nameserversOf(domain: string, timeoutMs = 4000): Promise<string[]> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const response = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=NS`, {
+      headers: { Accept: "application/dns-json" },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!response.ok) return [];
+    const payload: any = await response.json();
+    const answers: any[] = Array.isArray(payload?.Answer) ? payload.Answer : [];
+    return answers.filter((a) => a?.type === 2 && typeof a?.data === "string").map((a) => String(a.data).toLowerCase());
+  } catch {
+    return [];
+  }
+}
 
 export function isFreeHost(host: string): boolean {
   const hostname = host.toLowerCase().replace(/\.$/, "");
@@ -330,6 +395,7 @@ export const CONTENT_SIGNAL_CODES = new Set([
   "CONTENT_FREE_HOST",
   "CONTENT_FREE_HOST_CREDENTIALS",
   "CONTENT_WALLET_DEPOSIT",
+  "CERT_AGE_NEW",
   "CONTENT_TECH_SUPPORT",
 ]);
 
@@ -853,10 +919,36 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   }
 
   // 4. Redirects, TLS, page content --------------------------------------
-  const page = await inspectPage(url);
+  const domain = registrableDomain(host);
+  const [page, certificate, nameservers] = await Promise.all([
+    inspectPage(url),
+    certificateFacts(host),
+    nameserversOf(domain),
+  ]);
   if (page.redirects.length >= 3) {
     signals.push({ code: "MANY_REDIRECTS", severity: "medium", params: { count: page.redirects.length } });
   }
+  // A hop through a shortener, or a redirect that lands on a free host, is how a
+  // link hides where it is going until the last moment.
+  const hopHosts = page.redirects.map((hop) => {
+    try { return new URL(hop).hostname.toLowerCase(); } catch { return ""; }
+  }).filter(Boolean);
+  const shortenerHop = hopHosts.find((hop) => SHORTENER_HOSTS.has(registrableDomain(hop)) || SHORTENER_HOSTS.has(hop));
+  if (shortenerHop) {
+    signals.push({ code: "REDIRECT_THROUGH_SHORTENER", severity: "medium", params: { host: shortenerHop } });
+  }
+  const freeHostHop = hopHosts.find((hop) => isFreeHost(hop));
+  if (freeHostHop && freeHostHop !== host) {
+    signals.push({ code: "REDIRECT_TO_FREE_HOST", severity: "medium", params: { host: registrableDomain(freeHostHop) } });
+  }
+  if (certificate.validFromDays !== null && certificate.validFromDays <= 30) {
+    signals.push({
+      code: "CERT_AGE_NEW",
+      severity: "medium",
+      params: { days: certificate.validFromDays, issuer: certificate.issuer ?? "unknown" },
+    });
+  }
+  const disposableNs = nameservers.find((ns) => DISPOSABLE_NS.some((provider) => ns.includes(provider)));
   if (page.crossDomainRedirect) {
     signals.push({ code: "CROSS_DOMAIN_REDIRECT", severity: "medium", params: { count: page.redirects.length } });
   }
@@ -932,6 +1024,24 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
         signals.push({ code: "CONTENT_FREE_HOST_CREDENTIALS", severity: "high", params: { host: registrableDomain(host) } });
       }
     }
+  }
+
+  // 4c. Age and imitation, together --------------------------------------
+  // A nine-day-old domain that is a personal blog is not a scam. A nine-day-old
+  // domain whose title says Chase is. Neither fact carries that on its own, so
+  // the pair is its own finding rather than a nudge to the score.
+  const imitates = signals.some((signal) => signal.code === "BRAND_IMPERSONATION");
+  const young = signals.some((signal) => signal.code === "DOMAIN_AGE_NEW" || signal.code === "CERT_AGE_NEW");
+  if (disposableNs && (imitates || young)) {
+    signals.push({ code: "HOSTING_DISPOSABLE", severity: "medium", params: { nameserver: disposableNs } });
+  }
+  if (imitates && young) {
+    const ageSignal = signals.find((signal) => signal.code === "DOMAIN_AGE_NEW" || signal.code === "CERT_AGE_NEW");
+    signals.push({
+      code: "NEW_AND_IMITATING",
+      severity: "high",
+      params: { ...(ageSignal?.params ?? {}) },
+    });
   }
 
   // 5. Verdict -----------------------------------------------------------
