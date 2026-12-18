@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Lock, User, Eye, EyeOff, Shield, ShieldCheck, CheckCircle2, Loader2, Apple, X } from 'lucide-react';
+import { productLine } from '../constants/product-line';
 import supabase from '../lib/supabase';
 import { translations, AppLanguage } from '../constants/translations';
 
@@ -168,7 +169,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             { 'Check the link. See the reasons.'}
           </h2>
           <p className="mt-5 max-w-[36ch] text-[15px] font-normal leading-relaxed text-[var(--sussbury-text)]/45">
-            { 'Paste a link, a phone number or a bank account. Sussbury tells you what is known about it, why, and what to do next.'}
+            {productLine(language)}
           </p>
         </aside>
 

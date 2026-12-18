@@ -33,6 +33,7 @@ import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
+import { productLine } from './constants/product-line';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
@@ -55,7 +56,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Family',
     tabSettings: 'Settings',
     title: 'Check before you trust it',
-    subtitle: 'Paste a link, a phone number or a bank account. Sussbury tells you what is known about it, why, and what to do next.',
+    subtitle: productLine('English'),
     placeholder: 'https://example.com/login',
     button: 'Check link',
     checking: 'Checking…',
@@ -96,7 +97,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Famille',
     tabSettings: 'Réglages',
     title: 'Vérifiez avant de faire confiance',
-    subtitle: 'Collez un lien, un numéro de téléphone ou un compte bancaire. Vous obtenez ce qui est connu et la suite à donner.',
+    subtitle: productLine('French'),
     placeholder: 'https://example.com/login',
     button: 'Vérifier',
     checking: 'Vérification…',
@@ -137,7 +138,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Familia',
     tabSettings: 'Ajustes',
     title: 'Comprueba antes de confiar',
-    subtitle: 'Pega un enlace, un número de teléfono o una cuenta bancaria. Verás lo que se sabe y qué hacer después.',
+    subtitle: productLine('Spanish'),
     placeholder: 'https://example.com/login',
     button: 'Revisar enlace',
     checking: 'Revisando…',
@@ -178,7 +179,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Familie',
     tabSettings: 'Einstellungen',
     title: 'Prüfen, bevor du vertraust',
-    subtitle: 'Füge einen Link, eine Telefonnummer oder ein Bankkonto ein. Du siehst, was darüber bekannt ist und was zu tun ist.',
+    subtitle: productLine('German'),
     placeholder: 'https://example.com/login',
     button: 'Prüfen',
     checking: 'Wird geprüft…',
@@ -219,7 +220,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Familie',
     tabSettings: 'Instellingen',
     title: 'Controleer voordat je vertrouwt',
-    subtitle: 'Plak een link, een telefoonnummer of een bankrekening. Je ziet wat er bekend is en wat je nu kunt doen.',
+    subtitle: productLine('Dutch'),
     placeholder: 'https://example.com/login',
     button: 'Controleren',
     checking: 'Bezig met checken…',
