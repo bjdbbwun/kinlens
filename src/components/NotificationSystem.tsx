@@ -220,8 +220,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     <div className="relative"ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative p-2.5 rounded-2xl transition-all ${
- theme === 'dark' ? 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)] hover:bg-[var(--sussbury-ground)]'} border active:scale-95`}
+        className="relative rounded-2xl p-2.5 text-[var(--sussbury-on-header)]/70 transition-all hover:text-[var(--sussbury-on-header)] active:scale-95"
       >
         <Bell className="w-5 h-5"/>
         {unreadCount > 0 && (

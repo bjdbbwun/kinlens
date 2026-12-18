@@ -1162,7 +1162,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                     {rowMeta.label}
                   </span>
                   <span className="truncate ">{row.content_preview || '—'}</span>
-                  <span className="ms-auto shrink-0 text-[10px] opacity-50">
+                  <span className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
                     {row.timestamp.toLocaleString()}
                   </span>
                 </li>
@@ -1245,7 +1245,7 @@ function HistoryView({
                   <span className={`truncate text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-[var(--sussbury-text)]'}`}>
                     {row.content_preview || '—'}
                   </span>
-                  <span className="ms-auto shrink-0 text-[10px] opacity-50">
+                  <span className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
                     {row.timestamp.toLocaleString()}
                   </span>
                 </div>
