@@ -36,6 +36,8 @@ import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { ShareTargetPage } from './components/ShareTargetPage';
 import { PENDING_SHARE_KEY } from './lib/share';
 import { checkOffline, copyDateLabel, refreshOfflineCopy, storedCopy, type OfflineCopy } from './lib/offline-filter';
+import { REPORT_REASONS, formatMoneyTarget, looksLikeMoneyTarget, readMoneyTarget, type MoneyTarget } from './lib/money-target';
+import { moneyCopy } from './lib/money-copy';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -390,6 +392,11 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   // and shown on screen so an offline verdict is never mistaken for a live one.
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [offlineCopy, setOfflineCopy] = useState<OfflineCopy | null>(storedCopy());
+  const mc = moneyCopy(language);
+  const [money, setMoney] = useState<{ target: MoneyTarget; display: string; count: number; firstAt: string | null; lastAt: string | null; reasons: Record<string, number> } | null>(null);
+  const [moneyError, setMoneyError] = useState<string | null>(null);
+  const [pickingReason, setPickingReason] = useState(false);
+  const [reported, setReported] = useState(false);
 
   useEffect(() => {
     refreshOfflineCopy().then((meta) => setOfflineCopy(meta)).catch(() => undefined);
@@ -410,6 +417,52 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     setResult(null);
 
     const submitted = url.trim();
+    setMoney(null);
+    setMoneyError(null);
+    setReported(false);
+    setPickingReason(false);
+
+    // A phone number or an account is not a link, so it is read before the URL
+    // parser ever sees it: the person does not have to say which one they mean.
+    const moneyTarget = readMoneyTarget(submitted);
+    if (moneyTarget) {
+      setIsChecking(true);
+      try {
+        const headers = await getAuthHeaders();
+        if (!headers.Authorization) {
+          setError(copy.needAuth);
+          return;
+        }
+        const response = await fetch('/api/v1/money/check', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ value: submitted }),
+        });
+        if (!response.ok) {
+          setMoneyError(mc.failed);
+          return;
+        }
+        const data = await response.json();
+        setMoney({
+          target: moneyTarget,
+          display: data?.display ?? formatMoneyTarget(moneyTarget),
+          count: Number(data?.reports?.count ?? 0),
+          firstAt: data?.reports?.firstAt ?? null,
+          lastAt: data?.reports?.lastAt ?? null,
+          reasons: data?.reports?.reasons ?? {},
+        });
+      } catch {
+        setMoneyError(mc.failed);
+      } finally {
+        setIsChecking(false);
+      }
+      return;
+    }
+    if (looksLikeMoneyTarget(submitted)) {
+      setMoneyError(mc.invalid);
+      return;
+    }
+
     let parsed: URL;
     try {
       parsed = new URL(submitted);
@@ -601,9 +654,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-black uppercase tracking-widest text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-            {isChecking ? copy.checking : copy.button}
+            {isChecking ? copy.checking : readMoneyTarget(url.trim()) ? mc.check : copy.button}
           </button>
         </form>
+
+        <p className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/35' : 'text-slate-400'}`}>
+          {mc.placeholder}
+        </p>
 
         {!online && (
           <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-400">
@@ -618,6 +675,92 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           <p role="alert" className="text-xs font-bold text-rose-400">
             {error}
           </p>
+        )}
+
+        {moneyError && (
+          <p role="alert" className="text-xs font-bold text-rose-400">
+            {moneyError}
+          </p>
+        )}
+
+        {/* A phone number or an account: a count of reports and their dates.
+            Never a verdict on the person behind the number. */}
+        {money && (
+          <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className={`text-xl font-black ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-white' : 'text-slate-900')}`}>
+                {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
+              </p>
+              <span className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-400'}`}>
+                {money.target.kind === 'phone' ? mc.tab : mc.tab}
+              </span>
+            </div>
+            <p className={`text-sm ${dark ? 'text-white/60' : 'text-slate-600'}`}>{money.display}</p>
+
+            {money.count > 0 ? (
+              <>
+                <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                  {mc.dates
+                    .replace('{first}', money.firstAt ? new Date(money.firstAt).toLocaleDateString() : '—')
+                    .replace('{last}', money.lastAt ? new Date(money.lastAt).toLocaleDateString() : '—')}
+                </p>
+                <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                  {mc.reasons.replace(
+                    '{list}',
+                    Object.entries(money.reasons)
+                      .sort((a, b) => Number(b[1]) - Number(a[1]))
+                      .slice(0, 2)
+                      .map(([reason, n]) => `${mc.reasons_[reason] ?? reason} (${n})`)
+                      .join(', '),
+                  )}
+                </p>
+              </>
+            ) : (
+              <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>{mc.noReportsNote}</p>
+            )}
+
+            {reported ? (
+              <p className={`text-xs font-bold ${dark ? 'text-emerald-300' : 'text-emerald-600'}`}>{mc.thanks}</p>
+            ) : pickingReason ? (
+              <div className="space-y-2">
+                <p className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
+                <div className="flex flex-wrap gap-2">
+                  {REPORT_REASONS.map((reason) => (
+                    <button
+                      key={reason}
+                      onClick={async () => {
+                        try {
+                          const headers = await getAuthHeaders();
+                          const response = await fetch('/api/v1/money/report', {
+                            method: 'POST',
+                            headers,
+                            body: JSON.stringify({ value: money.target.value, reason }),
+                          });
+                          if (response.ok || response.status === 429) setReported(true);
+                          else setMoneyError(mc.failed);
+                        } catch {
+                          setMoneyError(mc.failed);
+                        }
+                        setPickingReason(false);
+                      }}
+                      className={`rounded-xl px-3 py-2 text-xs font-bold ${dark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      {mc.reasons_[reason] ?? reason}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setPickingReason(true)}
+                className={`rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest ${dark ? 'bg-white/10 text-white' : 'bg-slate-900 text-white'}`}
+              >
+                {mc.reportButton}
+              </button>
+            )}
+
+            <p className={`text-[11px] leading-relaxed ${dark ? 'text-white/35' : 'text-slate-400'}`}>{mc.dispute}</p>
+          </div>
         )}
 
         <AnimatePresence>

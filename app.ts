@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import express from "express";
+import { createHash } from "node:crypto";
 
 // ---------------------------------------------------------------------
 // Secure Supabase Backend Client
@@ -43,6 +44,7 @@ function getSupabaseAdmin(): SupabaseClient {
 
 import { analyzeUrlSignals, assertPublicHost, threatLookupKeys, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
+import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
 import { whoisCreationDate } from "./domain-age.js";
 import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
@@ -477,6 +479,97 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     } catch (error: any) {
       console.error("[Sussbury Offline Filter]:", error?.message || error);
       return res.status(503).json({ success: false, message: "The offline copy is not available right now." });
+    }
+  });
+
+  // Reports against a phone number or a bank account, before someone sends
+  // money. The wording is the feature: a count and dates, never a verdict on a
+  // person. The reporter's identity is hashed for the rate limit and never
+  // stored or shown.
+  const moneyLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 60, keyPrefix: "money" });
+
+  const reporterKeyFor = (userId: string): string =>
+    createHash("sha256")
+      .update(`${userId}:${process.env.MONEY_REPORT_PEPPER ?? "sussbury"}`)
+      .digest("hex")
+      .slice(0, 32);
+
+  app.post("/api/v1/money/check", moneyLimiter, async (req, res) => {
+    const user = await authenticateUser(req, res);
+    if (!user) return;
+
+    const target = readMoneyTarget(String(req.body?.value ?? ""));
+    if (!target) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a Moroccan phone number or a 24-digit account number.",
+      });
+    }
+
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data, error } = await supabase.rpc("money_report_summary", { p_value: target.value });
+      if (error) throw new Error(error.message);
+      const summary = (data ?? {}) as { count?: number; first?: string; last?: string; reasons?: Record<string, number> };
+      return res.json({
+        success: true,
+        kind: target.kind,
+        value: target.value,
+        display: formatMoneyTarget(target),
+        reports: {
+          count: Number(summary.count ?? 0),
+          firstAt: summary.first ?? null,
+          lastAt: summary.last ?? null,
+          reasons: summary.reasons ?? {},
+        },
+      });
+    } catch (error: any) {
+      console.error("[Sussbury Money Check]:", error?.message || error);
+      return res.status(503).json({ success: false, message: "The check could not run. Try again in a moment." });
+    }
+  });
+
+  app.post("/api/v1/money/report", moneyLimiter, async (req, res) => {
+    const user = await authenticateUser(req, res);
+    if (!user) return;
+
+    const target = readMoneyTarget(String(req.body?.value ?? ""));
+    const reason = String(req.body?.reason ?? "");
+    if (!target) {
+      return res.status(400).json({ success: false, message: "Enter a Moroccan phone number or a 24-digit account number." });
+    }
+    if (!isReportReason(reason)) {
+      return res.status(400).json({ success: false, message: "Choose one of the listed reasons." });
+    }
+
+    try {
+      const supabase = getSupabaseAdmin();
+      const reporter = reporterKeyFor(user.id);
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: recent, error: recentError } = await supabase.rpc("money_reports_recent", {
+        p_reporter: reporter,
+        p_since: since,
+      });
+      if (recentError) throw new Error(recentError.message);
+      if (!canFileReport(Number(recent ?? 0))) {
+        return res.status(429).json({
+          success: false,
+          message: "You have filed several reports today. Try again tomorrow.",
+        });
+      }
+
+      const { error: insertError } = await supabase.from("money_reports").insert({
+        target_kind: target.kind,
+        target_value: target.value,
+        reason,
+        reporter_key: reporter,
+      });
+      if (insertError) throw new Error(insertError.message);
+
+      return res.status(201).json({ success: true, kind: target.kind, value: target.value, display: formatMoneyTarget(target) });
+    } catch (error: any) {
+      console.error("[Sussbury Money Report]:", error?.message || error);
+      return res.status(503).json({ success: false, message: "The report could not be saved. Try again in a moment." });
     }
   });
 
