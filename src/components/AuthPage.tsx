@@ -6,6 +6,10 @@ import { translations, AppLanguage } from '../constants/translations';
 
 interface AuthPageProps {
   language: Exclude<AppLanguage, 'Auto'>;
+  // The wordmark is artwork with a colour baked in, so this page has to know
+  // which ground it is standing on. In light mode the dark-ground file is
+  // cream on cream and all but disappears.
+  dark?: boolean;
   onSuccess: () => void;
   onLanguageChange?: (language: Exclude<AppLanguage, 'Auto'>) => void;
 }
@@ -35,7 +39,7 @@ const SussburyLogo = ({ className = "" }: { className?: string }) => (
   </div>
 );
 
-export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProps) => {
+export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }: AuthPageProps) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -184,7 +188,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
           {/* The stacked lockup with the chosen tagline sits here, above the
               form, where the promise matters most. */}
           <div className="mb-6 flex flex-col items-center text-center">
-            <img src="/brand/stacked-dark.svg" alt="Sussbury" width={129} height={50} className="h-auto w-[129px] select-none" />
+            <img src={dark ? '/brand/stacked-dark.svg' : '/brand/stacked-light.svg'} alt="Sussbury" width={129} height={50} className="h-auto w-[129px] select-none" />
             <p dir="rtl" className="mt-2.5 text-xs text-[var(--sussbury-text-muted)]" style={{ fontFamily: 'var(--sussbury-font-ar)' }}>
               شوف قبل ما تثق
             </p>

@@ -1315,7 +1315,7 @@ export default function App() {
       <PendingShareRedirect userId={user?.id} />
       <Routes>
         <Route path="/share" element={<ShareTargetPage user={user} language={currentLanguage} />} />
-        <Route path="/reset-password" element={<ResetPasswordPage isRtl={currentLanguage === 'Arabic'} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage isRtl={currentLanguage === 'Arabic'} dark={theme === 'dark'} />} />
         <Route
           path="/"
           element={
@@ -1331,6 +1331,7 @@ export default function App() {
             ) : (
               <AuthPage
                 language={currentLanguage}
+                dark={theme === 'dark'}
                 onLanguageChange={(next) => setLanguage(next)}
                 onSuccess={() => {
                   supabase.auth.getSession().then(({ data: { session } }) => {

@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 // on the old blue palette - blue links, a white card floating on a coloured
 // gradient, pill inputs and a shadow - so it is written here on the tokens the
 // rest of the app uses: one flat surface, one jade primary, no gradients.
-export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
+export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: boolean; dark?: boolean }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -45,7 +45,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
     <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-[420px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <img src="/brand/stacked-dark.svg" alt="Sussbury" width={180} height={180} className="h-auto w-[180px] select-none" />
+          <img src={dark ? '/brand/stacked-dark.svg' : '/brand/stacked-light.svg'} alt="Sussbury" width={129} height={50} className="h-auto w-[129px] select-none" />
         </div>
 
         <div className="rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
