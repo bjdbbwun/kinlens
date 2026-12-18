@@ -16,6 +16,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
+import { isVerifiedBrandDomain } from "./src/lib/verified-brand-domains.js";
 import { detectWalletAddresses, detectWalletDemand, firstWalletAddress } from "./src/lib/wallet.js";
 
 export type SignalSeverity = "proof" | "high" | "medium" | "low" | "info";
@@ -668,9 +669,12 @@ const BRAND_HOSTS: Record<string, string[]> = {
 export function isBrandOwnedHost(host: string): string | null {
   const hostname = host.toLowerCase().replace(/\.$/, "");
   const registrable = registrableDomain(hostname);
+  // Only a domain that has been proven to belong to the brand counts. The registry
+  // is where we look for candidates; this is where ownership is decided.
   for (const [brand, owned] of Object.entries(BRAND_HOSTS)) {
     for (const domain of owned) {
-      if (hostname === domain || hostname.endsWith("." + domain) || registrable === domain) return brand;
+      const candidate = hostname === domain || hostname.endsWith("." + domain) || registrable === domain;
+      if (candidate && isVerifiedBrandDomain(registrable)) return brand;
     }
   }
   return null;
@@ -726,6 +730,10 @@ export function typosquatBrand(host: string): string | null {
     for (const label of candidates) {
       // A whole token: paypal, paypal-login, secure-paypal, paypal1.example.ma
       const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
+      // The brand's own name, alone, on a domain we cannot prove: that is unproven,
+      // not an imitation. amazon.co.uk is not a scam because we have not verified
+      // Amazon's UK domain yet.
+      if (tokens.length === 1 && tokens[0] === brand && !isVerifiedBrandDomain(registrable)) continue;
       if (tokens.includes(brand)) return brand;
       if (label.startsWith(brand + "-") || label.startsWith(brand + "_") || label.endsWith("-" + brand) || label.endsWith("_" + brand)) {
         return brand;
