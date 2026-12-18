@@ -329,16 +329,18 @@ interface CheckResult {
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
 
-// The lockup is the outlined artwork: mark to the right of the Arabic wordmark,
-// Latin beneath. 148px by default and never below 120px, which is why the width
-// is fixed rather than fluid.
+// The wordmark is plain type: the Arabic set in IBM Plex Sans Arabic, the Latin
+// beneath it. No mark sits beside it any more, so the lockup is 2.58:1 rather
+// than the 2.95:1 the shield made it. The height is fixed at 50px, the height of
+// the old box, and the width follows from the ratio; nothing else in the bar
+// moves because the logo is alone on its side of the row.
 const AppLogo = ({ dark }: { dark: boolean }) => (
   <img
     src={dark ? '/brand/lockup-dark.svg' : '/brand/lockup-light.svg'}
     alt="Sussbury"
-    width={148}
+    width={129}
     height={50}
-    className="h-auto w-[148px] min-w-[120px] select-none"
+    className="h-[50px] w-auto min-w-[120px] select-none"
   />
 );
 

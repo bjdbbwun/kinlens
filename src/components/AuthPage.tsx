@@ -184,7 +184,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
           {/* The stacked lockup with the chosen tagline sits here, above the
               form, where the promise matters most. */}
           <div className="mb-6 flex flex-col items-center text-center">
-            <img src="/brand/stacked-dark.svg" alt="Sussbury" width={196} height={196} className="h-auto w-[196px] select-none" />
+            <img src="/brand/stacked-dark.svg" alt="Sussbury" width={196} height={76} className="h-auto w-[196px] select-none" />
             <p dir="rtl" className="mt-3 text-sm text-[var(--sussbury-text-muted)]" style={{ fontFamily: 'var(--sussbury-font-ar)' }}>
               شوف قبل ما تثق
             </p>

@@ -118,7 +118,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
             src={theme === 'dark' ? '/brand/stacked-dark.svg' : '/brand/stacked-light.svg'}
             alt="Sussbury"
             width={132}
-            height={132}
+            height={51}
             className="h-auto w-[132px] select-none"
           />
           <p dir="rtl" className="text-xs text-slate-500 dark:text-[var(--sussbury-text-muted)]" style={{ fontFamily: 'var(--sussbury-font-ar)' }}>
