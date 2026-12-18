@@ -44,6 +44,7 @@ function getSupabaseAdmin(): SupabaseClient {
 
 import { checkMessage } from "./src/lib/message-check.js";
 import { chainsMatching } from "./src/lib/wallet.js";
+import { regressions, verifyBrandDomains } from "./src/lib/brand-verification.js";
 import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, registrableDomain, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
@@ -1283,6 +1284,41 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       return res.json({ success: true });
     } catch (error: any) {
       return fail("unexpected", error?.message);
+    }
+  });
+
+
+  /**
+   * Monthly re-verification of brand domain ownership. A domain can change hands,
+   * and a stale ownership record is worse than none: it would let a domain we once
+   * proved keep passing as the brand's own after someone else bought it.
+   */
+  app.all("/api/v1/internal/verify-brands", async (req, res) => {
+    const secret = (process.env.CRON_SECRET ?? process.env.INGEST_SECRET)?.trim();
+    const presented = String(req.headers.authorization ?? "");
+    if (!secret || presented !== `Bearer ${secret}`) {
+      return res.status(401).json({ success: false, message: "Not authorized." });
+    }
+    try {
+      const rows = await verifyBrandDomains();
+      const proven = rows.filter((row) => row.proof !== "unproven");
+      const lost = regressions(rows);
+      if (lost.length > 0) {
+        await getSupabaseAdmin().from("feed_alerts").insert({
+          source: "brand-domains",
+          message: `Ownership could not be proven for ${lost.length} domain(s) that were proven last month: ${lost.slice(0, 20).join(", ")}`,
+          acknowledged: false,
+        });
+      }
+      return res.json({
+        success: true,
+        proven: proven.length,
+        unproven: rows.length - proven.length,
+        regressions: lost,
+        certificateProven: proven.filter((row) => row.proof.startsWith("certificate")).map((row) => `${row.domain}=${row.proof.slice(12)}`),
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, message: error?.message || "verification failed" });
     }
   });
 

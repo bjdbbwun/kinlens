@@ -623,7 +623,7 @@ const COMMERCIAL_BRANDS = ["paypal", "amazon", "apple", "microsoft", "netflix", 
 // copying it. The markets the product serves are represented, not only the US.
 const BRANDS = [...COMMERCIAL_BRANDS, ...Object.keys(GOVERNMENT_BRANDS)];
 
-const BRAND_HOSTS: Record<string, string[]> = {
+export const BRAND_HOSTS: Record<string, string[]> = {
   paypal: ["paypal.com", "paypal.co.uk", "paypal.de", "paypal.fr", "paypal.es", "paypal.it", "paypal.nl",
     "paypal.ca", "paypal.com.au", "paypal.com.br", "paypal.com.mx", "paypal.me", "paypalobjects.com"],
   netflix: ["netflix.com", "netflix.co.uk", "netflix.de", "netflix.fr", "netflix.es", "netflix.nl", "netflix.ca"],
