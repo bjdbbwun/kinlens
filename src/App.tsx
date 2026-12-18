@@ -475,6 +475,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           checkedAt: new Date(),
           url: submitted.length > 80 ? `${submitted.slice(0, 77)}…` : submitted,
           signals: messageSignals,
+          kind: 'message',
         });
         return;
       }

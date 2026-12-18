@@ -18,7 +18,7 @@ import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js"
 import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
 import { detectWalletAddresses, detectWalletDemand, firstWalletAddress } from "./src/lib/wallet.js";
 
-export type SignalSeverity = "high" | "medium" | "low" | "info";
+export type SignalSeverity = "proof" | "high" | "medium" | "low" | "info";
 
 export interface Signal {
   code: string;
@@ -193,6 +193,90 @@ const SCAM_PHRASES: { label: string; pattern: RegExp }[] = [
  * connect a wallet, to send or deposit to the address, promised a return, or
  * hurried along by a countdown. The address is the prop; this is the script.
  */
+
+// ---------------------------------------------------------------------------
+// Where the form sends, and the asks no legitimate service ever makes.
+// ---------------------------------------------------------------------------
+
+/** Third parties that legitimately receive form posts. */
+const FORM_RECEIVER_ALLOWLIST = [
+  "stripe.com", "paypal.com", "google.com", "gstatic.com", "recaptcha.net", "hcaptcha.com",
+  "mailchimp.com", "list-manage.com", "hubspot.com", "hsforms.net", "salesforce.com", "typeform.com",
+  "formspree.io", "netlify.com", "shopify.com", "klaviyo.com", "sendgrid.net", "auth0.com",
+  "okta.com", "microsoftonline.com", "amazonaws.com", "cloudflare.com", "zendesk.com", "intercom.io",
+];
+
+export interface FormFact {
+  action: string;
+  host: string;
+  hasPassword: boolean;
+}
+
+/** Every form on the page, with the host its action resolves to. */
+export function formsInPage(html: string, pageUrl: string): FormFact[] {
+  const forms: FormFact[] = [];
+  let page: URL;
+  try { page = new URL(pageUrl); } catch { return forms; }
+  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const attrs = match[1] || "";
+    const body = match[2] || "";
+    const actionMatch = attrs.match(/action\s*=\s*["']([^"']*)["']/i);
+    const action = actionMatch?.[1] ?? "";
+    let host = page.hostname.toLowerCase();
+    if (action) {
+      try { host = new URL(action, page).hostname.toLowerCase(); } catch { host = page.hostname.toLowerCase(); }
+    }
+    const hasPassword = /type\s*=\s*["']password["']/i.test(body);
+    forms.push({ action, host, hasPassword });
+  }
+  return forms;
+}
+
+/**
+ * A form that sends what you type somewhere else, on a page that claims to be
+ * someone. The allowlist is small and explicit: an unknown third party is the
+ * finding, not an assumption of innocence.
+ */
+export function offsiteFormFinding(
+  forms: FormFact[],
+  pageHost: string,
+  brand: string | null,
+): { host: string; hasPassword: boolean; proof: boolean } | null {
+  const pageDomain = registrableDomain(pageHost);
+  for (const form of forms) {
+    const host = form.host;
+    const domain = registrableDomain(host);
+    if (domain === pageDomain) continue;
+    if (FORM_RECEIVER_ALLOWLIST.some((allowed) => domain === allowed || domain.endsWith("." + allowed))) continue;
+    if (brand && (BRAND_HOSTS[brand] ?? []).includes(domain)) continue;
+    return { host: domain, hasPassword: form.hasPassword, proof: Boolean(brand) };
+  }
+  return null;
+}
+
+// The ask, not the word: a warning never to share it must stay clean.
+const SEED_PHRASE = /\b(enter|type|paste|provide|give|confirm|verify|submit|input)\b[\s\S]{0,60}?\b(seed|recovery|secret|mnemonic)\s+(phrase|words)\b|\b(enter|type|paste|provide|confirm)\b[\s\S]{0,40}?\b(12|24)[- ]word\s+(phrase|seed)\b/i;
+const CARD_PIN = /\b(enter|confirm|verify|type)\b[^.!?]{0,40}\b(card\s+)?pin\b|\bpin\s+(code\s+)?(for|of)\s+your\s+card\b/i;
+const GIFT_CARD_PAYMENT = /\b(gift\s?card|voucher)\s+(code|number)\b[^.!?]{0,40}\b(pay|payment|settle|clear|release)\b|\bpay\b[^.!?]{0,30}\bwith\s+(a\s+)?(gift\s?card|voucher)\b/i;
+const REMOTE_INSTALL = /\b(install|download|run)\b[^.!?]{0,40}\b(anydesk|teamviewer|logmein|supremo|rustdesk|screenconnect|gotoassist)\b/i;
+const CRYPTO_PAYMENT = /\b(pay|send|deposit|transfer)\b[\s\S]{0,40}?\b(bitcoin|btc|ethereum|eth|usdt|usdc|crypto|wallet)\b/i;
+
+/**
+ * The asks that are verdicts rather than signals: no legitimate service asks for
+ * a seed phrase or a card PIN, or wants to be paid in a gift card code. Each one
+ * requires the ask, not the bare word, so "forgot your PIN?" stays clean.
+ */
+export function detectProofAsk(text: string): { code: string; detail: string } | null {
+  if (SEED_PHRASE.test(text)) return { code: "PROOF_SEED_PHRASE", detail: "seed phrase" };
+  if (CARD_PIN.test(text)) return { code: "PROOF_CARD_PIN", detail: "card PIN" };
+  if (GIFT_CARD_PAYMENT.test(text)) return { code: "PROOF_GIFT_CARD_PAYMENT", detail: "gift card payment" };
+  if (REMOTE_INSTALL.test(text)) return { code: "PROOF_REMOTE_INSTALL", detail: "remote access install" };
+  if (CRYPTO_PAYMENT.test(text) && /\b(0x[a-fA-F0-9]{40}|bc1[a-z0-9]{25,62})\b/.test(text)) {
+    return { code: "PROOF_CRYPTO_PAYMENT", detail: "crypto payment" };
+  }
+  return null;
+}
+
 // The remote-access products used to take over a machine, and the words that
 // make a phone number on a page into a support scam rather than a shop's
 // helpline.
@@ -639,6 +723,8 @@ export interface PageFacts {
   text: string;
   hiddenEmbed: boolean;
   offsitePayment: boolean;
+  /** The body as fetched, for the form parser. */
+  html?: string;
 }
 
 /**
@@ -768,6 +854,7 @@ export async function inspectPage(
         facts.crossOriginForm = detectCrossOriginForm(body, current);
         facts.title = pageTitle(body);
         facts.text = pageText(body);
+        facts.html = body;
         facts.hiddenEmbed = detectHiddenEmbed(body);
         facts.offsitePayment = detectOffsitePayment(body);
       }
@@ -874,7 +961,7 @@ async function fetchPage(url: string, pinned: PinnedAddress, bodyTimeoutMs: numb
   throw lastError ?? new Error("PAGE_FETCH_FAILED");
 }
 
-const SEVERITY_WEIGHT: Record<SignalSeverity, number> = { high: 40, medium: 15, low: 5, info: 0 };
+const SEVERITY_WEIGHT: Record<SignalSeverity, number> = { proof: 100, high: 40, medium: 15, low: 5, info: 0 };
 
 /**
  * The one place a verdict is decided.
@@ -903,13 +990,17 @@ export function decideVerdict(
     signals.filter((signal) => CONTENT_SIGNAL_CODES.has(signal.code)).map((signal) => signal.code),
   ).size >= 3;
 
+  // A proof finding is not weighed against anything: a page that asks for a seed
+  // phrase is a scam even if every other signal is clean.
+  const proof = signals.some((signal) => signal.severity === "proof");
+
   let verdict: SignalReport["verdict"];
-  if (externalEvidence || score >= 70 || (contentAgreement && pageReached && score >= 45)) verdict = "dangerous";
+  if (proof || externalEvidence || score >= 70 || (contentAgreement && pageReached && score >= 45)) verdict = "dangerous";
   else if (score >= 25) verdict = "suspicious";
   else if (!pageReached || sourcesFailed.length > 0) verdict = "unknown";
   else verdict = "safe";
 
-  const riskScore = verdict === "unknown" ? null : verdict === "safe" ? Math.min(score, 15) : score;
+  const riskScore = verdict === "unknown" ? null : verdict === "safe" ? Math.min(score, 15) : proof ? 100 : score;
   return { verdict, riskScore };
 }
 
@@ -1103,6 +1194,19 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
       } else {
         signals.push({ code: "CONTENT_WALLET_ADDRESS", severity: "info", params: { chain: wallets[0].chain } });
       }
+    }
+    const proofAsk = detectProofAsk(page.text);
+    if (proofAsk) {
+      signals.push({ code: proofAsk.code, severity: "proof", params: { detail: proofAsk.detail } });
+    }
+    const pageBrand = namedBrand ?? typosquatBrand(host);
+    const offsite = offsiteFormFinding(formsInPage(page.html ?? "", url), host, pageBrand);
+    if (offsite) {
+      signals.push({
+        code: offsite.proof ? "CONTENT_FORM_OFFSITE_BRAND" : "CONTENT_FORM_OFFSITE",
+        severity: offsite.proof ? "proof" : offsite.hasPassword ? "high" : "medium",
+        params: { host: offsite.host },
+      });
     }
     const support = detectRemoteAccessSupport(page.text);
     if (support) {
