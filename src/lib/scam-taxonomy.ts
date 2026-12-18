@@ -368,7 +368,7 @@ export function matchScam(signals: ScamSignal[]): ScamCategory | null {
  */
 const NAME_AR: Record<string, string> = {
   'phishing': 'صفحة دخول مزيفة',
-  'tech-support': 'مكالمة مزيفة ديال الدعم التقني',
+  'tech-support': 'مكالمة مزيفة للدعم التقني',
   'investment': 'فرصة استثمار مزيفة',
   'personal-data-breach': 'صفقة معلومات مسروقة',
   'romance': 'قصة حب ولا صداقة مزيفة',
@@ -377,7 +377,7 @@ const NAME_AR: Record<string, string> = {
   'government-impersonation': 'محاولة انتحال صفة الحكومة',
   'identity-theft': 'سرقة الهوية',
   'card-fraud': 'عملية نصب بالكارط البنكية',
-  'business-email-compromise': 'عملية اختراق إيميل ديال الشركة',
+  'business-email-compromise': 'اختراق بريد الشركة',
   'employment': 'خدمة مزيفة',
   'prize': 'جائزة ما شاركتيش فيها',
   'real-estate': 'عملية نصب فالكرا ولا فالعقار',
@@ -385,13 +385,13 @@ const NAME_AR: Record<string, string> = {
   'harassment': 'حملة تحرش',
   'overpayment': 'عملية نصب بالخلاص الزايد',
   'ransomware': 'هجمة فدية',
-  'data-breach': 'عملية تسريب ديال المعلومات',
+  'data-breach': 'تسريب المعلومات',
   'violence-threat': 'محاولة تهديد بالعنف',
   'counterfeit': 'سلعة مقلدة ولا مكركة',
-  'sim-swap': 'سرقة الشريحة ديال التيليفون',
+  'sim-swap': 'سرقة شريحة الهاتف',
   'malware': 'هجمة فيروس',
   'charity': 'جمعية خيرية مزيفة',
-  'botnet': 'شبكة ديال أجهزة مخترقة',
+  'botnet': 'شبكة أجهزة مخترقة',
 };
 
 /** The same loss, in the units a Darija sentence uses. The figure does not move. */
@@ -414,7 +414,7 @@ export function scamLine(category: ScamCategory, language = 'English'): string {
     // The source is Latin, and a Latin run inside an Arabic sentence breaks
     // across the brackets when the line wraps. The sentence stops at the
     // figure; the citation is its own left-to-right line in the card.
-    return `هادي ${name}. الناس اللي فوق 60 عام خسرو ${formatLossAr(category.losses2025)} فيها فـ2025.`;
+    return `${name}: خسر من هم فوق 60 عاماً ${formatLossAr(category.losses2025)} بسببه في 2025.`;
   }
   return `This is ${category.name}. People over 60 lost ${formatLoss(category.losses2025)} to it in 2025.`;
 }

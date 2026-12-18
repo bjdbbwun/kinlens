@@ -31,7 +31,7 @@ test('a Darija reader gets the whole line in Darija, with the same figure', () =
   assert.ok(category);
   assert.equal(
     scamLine(category, 'Arabic'),
-    'هادي صفحة دخول مزيفة. الناس اللي فوق 60 عام خسرو $77 مليون فيها فـ2025.',
+    'صفحة دخول مزيفة: خسر من هم فوق 60 عاماً $77 مليون بسببه في 2025.',
   );
 });
 

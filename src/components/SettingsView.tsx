@@ -33,7 +33,7 @@ const COPY = {
     light: 'فاتح',
     dark: 'غامق',
     help: 'المساعدة',
-    logout: 'خروج',
+    logout: 'تسجيل الخروج',
     unknownUser: 'أنت',
   },
 };

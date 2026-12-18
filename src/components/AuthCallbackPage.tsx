@@ -24,11 +24,11 @@ export default function AuthCallbackPage() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-[var(--sussbury-ground)] flex flex-col items-center justify-center font-sans text-[var(--sussbury-accent)] font-normal gap-6">
+    <div className="min-h-screen bg-[var(--sussbury-ground)] flex flex-col items-center justify-center font-sans text-[var(--sussbury-accent)] font-normal gap-6" dir="rtl">
       <Loader2 className="w-16 h-16 animate-spin" />
       <div className="flex flex-col items-center gap-2">
-        <span>Signing you in...</span>
-        <span className="text-xs text-[var(--sussbury-text-muted)] font-normal">This takes a moment.</span>
+        <span>جارٍ تسجيل الدخول…</span>
+        <span className="text-xs text-[var(--sussbury-text-muted)] font-normal">لحظة.</span>
       </div>
     </div>
   );

@@ -399,7 +399,7 @@ export const translations: Record<string, any> = {
 translations.Arabic = {
   ...translations.English,
 
-    tagline: "حماية رقمية بسيطة ليك وللعائلة ديالك.",
+    tagline: "حماية رقمية بسيطة لك ولعائلتك.",
     slogan: "تحقق قبل ما تثق.",
     engine: "سوسبري",
     scanner: "التحقق",

@@ -292,47 +292,47 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'السجل',
     tabFamily: 'العائلة',
     tabSettings: 'الإعدادات',
-    title: 'تحقق قبل ما تثق',
+    title: 'تحقق قبل أن تثق',
     subtitle: productLine('Arabic'),
-    placeholder: 'https://example.com ولا 0x742d35Cc…',
+    placeholder: 'https://example.com أو 0x742d35Cc…',
     button: 'تحقق',
-    checking: 'كنتحققو…',
+    checking: 'جارٍ التحقق…',
     safe: 'سالم',
     suspicious: 'مشبوه',
     dangerous: 'خطر',
-    unknown: 'ما قدرناش نتحققو',
+    unknown: 'تعذر التحقق',
     score: 'درجة الخطر',
-    reasons: 'علاش',
-    nextSteps: 'شنو دير دابا',
-    nextSafe: 'ما كاين حتى شي حاجة تديرها. ولكن شوف العنوان مزيان قبل ما تكتب شي كلمة سر.',
-    whySafe: 'ما لقينا والو. الرابط تقارن مع لوائح النصب العمومية، التحويلات ديالو، HTTPS، وشنو كتطلب الصفحة.',
+    reasons: 'السبب',
+    nextSteps: 'ما العمل الآن',
+    nextSafe: 'لا شيء عليك فعله. لكن اقرأ العنوان جيداً قبل أن تكتب أي كلمة مرور.',
+    whySafe: 'لم نجد شيئاً. قارنّا الرابط بقوائم الاحتيال العامة، وتحويلاته، وHTTPS، وما تطلبه الصفحة.',
     noteLabel: 'ملاحظة',
-    nextSuspicious: 'ما تدخلش كلمات السر ولا معلومات البنك. حل الموقع بالعنوان ديالك، ولا سول اللي صيفط ليك الرابط.',
-    nextDangerous: 'ما تحلوش. حيد الرسالة، وقول للي صيفطها بلي الرابط ديالو ماشي مأمون.',
-    nextDangerousMessage: 'ما تجاوبش وما تصيفطش فلوس. حيد الرسالة، وحظر الرقم اللي جات منو.',
-    deleteTitle: 'حيد الحساب ديالي',
-    deleteSentence: 'هادشي كيحيد الحساب ديالك وكلشي فيه: الملف ديالك، كل تحقيق درتيه، الأسباب اللي وراه، جهات الاتصال الموثوقة، والتنبيهات ديالك. ما يمكنش نرجعوه.',
-    deleteButton: 'حيد كلشي',
-    deleteCancel: 'خلي الحساب ديالي',
-    deletedTitle: 'الحساب تحيد',
-    deletedBody: 'كلشي كان هنا مشى. تسدّيتي. إلا سجلتي من جديد كتبدا من الصفر.',
-    nextUnknown: 'تعامل مع هاد الرابط بحذر حتى تقدر تحقق فيه مرة أخرى.',
-    recent: 'آخر التحققات',
-    recentEmpty: 'ما زال ما تحقق من حتى رابط.',
-    invalidUrl: 'هادشي ما كيبانش بحال عنوان ديال موقع. جرب شي حاجة بحال example.com، ولا لصق الرابط كامل.',
-    needAuth: 'دخل من جديد باش تحقق فالروابط.',
-    serviceDown: 'ما قدرناش نديرو التحقق. عاود جرب من بعد شوية.',
-    offlineHit: 'هاد العنوان كاين فالنسخة اللي بلا أنترنيت من {date}.',
-    offlineMiss: 'هاد العنوان ما كاينش فالنسخة اللي بلا أنترنيت من {date}. بلا اتصال ما يمكنش نتحققو فيه مزيان.',
-    offlineNoCopy: 'ما كايناش نسخة بلا أنترنيت فهاد الجهاز، يعني هاد الرابط ما تحققش.',
-    offlineNote: 'تحقق بلا أنترنيت على نسخة محفوظة من اللوائح العمومية. اتصل باش تحقق مباشرة.',
-    offlineCopyLabel: 'نسخة بلا أنترنيت من {date}',
-    exportCsv: 'صدر CSV',
-    clearHistory: 'حيد السجل',
-    emptyHistory: 'ما زال والو.',
-    help: 'كيفاش كيخدم',
+    nextSuspicious: 'لا تُدخل كلمات المرور ولا معلومات البنك. افتح الموقع بالعنوان الذي تعرفه، أو اسأل من أرسل لك الرابط.',
+    nextDangerous: 'لا تفتحه. احذف الرسالة، وأخبر المُرسل أن رابطه غير آمن.',
+    nextDangerousMessage: 'لا تُجب ولا ترسل مالاً. احذف الرسالة، واحظر الرقم الذي أتت منه.',
+    deleteTitle: 'حذف حسابي',
+    deleteSentence: 'سيُحذف حسابك وكل ما فيه: ملفك، وكل فحص قمت به، وأسبابه، وجهات الاتصال الموثوقة، وتنبيهاتك. لا يمكن استرجاعه.',
+    deleteButton: 'احذف كل شيء',
+    deleteCancel: 'أبقِ حسابي',
+    deletedTitle: 'تم حذف الحساب',
+    deletedBody: 'ذهب كل ما كان هنا. أُغلق حسابك. إذا سجلت من جديد تبدأ من الصفر.',
+    nextUnknown: 'تعامل مع هذا الرابط بحذر حتى تتمكن من التحقق منه مرة أخرى.',
+    recent: 'آخر الفحوصات',
+    recentEmpty: 'لم يُفحص أي رابط بعد.',
+    invalidUrl: 'هذا لا يبدو عنوان موقع. جرّب شيئاً مثل example.com، أو الصق الرابط كاملاً.',
+    needAuth: 'سجّل الدخول من جديد لفحص الروابط.',
+    serviceDown: 'تعذر إجراء الفحص. أعد المحاولة بعد قليل.',
+    offlineHit: 'هذا العنوان موجود في النسخة دون إنترنت من {date}.',
+    offlineMiss: 'هذا العنوان غير موجود في النسخة دون إنترنت من {date}. دون اتصال لا يمكن التحقق منه جيداً.',
+    offlineNoCopy: 'لا توجد نسخة دون إنترنت على هذا الجهاز، لذلك لم يُفحص هذا الرابط.',
+    offlineNote: 'فحص دون إنترنت على نسخة محفوظة من القوائم العامة. اتصل بالإنترنت للفحص المباشر.',
+    offlineCopyLabel: 'نسخة دون إنترنت من {date}',
+    exportCsv: 'تصدير CSV',
+    clearHistory: 'حذف السجل',
+    emptyHistory: 'لا شيء بعد.',
+    help: 'كيف يعمل',
     helpBody:
-      'كل رابط كيتقارن مع لوائح النصب العمومية، تاريخ تسجيل الدومين، التحويلات ديالو، شهادة HTTPS، وشنو كتطلب الصفحة. الحكم كيجي من هاد التحققات بوحدها. ملي تحقيق ما يقدرش يدوز، الرابط ما كيتسماش سالم.',
+      'يُقارن كل رابط بقوائم الاحتيال العامة، وتاريخ تسجيل النطاق، وتحويلاته، وشهادة HTTPS، وما تطلبه الصفحة. الحكم يأتي من هذه الفحوصات وحدها. إذا تعذر فحص، لا يُعدّ الرابط آمناً.',
   },
 };
 
@@ -346,9 +346,9 @@ const VERDICT_LINE: Record<string, { safe: string; dangerous: string; unknown: s
     unknown: 'We could not verify this link. Do not enter personal or banking information.',
   },
   Arabic: {
-    dangerous: 'هاد الرابط فيه علامات نصب. ما تدخلش معلومات وما تصيفطش فلوس.',
-    safe: 'الفحوصات اللي دارت ما لقاو حتى علامة خطر معروفة. بقى حذر من أي طلب مفاجئ.',
-    unknown: 'ما قدرناش نتحققو من هاد الرابط. ما تدخلش معلومات شخصية ولا بنكية.',
+    dangerous: 'هذا الرابط فيه علامات احتيال. لا تُدخل أي معلومات ولا ترسل مالاً.',
+    safe: 'الفحوصات التي جرت لم تجد أي علامة خطر معروفة. ابق حذراً من أي طلب مفاجئ.',
+    unknown: 'تعذر التحقق من هذا الرابط. لا تُدخل معلومات شخصية أو بنكية.',
   },
   French: {
     dangerous: "Ce lien présente des signes d'arnaque. Ne saisissez aucune information et n'envoyez pas d'argent.",
@@ -384,9 +384,9 @@ const INPUT_COPY: Record<string, { messageLabel: string; messagePlaceholder: str
   },
   Arabic: {
     messageLabel: 'الرسالة',
-    messagePlaceholder: 'لصق الرسالة كاملة بحال ما وصلاتك، من SMS ولا WhatsApp ولا الإيميل',
+    messagePlaceholder: 'الصق الرسالة كاملة كما وصلت، من SMS أو WhatsApp أو البريد',
     linkLabel: 'الرابط',
-    both: 'عمرتي الجوج، يعني كنفحصو الرسالة والرابط اللي فيها.',
+    both: 'الاثنان مملوءان، لذلك نفحص الرسالة والرابط الذي فيها.',
   },
   French: {
     messageLabel: 'Le message',
@@ -421,7 +421,7 @@ const DEAD_DOMAIN: Record<string, string> = {
   English:
     'That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.',
   Arabic:
-    'هاد الدومين ما كيحلش لأي عنوان. موقع تسد ما يمكنش نتحققو فيه، ودومين ديال نصب كيتسنّا هو براسو علامة بلي النصب كان حقيقي.',
+    'هذا النطاق لا يُحلَّل إلى أي عنوان. موقع أُغلق لا يمكن فحصه، واختفاء نطاق احتيالي بحد ذاته علامة على أن الاحتيال كان حقيقياً.',
   French:
     "Ce domaine ne résout vers aucune adresse. Un site retiré ne peut pas être vérifié, et un domaine d'arnaque qui disparaît est en soi un signe que l'arnaque était réelle.",
   Spanish:
@@ -547,7 +547,7 @@ interface CheckResult {
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
 
-// The wordmark is plain type: the Arabic set in IBM Plex Sans Arabic, the Latin
+// The wordmark is artwork, not type: the Arabic drawn above the Latin
 // beneath it. No mark sits beside it any more, so the lockup is 2.58:1 rather
 // than the 2.95:1 the shield made it. The height is fixed at 50px, the height of
 // the old box, and the width follows from the ratio; nothing else in the bar
@@ -1288,7 +1288,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                   <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <span className="truncate ">{row.content_preview || '—'}</span>
+                  <span dir="auto" className="min-w-0 flex-1 truncate">{row.content_preview || '—'}</span>
                   <span dir="ltr" className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
                     {row.timestamp.toLocaleString()}
                   </span>
@@ -1364,8 +1364,10 @@ function HistoryView({
                   <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <p className="min-w-0 flex-1 truncate text-sm text-[var(--sussbury-text)]">
-                    <span dir="auto">{row.content_preview || '—'}</span>
+                  <p className="min-w-0 flex-1 text-sm text-[var(--sussbury-text)]">
+                    <span dir="auto" className="inline-block max-w-full truncate align-bottom">
+                      {row.content_preview || '—'}
+                    </span>
                   </p>
                 </div>
                 {reason && (
@@ -1397,7 +1399,7 @@ interface DashboardProps {
 }
 
 function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: DashboardProps) {
-  const uiLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
+  const uiLanguage: UiLanguage = language === 'Auto' ? 'Arabic' : language;
   const copy = COPY[uiLanguage];
   const dark = theme === 'dark';
 
@@ -1770,7 +1772,7 @@ export default function App() {
     // Darija is the language this product is for, so it is where the app starts.
     // Once someone picks another one, the choice follows them to the next visit.
     try {
-      const saved = localStorage.getItem('sussbury_language');
+      const saved = localStorage.getItem('sussbury_language_v2');
       if (saved) return saved as AppLanguage;
     } catch {
       /* storage blocked: fall through to Darija */
@@ -1780,7 +1782,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('sussbury_language', language);
+      localStorage.setItem('sussbury_language_v2', language);
     } catch {
       /* storage blocked: the choice lasts this session */
     }
@@ -1831,7 +1833,7 @@ export default function App() {
     root.setAttribute('lang', rtl ? 'ar' : 'en');
   }, [language]);
 
-  const currentLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
+  const currentLanguage: UiLanguage = language === 'Auto' ? 'Arabic' : language;
 
   if (!isAuthReady) {
     return (

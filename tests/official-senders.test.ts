@@ -51,7 +51,7 @@ test('the sentence names the institution and says a match is not a sender', () =
 
   assert.match(line, /4747/);
   assert.match(line, /CIH/);
-  assert.match(line, /ما كيتبتش بلي الرسالة جات منهم/);
+  assert.match(line, /لا يثبت أن الرسالة منهم/);
 });
 
 test('a short code is a short code, not an incomplete mobile number', () => {
