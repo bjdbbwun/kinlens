@@ -1417,7 +1417,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
       dir={language === 'Arabic' ? 'rtl' : 'ltr'}
     >
       <header className="sticky top-0 z-30 border-b border-[var(--sussbury-header)] bg-[var(--sussbury-header)] text-[var(--sussbury-on-header)]">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <AppLogo />
 
           <div className="ms-auto flex items-center gap-1">
@@ -1450,7 +1450,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
             they move to the bar at the bottom of the page, where every one of
             them keeps its word: an icon alone never told anyone which tab was
             open, and two rows of icons in the header told them less. */}
-        <nav className="mx-auto hidden max-w-5xl gap-1 overflow-x-auto px-2 pb-2 sm:flex sm:justify-start">
+        <nav className="mx-auto hidden max-w-3xl gap-1 overflow-x-auto px-2 pb-2 sm:flex sm:justify-start">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1474,7 +1474,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
         </nav>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:py-8">
+      <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:py-8">
         {activeTab === 'scanner' && (
           <Scanner
             copy={copy}
@@ -1564,7 +1564,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
           by its word and a rule above it rather than by an icon alone. It sits
           under the page so the header stays a single row. */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] pb-[env(safe-area-inset-bottom)] sm:hidden">
-        <div className="mx-auto flex max-w-5xl items-stretch justify-between px-1">
+        <div className="mx-auto flex max-w-3xl items-stretch justify-between px-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
