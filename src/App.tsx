@@ -1125,7 +1125,13 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 pb-2">
+        {/* At phone widths the five tabs and their labels do not fit on one
+            row, and a row that scrolls sideways hides the tab you are on. Below
+            the small breakpoint the labels come off and the icons share the
+            width evenly, so every tab stays on screen and the active one is
+            never the one clipped. The label stays as the button's accessible
+            name. */}
+        <nav className="mx-auto flex max-w-5xl justify-between gap-1 overflow-x-auto px-2 pb-2 sm:justify-start">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1133,7 +1139,9 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[11px] font-normal transition ${
+                aria-label={tab.label}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-[11px] font-normal transition sm:px-3 sm:py-2 ${
  isActive
  ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]'
  : dark
@@ -1141,8 +1149,8 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
  : 'text-slate-500 hover:text-slate-900'
  }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                {tab.label}
+                <Icon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
           })}
