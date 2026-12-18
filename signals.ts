@@ -1302,6 +1302,18 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     });
   }
 
+  // 4d. A domain we have proven belongs to a brand does not need a body -------
+  // The ownership proof is the evidence: it required a redirect to the brand's
+  // primary domain, an address in their space, their nameservers, or an
+  // organisation-validated certificate in their name. A page we could not read on
+  // such a domain is not unknown; it is the brand's own site and we could not read
+  // it today. A domain that merely resembles a brand never reaches this: it has no
+  // ownership proof, so it goes through the full check.
+  if (ownedBrand && !page.reached) {
+    signals.push({ code: "OWNED_DOMAIN_NOT_READ", severity: "info", params: { brand: ownedBrand } });
+    return { signals, verdict: "safe", riskScore: 0, sourcesChecked, sourcesFailed };
+  }
+
   // 5. Verdict -----------------------------------------------------------
   if (signals.length === 0) signals.push({ code: "NO_SIGNALS", severity: "info" });
 

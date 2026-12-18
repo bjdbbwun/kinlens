@@ -60,3 +60,12 @@ test('the message path runs the same proof layer as the page path', async () => 
   const warning = checkMessage('Never share your recovery phrase with anyone, including us.', 'en');
   assert.notEqual(warning.verdict, 'dangerous');
 });
+
+test('a proven owner answers without a body; a lookalike never does', async () => {
+  const { isBrandOwnedHost } = await import('../signals.ts');
+  assert.equal(isBrandOwnedHost('google.com'), 'google');
+  assert.equal(isBrandOwnedHost('login.microsoftonline.com'), 'microsoft');
+  assert.equal(isBrandOwnedHost('google-login.example'), null);
+  assert.equal(isBrandOwnedHost('paypa1-secure.example'), null);
+  assert.equal(isBrandOwnedHost('chase-verify.example'), null);
+});
