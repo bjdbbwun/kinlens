@@ -744,12 +744,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           </div>
         )}
 
-        <AnimatePresence>
-          {result && meta && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
+        {result && meta && (
+            <div
               className={`rounded-2xl border-2 bg-[var(--sussbury-surface)] p-6 space-y-5 text-[var(--sussbury-text)] ${meta.tone}`}
             >
               <div className="flex items-center gap-4">
@@ -791,9 +787,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">{copy.nextSteps}</p>
                 <p className="text-sm font-normal leading-relaxed">{meta.next}</p>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </section>
 
       <ScamStatsPanel language={language} />

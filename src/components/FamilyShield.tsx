@@ -494,10 +494,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       {/* SOS Active Overlay Screen Siren */}
       <AnimatePresence>
         {sosTriggered && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden">
             {/* Visual Flashing Pulse element */}
             <div className="absolute inset-0 bg-[var(--sussbury-danger)]/10 animate-pulse pointer-events-none"/>
@@ -538,7 +535,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 {tLocal.cancelAlert}
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
@@ -848,10 +845,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               {/* The recorded alerts, as a list */}
               <AnimatePresence>
                 {aiReport && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.98 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
+                  <div
                     className="p-6 bg-[#0E1114] border border-[var(--sussbury-accent)]/20 rounded-3xl relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-48 h-48 bg-[var(--sussbury-accent)]/5 rounded-full blur-3xl pointer-events-none"/>
                     <button 
@@ -866,7 +860,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                     <div className="prose prose-invert max-w-none text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-normal">
                       {aiReport}
                     </div>
-                  </motion.div>
+                  </div>
                 )}
               </AnimatePresence>
             </div>

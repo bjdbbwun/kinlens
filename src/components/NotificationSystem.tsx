@@ -233,10 +233,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+          <div
             className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
  theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
           >
@@ -317,7 +314,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
             <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
               { 'View all alerts'}
             </button>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>
