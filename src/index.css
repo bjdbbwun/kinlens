@@ -6,6 +6,7 @@
   /* palette */
   --sussbury-ground: #0E1012;        /* page background */
   --sussbury-surface: #17191C;       /* cards, panels, inputs */
+  --sussbury-surface-raised: #1E2124; /* the one focal card on a screen */
   --sussbury-accent: #3FB8A0;        /* jade: the mark, links, focus, section numbers */
   --sussbury-text: #F2EFE9;          /* primary text, warm off-white */
   --sussbury-text-muted: #9A9FA3;    /* secondary text, hex values, captions */
@@ -63,6 +64,7 @@ html, body {
 :root.light, .light {
   --sussbury-ground: #F7F6F3;
   --sussbury-surface: #FFFFFF;
+  --sussbury-surface-raised: #FFFFFF;
   --sussbury-accent: var(--sussbury-accent-on-light);
   --sussbury-text: var(--sussbury-text-on-light);
   --sussbury-text-muted: var(--sussbury-text-muted-on-light);

@@ -1186,7 +1186,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
         {activeTab === 'family' && <FamilyShield language={uiLanguage} />}
 
         {activeTab === 'owner' && isOwner && (
-          <OwnerDashboard language={uiLanguage} dark={dark} />
+          <OwnerDashboard language={uiLanguage} dark={dark} onGoToCheck={() => setActiveTab('scanner')} />
         )}
 
         {activeTab === 'settings' && (

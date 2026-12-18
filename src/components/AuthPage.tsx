@@ -400,7 +400,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
                     <GoogleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-normal tracking-tight text-[var(--sussbury-text)]">Google</span>
+                <span className="text-[11px] font-normal text-[var(--sussbury-text)]">Google</span>
               </div>
               <div className="flex flex-col items-center gap-1.5">
                 <button
@@ -413,7 +413,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
                     <AppleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-normal tracking-tight text-[var(--sussbury-text)]">Apple</span>
+                <span className="text-[11px] font-normal text-[var(--sussbury-text)]">Apple</span>
               </div>
             </div>
             <div className="mt-6 text-center">

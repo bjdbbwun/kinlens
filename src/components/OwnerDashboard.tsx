@@ -11,7 +11,7 @@
 // and with prefers-reduced-motion nothing moves at all.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { getAuthHeaders } from '../lib/api';
 
 type Lang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
@@ -47,9 +47,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'Most reported numbers and accounts',
     feeds: 'Feed health',
     feedAlert: 'Feed problem',
-    reports: 'Reports per day',
+    reports: 'Reports',
     empty: 'Not enough data yet.',
-    emptyChart: 'No checks in this range yet. The chart will fill as links are checked.',
+    emptyChart: 'No checks in this range',
     emptyBrands: 'No brand imitations recorded this week.',
     emptyTargets: 'No reports have been filed yet.',
     emptyReports: 'No reports in this range.',
@@ -69,6 +69,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'no earlier period to compare',
     sparse: '{empty} of the {total} days had no checks.',
     off: 'off',
+    summary: '{checks} checks in the last {days} days · {rate} flagged dangerous · {brands} brands imitated · {feeds}',
+    summaryEmpty: 'No checks yet. Paste a link on the Check tab to start.',
+    feedsHealthy: 'all feeds healthy',
+    feedsSomeDown: '{n} feeds need attention',
+    dangerSub: 'Share of checks that came back dangerous',
+    checksSub: 'Every link checked, by day',
+    brandsSub: 'Which brand each dangerous link claimed to be',
+    reportsSub: 'Reports people filed, by day',
+    chartSub: 'Each bar is one day, split by what the check found',
+    firstPeriod: 'first period',
+    vs: 'vs the {days} days before',
+    perDay: 'about {n} a day on days with activity',
+    noActivity: 'no active days yet',
+    average: 'average {n} a day',
+    latest: 'latest',
+    emptyRun: '{empty} of the {total} days had no checks.',
+    reportsEmpty: 'Reports people file will appear here, with the number or account and the date.',
+    reportsGo: 'Check a link',
+    feedsLine: '{healthy} feeds healthy · {limited} with licence limits · {retired}',
+    showFeeds: 'Show the list',
+    hideFeeds: 'Hide the list',
+    total: 'Total',
+    activity: '{n} of {total} days had checks',
+    retiredWord: 'retired',
   },
   ar: {
     title: 'لوحة المالك',
@@ -80,9 +104,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'أكثر الأرقام والحسابات المُبلَّغ عنها',
     feeds: 'حالة المصادر',
     feedAlert: 'مشكلة في المصدر',
-    reports: 'التبليغات يومياً',
+    reports: 'التبليغات',
     empty: 'لا توجد بيانات كافية بعد.',
-    emptyChart: 'لا توجد فحوص في هذه المدة. سيمتلئ الرسم مع فحص الروابط.',
+    emptyChart: 'لا فحوص في هذه المدة',
     emptyBrands: 'لم يُسجَّل انتحال علامة هذا الأسبوع.',
     emptyTargets: 'لم يُقدَّم أي تبليغ بعد.',
     emptyReports: 'لا توجد تبليغات في هذه المدة.',
@@ -102,6 +126,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'لا توجد فترة سابقة للمقارنة',
     sparse: '{empty} من {total} يوماً بلا فحوص.',
     off: 'متوقف',
+    summary: '{checks} فحصاً في آخر {days} يوماً · {rate} منها خطير · {brands} علامات مُنتحَلة · {feeds}',
+    summaryEmpty: 'لا توجد فحوص بعد. الصق رابطاً في تبويب الفحص للبدء.',
+    feedsHealthy: 'كل المصادر تعمل',
+    feedsSomeDown: '{n} مصادر تحتاج انتباهاً',
+    dangerSub: 'نسبة الفحوص التي جاءت خطيرة',
+    checksSub: 'كل رابط تم فحصه، يوماً بيوم',
+    brandsSub: 'العلامة التي انتحلها كل رابط خطير',
+    reportsSub: 'التبليغات التي قدّمها الناس، يوماً بيوم',
+    chartSub: 'كل عمود يوم واحد، مقسّماً حسب نتيجة الفحص',
+    firstPeriod: 'الفترة الأولى',
+    vs: 'مقارنة بـ {days} يوماً قبلها',
+    perDay: 'نحو {n} يومياً في أيام النشاط',
+    noActivity: 'لا أيام نشاط بعد',
+    average: 'المتوسط {n} يومياً',
+    latest: 'الأحدث',
+    emptyRun: '{empty} من {total} يوماً بلا فحوص.',
+    reportsEmpty: 'ستظهر هنا التبليغات التي يقدّمها الناس، مع الرقم أو الحساب والتاريخ.',
+    reportsGo: 'افحص رابطاً',
+    feedsLine: '{healthy} مصادر تعمل · {limited} بقيود ترخيص · {retired}',
+    showFeeds: 'إظهار القائمة',
+    hideFeeds: 'إخفاء القائمة',
+    total: 'الإجمالي',
+    activity: '{n} من {total} يوماً فيها فحوص',
+    retiredWord: 'متوقف',
   },
   fr: {
     title: 'Tableau de bord du propriétaire',
@@ -114,9 +162,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'Numéros et comptes les plus signalés',
     feeds: 'État des sources',
     feedAlert: 'Problème de source',
-    reports: 'Signalements par jour',
+    reports: 'Signalements',
     empty: "Pas encore assez de données.",
-    emptyChart: 'Aucune vérification sur cette période. Le graphique se remplira au fil des vérifications.',
+    emptyChart: 'Aucune vérification sur cette période',
     emptyBrands: 'Aucune imitation de marque enregistrée cette semaine.',
     emptyTargets: "Aucun signalement pour l'instant.",
     emptyReports: 'Aucun signalement sur cette période.',
@@ -136,6 +184,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: "aucune période précédente à comparer",
     sparse: "{empty} jours sur {total} sans vérification.",
     off: 'désactivé',
+    summary: '{checks} vérifications sur les {days} derniers jours · {rate} signalées dangereuses · {brands} marques imitées · {feeds}',
+    summaryEmpty: "Aucune vérification pour l'instant. Collez un lien dans l'onglet Vérifier pour commencer.",
+    feedsHealthy: 'toutes les sources fonctionnent',
+    feedsSomeDown: '{n} sources à surveiller',
+    dangerSub: 'Part des vérifications revenues dangereuses',
+    checksSub: 'Toutes les vérifications, jour par jour',
+    brandsSub: 'La marque que chaque lien dangereux prétendait être',
+    reportsSub: 'Signalements déposés, jour par jour',
+    chartSub: 'Chaque barre est un jour, répartie selon le résultat',
+    firstPeriod: 'première période',
+    vs: 'contre les {days} jours précédents',
+    perDay: 'environ {n} par jour les jours actifs',
+    noActivity: "aucun jour d'activité",
+    average: 'moyenne de {n} par jour',
+    latest: 'dernier',
+    emptyRun: '{empty} des {total} jours sans vérification.',
+    reportsEmpty: 'Les signalements déposés apparaîtront ici, avec le numéro ou le compte et la date.',
+    reportsGo: 'Vérifier un lien',
+    feedsLine: '{healthy} sources en état · {limited} avec limites de licence · {retired}',
+    showFeeds: 'Afficher la liste',
+    hideFeeds: 'Masquer la liste',
+    total: 'Total',
+    activity: '{n} jours sur {total} avec des vérifications',
+    retiredWord: 'retiré',
   },
   es: {
     title: 'Panel del propietario',
@@ -148,9 +220,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'Números y cuentas más denunciados',
     feeds: 'Estado de las fuentes',
     feedAlert: 'Problema de fuente',
-    reports: 'Denuncias por día',
+    reports: 'Denuncias',
     empty: 'Todavía no hay datos suficientes.',
-    emptyChart: 'No hay comprobaciones en este periodo. El gráfico se llenará con las comprobaciones.',
+    emptyChart: 'Sin comprobaciones en este periodo',
     emptyBrands: 'No se ha registrado ninguna imitación de marca esta semana.',
     emptyTargets: 'Todavía no se ha enviado ninguna denuncia.',
     emptyReports: 'No hay denuncias en este periodo.',
@@ -170,6 +242,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'no hay periodo anterior con el que comparar',
     sparse: '{empty} de los {total} días sin comprobaciones.',
     off: 'desactivado',
+    summary: '{checks} comprobaciones en los últimos {days} días · {rate} marcadas como peligrosas · {brands} marcas imitadas · {feeds}',
+    summaryEmpty: 'Aún no hay comprobaciones. Pega un enlace en la pestaña Comprobar para empezar.',
+    feedsHealthy: 'todas las fuentes funcionan',
+    feedsSomeDown: '{n} fuentes necesitan atención',
+    dangerSub: 'Proporción de comprobaciones que salieron peligrosas',
+    checksSub: 'Todos los enlaces comprobados, día a día',
+    brandsSub: 'Qué marca decía ser cada enlace peligroso',
+    reportsSub: 'Denuncias enviadas, día a día',
+    chartSub: 'Cada barra es un día, dividida por lo que encontró la comprobación',
+    firstPeriod: 'primer periodo',
+    vs: 'frente a los {days} días anteriores',
+    perDay: 'unos {n} al día en días con actividad',
+    noActivity: 'aún no hay días con actividad',
+    average: 'media de {n} al día',
+    latest: 'último',
+    emptyRun: '{empty} de los {total} días sin comprobaciones.',
+    reportsEmpty: 'Las denuncias que envíe la gente aparecerán aquí, con el número o la cuenta y la fecha.',
+    reportsGo: 'Comprobar un enlace',
+    feedsLine: '{healthy} fuentes en orden · {limited} con límites de licencia · {retired}',
+    showFeeds: 'Ver la lista',
+    hideFeeds: 'Ocultar la lista',
+    total: 'Total',
+    activity: '{n} de {total} días con comprobaciones',
+    retiredWord: 'retirado',
   },
   de: {
     title: 'Eigentümer-Übersicht',
@@ -182,9 +278,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'Meistgemeldete Nummern und Konten',
     feeds: 'Zustand der Quellen',
     feedAlert: 'Quellenproblem',
-    reports: 'Meldungen pro Tag',
+    reports: 'Meldungen',
     empty: 'Noch nicht genug Daten.',
-    emptyChart: 'In diesem Zeitraum keine Prüfungen. Das Diagramm füllt sich mit den Prüfungen.',
+    emptyChart: 'Keine Prüfungen in diesem Zeitraum',
     emptyBrands: 'Diese Woche keine Markennachahmung erfasst.',
     emptyTargets: 'Es wurde noch nichts gemeldet.',
     emptyReports: 'Keine Meldungen in diesem Zeitraum.',
@@ -204,6 +300,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'kein früherer Zeitraum zum Vergleich',
     sparse: '{empty} von {total} Tagen ohne Prüfungen.',
     off: 'aus',
+    summary: '{checks} Prüfungen in den letzten {days} Tagen · {rate} als gefährlich eingestuft · {brands} Marken imitiert · {feeds}',
+    summaryEmpty: 'Noch keine Prüfungen. Füge im Tab Prüfen einen Link ein.',
+    feedsHealthy: 'alle Quellen laufen',
+    feedsSomeDown: '{n} Quellen brauchen Aufmerksamkeit',
+    dangerSub: 'Anteil der Prüfungen, die gefährlich ausgingen',
+    checksSub: 'Jeder geprüfte Link, Tag für Tag',
+    brandsSub: 'Welche Marke jeder gefährliche Link vorgab zu sein',
+    reportsSub: 'Eingegangene Meldungen, Tag für Tag',
+    chartSub: 'Jeder Balken ist ein Tag, geteilt nach dem Ergebnis',
+    firstPeriod: 'erster Zeitraum',
+    vs: 'gegen die {days} Tage davor',
+    perDay: 'etwa {n} pro Tag an aktiven Tagen',
+    noActivity: 'noch keine aktiven Tage',
+    average: 'im Schnitt {n} pro Tag',
+    latest: 'zuletzt',
+    emptyRun: '{empty} von {total} Tagen ohne Prüfung.',
+    reportsEmpty: 'Meldungen erscheinen hier, mit Nummer oder Konto und Datum.',
+    reportsGo: 'Link prüfen',
+    feedsLine: '{healthy} Quellen in Ordnung · {limited} mit Lizenzgrenzen · {retired}',
+    showFeeds: 'Liste zeigen',
+    hideFeeds: 'Liste ausblenden',
+    total: 'Gesamt',
+    activity: '{n} von {total} Tagen mit Prüfungen',
+    retiredWord: 'ausgemustert',
   },
   nl: {
     title: 'Eigenaarsoverzicht',
@@ -216,9 +336,9 @@ const COPY: Record<Lang, Record<string, string>> = {
     targets: 'Meest gemelde nummers en rekeningen',
     feeds: 'Status van de bronnen',
     feedAlert: 'Bronprobleem',
-    reports: 'Meldingen per dag',
+    reports: 'Meldingen',
     empty: 'Nog niet genoeg gegevens.',
-    emptyChart: 'Geen controles in deze periode. De grafiek vult zich met de controles.',
+    emptyChart: 'Geen controles in deze periode',
     emptyBrands: 'Deze week geen merknabootsing vastgelegd.',
     emptyTargets: 'Er is nog niets gemeld.',
     emptyReports: 'Geen meldingen in deze periode.',
@@ -238,6 +358,30 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'geen eerdere periode om mee te vergelijken',
     sparse: '{empty} van de {total} dagen zonder controles.',
     off: 'uit',
+    summary: '{checks} controles in de laatste {days} dagen · {rate} als gevaarlijk gemarkeerd · {brands} merken nagebootst · {feeds}',
+    summaryEmpty: 'Nog geen controles. Plak een link op het tabblad Controleren om te beginnen.',
+    feedsHealthy: 'alle bronnen werken',
+    feedsSomeDown: '{n} bronnen vragen aandacht',
+    dangerSub: 'Deel van de controles dat gevaarlijk uitviel',
+    checksSub: 'Elke gecontroleerde link, per dag',
+    brandsSub: 'Welk merk elke gevaarlijke link beweerde te zijn',
+    reportsSub: 'Meldingen van mensen, per dag',
+    chartSub: 'Elke balk is een dag, verdeeld naar wat de controle vond',
+    firstPeriod: 'eerste periode',
+    vs: 'tegen de {days} dagen ervoor',
+    perDay: 'ongeveer {n} per dag op actieve dagen',
+    noActivity: 'nog geen actieve dagen',
+    average: 'gemiddeld {n} per dag',
+    latest: 'laatst',
+    emptyRun: '{empty} van de {total} dagen zonder controle.',
+    reportsEmpty: 'Meldingen verschijnen hier, met het nummer of account en de datum.',
+    reportsGo: 'Een link controleren',
+    feedsLine: '{healthy} bronnen in orde · {limited} met licentiegrenzen · {retired}',
+    showFeeds: 'Lijst tonen',
+    hideFeeds: 'Lijst verbergen',
+    total: 'Totaal',
+    activity: '{n} van {total} dagen met controles',
+    retiredWord: 'buiten gebruik',
   },
 };
 
@@ -258,12 +402,34 @@ const VERDICT_COLOURS = {
   suspicious: 'var(--sussbury-text-muted)',
 };
 
+// ---------------------------------------------------------------------------
+// Numbers. One place decides how a figure is written, so the same count never
+// appears two ways on one page: grouped digits, and a short form only once the
+// number is big enough that the digits stop being readable.
+// ---------------------------------------------------------------------------
+const grouped = (value: number): string => Math.round(value).toLocaleString('en-US');
+
+function compact(value: number): string {
+  if (value < 10_000) return grouped(value);
+  if (value < 1_000_000) return `${(value / 1000).toFixed(value < 100_000 ? 1 : 0)}K`;
+  return `${(value / 1_000_000).toFixed(1)}M`;
+}
+
+// A percentage keeps a decimal only while it is small enough for the decimal to
+// mean something.
+function percent(part: number, whole: number): string {
+  if (whole === 0) return '—';
+  const value = (part / whole) * 100;
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)}%`;
+}
+
 interface Props {
   language: string;
   dark: boolean;
+  onGoToCheck?: () => void;
 }
 
-export function OwnerDashboard({ language, dark }: Props) {
+export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
   const copy = COPY[langOf(language)];
   const rtl = langOf(language) === 'ar';
   const [days, setDays] = useState(14);
@@ -271,6 +437,7 @@ export function OwnerDashboard({ language, dark }: Props) {
   const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
   const [brand, setBrand] = useState<string | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  const [feedsOpen, setFeedsOpen] = useState(false);
   const barsRef = useRef<Array<HTMLButtonElement | null>>([]);
 
   const load = useCallback(async (range: number, brandFilter: string | null) => {
@@ -340,19 +507,47 @@ export function OwnerDashboard({ language, dark }: Props) {
   if (state === 'forbidden') return null;
 
   const surface = 'rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5';
+  // One focal surface, one step lighter than the cards around it, so the eye
+  // has somewhere to land. A surface change, not a colour fill.
+  const focal = 'rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface-raised)] p-5';
   const muted = 'text-[var(--sussbury-text-muted)]';
+  const sub = 'mt-0.5 text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]';
+
+  const rows = data?.daily ?? [];
+  const activeDays = rows.filter((row) => row.dangerous + row.safe + row.unknown + row.suspicious > 0).length;
+  const brandCount = data?.brands.length ?? 0;
+  const reportsTotal = (data?.reportsDaily ?? []).reduce((n, row) => n + row.n, 0);
+  const enabledFeeds = (data?.feeds ?? []).filter((feed) => feed.enabled);
+  const healthyFeeds = enabledFeeds.filter((feed) => feed.ok).length;
+  const limitedFeeds = (data?.feeds ?? []).filter((feed) => !feed.enabled);
+  const retired = limitedFeeds.find((feed) => /retir/i.test(feed.licence ?? ''));
+  const averagePerActiveDay = activeDays === 0 ? 0 : Math.round(totals.all / activeDays);
+
+  const summary = totals.all === 0
+    ? copy.summaryEmpty
+    : copy.summary
+        .replace('{checks}', grouped(totals.all))
+        .replace('{days}', String(data?.days ?? days))
+        .replace('{rate}', percent(totals.dangerous, totals.all))
+        .replace('{brands}', String(brandCount))
+        .replace('{feeds}', healthyFeeds === enabledFeeds.length && enabledFeeds.length > 0 ? copy.feedsHealthy : copy.feedsSomeDown.replace('{n}', String(enabledFeeds.length - healthyFeeds)));
 
   return (
-    <div className="space-y-5" dir={rtl ? 'rtl' : 'ltr'}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl text-[var(--sussbury-text)]">{copy.title}</h1>
+    <div className="space-y-4" dir={rtl ? 'rtl' : 'ltr'}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl text-[var(--sussbury-text)]">{copy.title}</h1>
+          {state === 'ready' && data && (
+            <p className={`mt-1 text-xs leading-relaxed ${muted}`}>{summary}</p>
+          )}
+        </div>
         <div className="flex items-center gap-1 rounded-xl border border-[var(--sussbury-border)] p-1">
           {[7, 14, 30].map((value) => (
             <button
               key={value}
               onClick={() => setDays(value)}
               aria-pressed={days === value}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-sm tabular-nums transition-colors ${
                 days === value
                   ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]'
                   : 'text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)]'
@@ -379,66 +574,258 @@ export function OwnerDashboard({ language, dark }: Props) {
 
       {state === 'ready' && data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className={surface}>
-              <p className={`text-xs ${muted}`}>{copy.danger}</p>
-              <p className="mt-1 text-3xl text-[var(--sussbury-text)]">
-                {totals.all === 0 ? '—' : `${Math.round((totals.dangerous / totals.all) * 100)}%`}
+          <div className="grid gap-3 md:grid-cols-12">
+            <section className={`${focal} md:col-span-5`} aria-label={copy.danger}>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-xs text-[var(--sussbury-text)]">{copy.danger}</p>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] tabular-nums ${
+                    direction.delta === null
+                      ? 'border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)]'
+                      : 'border-[var(--sussbury-accent)]/40 text-[var(--sussbury-accent)]'
+                  }`}
+                >
+                  {direction.delta === null
+                    ? copy.firstPeriod
+                    : `${direction.word} ${Math.abs(direction.delta)}% · ${copy.vs.replace('{days}', String(Math.floor(rows.length / 2)))}`}
+                </span>
+              </div>
+              <p className="mt-2 text-4xl tabular-nums text-[var(--sussbury-text)]">{percent(totals.dangerous, totals.all)}</p>
+              <p className={sub}>{copy.dangerSub}</p>
+              <p className={`mt-2 text-[11px] tabular-nums ${muted}`}>
+                {activeDays === 0 ? copy.noActivity : copy.perDay.replace('{n}', grouped(averagePerActiveDay))}
               </p>
-              <p className={`mt-1 text-xs ${muted}`}>
-                {direction.delta === null ? copy.noEarlier : `${direction.word} (${direction.delta > 0 ? '+' : ''}${direction.delta}%)`}
+            </section>
+
+            <section className={`${surface} md:col-span-7`} aria-label={copy.checks}>
+              <p className="text-xs text-[var(--sussbury-text)]">{copy.checks}</p>
+              <p className="mt-2 text-4xl tabular-nums text-[var(--sussbury-text)]">{grouped(totals.all)}</p>
+              <p className={sub}>{copy.checksSub}</p>
+              <p className={`mt-2 text-[11px] tabular-nums ${muted}`}>
+                {copy.activity.replace('{n}', grouped(activeDays)).replace('{total}', grouped(rows.length))}
               </p>
-            </div>
-            <div className={surface}>
-              <p className={`text-xs ${muted}`}>{copy.checks}</p>
-              <p className="mt-1 text-3xl text-[var(--sussbury-text)]">{totals.all}</p>
-              <p className={`mt-1 text-xs ${muted}`}>
-                {data.daily.length} {copy.days}
-              </p>
-            </div>
+            </section>
+
+            <section className={`${surface} md:col-span-12`} aria-label={copy.chartTitle}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-xs text-[var(--sussbury-text)]">{copy.chartTitle}</p>
+                <p className={`text-[11px] ${muted}`}>{copy.chartSub}</p>
+              </div>
+              <DayChart
+                rows={rows}
+                copy={copy}
+                muted={muted}
+                maxDay={maxDay}
+                average={averagePerActiveDay}
+                active={active}
+                setActive={setActive}
+                barsRef={barsRef}
+              />
+            </section>
+
+            <section className={`${surface} md:col-span-7`} aria-label={copy.brands}>
+              <p className="text-xs text-[var(--sussbury-text)]">{copy.brands}</p>
+              <p className={sub}>{copy.brandsSub}</p>
+              {data.brands.length === 0 ? (
+                <p className={`mt-3 text-sm ${muted}`}>{copy.emptyBrands}</p>
+              ) : (
+                <ul className="mt-3 space-y-1">
+                  {data.brands.map((row) => (
+                    <li key={row.brand}>
+                      <button
+                        onClick={() => setBrand(row.brand)}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg py-1 text-sm text-[var(--sussbury-text)] hover:text-[var(--sussbury-accent)]"
+                      >
+                        <span className="truncate">{row.brand}</span>
+                        <span className={`tabular-nums ${muted}`}>{grouped(row.n)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className={`${surface} md:col-span-5`} aria-label={copy.reports}>
+              <p className="text-xs text-[var(--sussbury-text)]">{copy.reports}</p>
+              <p className={sub}>{copy.reportsSub}</p>
+              {reportsTotal === 0 && data.targets.length === 0 ? (
+                <div className="mt-3">
+                  <p className={`text-sm leading-relaxed ${muted}`}>{copy.reportsEmpty}</p>
+                  {onGoToCheck && (
+                    <button onClick={onGoToCheck} className="mt-3 text-sm text-[var(--sussbury-accent)] underline">
+                      {copy.reportsGo}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl tabular-nums text-[var(--sussbury-text)]">{grouped(reportsTotal)}</p>
+                  {data.targets.length > 0 && (
+                    <ul className="mt-3 space-y-1">
+                      {data.targets.slice(0, 5).map((row) => (
+                        <li key={`${row.kind}-${row.value}`} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="truncate text-[var(--sussbury-text)]">{row.value}</span>
+                          <span className={`tabular-nums ${muted}`}>{grouped(row.n)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </section>
           </div>
 
-          <section className={surface} aria-label={copy.chartTitle}>
-            <p className={`mb-3 text-xs ${muted}`}>{copy.chartTitle}</p>
-            {totals.all === 0 ? (
-              <p className={`text-sm ${muted}`}>{copy.emptyChart}</p>
-            ) : (
-              <div className="flex items-end gap-1 px-0.5" style={{ height: 140 }}>
-                {data.daily.map((row, index) => {
-                  const total = row.dangerous + row.safe + row.unknown + row.suspicious;
-                  const height = total === 0 ? 0 : Math.max(2, Math.round((total / maxDay) * 120));
-                  const parts = [
-                    { key: 'dangerous', value: row.dangerous },
-                    { key: 'safe', value: row.safe },
-                    { key: 'unknown', value: row.unknown },
-                    { key: 'suspicious', value: row.suspicious },
-                  ];
-                  return (
-                    <button
-                      key={row.day}
-                      ref={(el) => { barsRef.current[index] = el; }}
-                      onFocus={() => setActive(index)}
-                      onBlur={() => setActive((current) => (current === index ? null : current))}
-                      onMouseEnter={() => setActive(index)}
-                      onMouseLeave={() => setActive((current) => (current === index ? null : current))}
-                      onKeyDown={(event) => {
-                        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                          event.preventDefault();
-                          const next = event.key === 'ArrowRight' ? index + 1 : index - 1;
-                          const target = barsRef.current[Math.max(0, Math.min(data.daily.length - 1, next))];
-                          target?.focus();
-                        }
-                      }}
-                      aria-label={`${row.day}: ${row.dangerous} ${copy.dangerous}, ${row.safe} ${copy.safe}, ${row.unknown} ${copy.unknown}`}
-                      className="flex flex-1 flex-col justify-end rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sussbury-accent)]"
-                      style={{ height: '100%' }}
-                    >
+          <section className="rounded-2xl border border-[var(--sussbury-border)] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] tabular-nums text-[var(--sussbury-text-muted)]">
+                {copy.feedsLine
+                  .replace('{healthy}', String(healthyFeeds))
+                  .replace('{limited}', String(limitedFeeds.length))
+                  .replace(
+                    '{retired}',
+                    retired
+                      ? `${retired.name} ${copy.retiredWord}${(() => {
+                          const date = (retired.licence ?? '').match(/(\d{1,2} \w{3,} \d{4})/);
+                          return date ? ` ${date[1]}` : '';
+                        })()}`
+                      : '',
+                  )}
+              </p>
+              <button
+                onClick={() => setFeedsOpen((open) => !open)}
+                aria-expanded={feedsOpen}
+                className="text-[11px] text-[var(--sussbury-accent)] underline"
+              >
+                {feedsOpen ? copy.hideFeeds : copy.showFeeds}
+              </button>
+            </div>
+            {feedsOpen && (
+              <ul className="mt-3 space-y-2">
+                {data.feeds.map((feed) => (
+                  <li key={feed.name} className="text-sm">
+                    <span className="block text-[var(--sussbury-text)]">{feed.name}</span>
+                    <span className={`mt-0.5 block text-xs ${!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger)]'}`}>
+                      {!feed.enabled
+                        ? `${copy.off}${feed.licence ? ` · ${feed.licence}` : ''}`
+                        : feed.ok
+                          ? `${new Date(feed.finishedAt ?? Date.now()).toLocaleDateString()} · ${grouped(feed.written)} ${copy.rows}`
+                          : feed.finishedAt
+                            ? `${copy.failed}${feed.error ? `: ${feed.error}` : ''}`
+                            : copy.never}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The chart. Fourteen day slots always exist, so an empty day is drawn as an
+// empty slot with its date rather than disappearing; the average is a dashed
+// line, two reference values sit on the y axis, the latest day is marked, and
+// focusing or tapping a day reads it out. At zero data the frame and its axis
+// are still drawn, so the card keeps its shape instead of collapsing.
+// ---------------------------------------------------------------------------
+function DayChart({
+  rows,
+  copy,
+  muted,
+  maxDay,
+  average,
+  active,
+  setActive,
+  barsRef,
+}: {
+  rows: DayRow[];
+  copy: Record<string, string>;
+  muted: string;
+  maxDay: number;
+  average: number;
+  active: number | null;
+  setActive: (value: number | null | ((current: number | null) => number | null)) => void;
+  barsRef: MutableRefObject<Array<HTMLButtonElement | null>>;
+}) {
+  const total = rows.reduce((n, row) => n + row.dangerous + row.safe + row.unknown + row.suspicious, 0);
+  const plotHeight = 150;
+  const top = Math.max(maxDay, average, 1);
+  const magnitude = Math.pow(10, Math.floor(Math.log10(Math.max(top, 1))));
+  const steps = [1, 2, 2.5, 5, 10];
+  const ceiling = Math.max(1, steps.map((k) => k * magnitude).find((value) => value >= top) ?? top);
+  const ticks = Math.min(5, rows.length || 5);
+  const step = rows.length > 1 ? Math.max(1, Math.round((rows.length - 1) / (ticks - 1 || 1))) : 1;
+  const tickIndexes: number[] = [];
+  for (let i = 0; i < rows.length; i += step) tickIndexes.push(i);
+  if (rows.length > 0 && tickIndexes[tickIndexes.length - 1] !== rows.length - 1) {
+    if (rows.length - 1 - tickIndexes[tickIndexes.length - 1] < step / 2) tickIndexes[tickIndexes.length - 1] = rows.length - 1;
+    else tickIndexes.push(rows.length - 1);
+  }
+  const emptyDays = rows.filter((row) => row.dangerous + row.safe + row.unknown + row.suspicious === 0).length;
+  const latestIndex = rows.length - 1;
+
+  return (
+    <div className="relative mt-4">
+      <div className="flex gap-2">
+        <div className="flex w-10 shrink-0 flex-col justify-between pb-5 text-right text-[9px] tabular-nums text-[var(--sussbury-text-muted)]" style={{ height: plotHeight }}>
+          <span>{compact(ceiling)}</span>
+          <span>{compact(Math.round(ceiling / 2))}</span>
+          <span>0</span>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="relative" style={{ height: plotHeight }}>
+            <span className="absolute inset-x-0 top-0 border-t border-dashed border-[var(--sussbury-border)]" />
+            <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-[var(--sussbury-border)]" />
+            {average > 0 && (
+              <span
+                className="absolute inset-x-0 border-t border-dashed border-[var(--sussbury-accent)]/50"
+                style={{ top: `${100 - (average / ceiling) * 100}%` }}
+              />
+            )}
+            <div className="flex h-full items-end gap-1 px-0.5">
+              {rows.map((row, index) => {
+                const dayTotal = row.dangerous + row.safe + row.unknown + row.suspicious;
+                const height = dayTotal === 0 ? 0 : Math.max(2, Math.round((dayTotal / ceiling) * (plotHeight - 10)));
+                const parts = [
+                  { key: 'dangerous', value: row.dangerous },
+                  { key: 'safe', value: row.safe },
+                  { key: 'unknown', value: row.unknown },
+                  { key: 'suspicious', value: row.suspicious },
+                ];
+                return (
+                  <button
+                    key={row.day}
+                    ref={(el) => { barsRef.current[index] = el; }}
+                    onFocus={() => setActive(index)}
+                    onBlur={() => setActive((current) => (current === index ? null : current))}
+                    onMouseEnter={() => setActive(index)}
+                    onMouseLeave={() => setActive((current) => (current === index ? null : current))}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        const next = event.key === 'ArrowRight' ? index + 1 : index - 1;
+                        const target = barsRef.current[Math.max(0, Math.min(rows.length - 1, next))];
+                        target?.focus();
+                      }
+                    }}
+                    aria-label={`${row.day}: ${row.dangerous} ${copy.dangerous}, ${row.safe} ${copy.safe}, ${row.unknown} ${copy.unknown}`}
+                    className="group flex h-full flex-1 flex-col justify-end rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sussbury-accent)]"
+                  >
+                    <span
+                      className="w-full rounded-t-sm bg-[var(--sussbury-border)]"
+                      style={{ height: dayTotal === 0 ? 3 : 0, opacity: dayTotal === 0 ? 0.7 : 0 }}
+                    />
+                    {dayTotal > 0 && (
                       <span className="flex w-full flex-col justify-end" style={{ height }}>
                         {parts.map((part) => (
                           <span
                             key={part.key}
                             style={{
-                              height: total === 0 ? 0 : `${(part.value / total) * 100}%`,
+                              height: `${(part.value / dayTotal) * 100}%`,
                               background: VERDICT_COLOURS[part.key as keyof typeof VERDICT_COLOURS],
                               opacity: active === null || active === index ? 1 : 0.45,
                               display: 'block',
@@ -446,143 +833,48 @@ export function OwnerDashboard({ language, dark }: Props) {
                           />
                         ))}
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {total === 0 && (
+              <p className={`pointer-events-none absolute inset-0 flex items-center justify-center text-sm ${muted}`}>{copy.emptyChart}</p>
             )}
-            {totals.all > 0 && (
-              <div className="mt-1 flex items-start justify-between gap-2 border-t border-[var(--sussbury-border)] pt-1">
-                {(() => {
-                  const ticks = Math.min(5, data.daily.length);
-                  const step = Math.max(1, Math.round((data.daily.length - 1) / (ticks - 1 || 1)));
-                  const picked: number[] = [];
-                  for (let i = 0; i < data.daily.length; i += step) picked.push(i);
-                  const last = data.daily.length - 1;
-                  if (picked[picked.length - 1] !== last) {
-                    if (last - picked[picked.length - 1] < step / 2) picked[picked.length - 1] = last;
-                    else picked.push(last);
-                  }
-                  return picked.map((index) => (
-                    <span
-                      key={data.daily[index].day}
-                      className="whitespace-nowrap text-[10px] text-[var(--sussbury-text-muted)]"
-                    >
-                      {new Date(data.daily[index].day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                    </span>
-                  ));
-                })()}
-              </div>
-            )}
-            {totals.all > 0 && data.daily.filter((row) => row.dangerous + row.safe + row.unknown + row.suspicious === 0).length > data.daily.length / 2 && (
-              <p className={`mt-2 text-xs ${muted}`}>
-                {copy.sparse
-                  .replace('{empty}', String(data.daily.filter((row) => row.dangerous + row.safe + row.unknown + row.suspicious === 0).length))
-                  .replace('{total}', String(data.daily.length))}
-              </p>
-            )}
-            {active !== null && data.daily[active] && (
-              <p className="mt-3 text-xs text-[var(--sussbury-text)]">
-                {data.daily[active].day} · {data.daily[active].dangerous} {copy.dangerous} · {data.daily[active].safe}{' '}
-                {copy.safe} · {data.daily[active].unknown} {copy.unknown}
-              </p>
-            )}
-          </section>
+          </div>
 
-          <section className={surface}>
-            <p className={`mb-3 text-xs ${muted}`}>{copy.brands}</p>
-            {data.brands.length === 0 ? (
-              <p className={`text-sm ${muted}`}>{copy.emptyBrands}</p>
-            ) : (
-              <ul className="space-y-2">
-                {data.brands.map((row) => (
-                  <li key={row.brand}>
-                    <button
-                      onClick={() => setBrand(row.brand)}
-                      className="flex w-full items-center justify-between text-sm text-[var(--sussbury-text)] hover:text-[var(--sussbury-accent)]"
-                    >
-                      <span>{row.brand}</span>
-                      <span className={muted}>{row.n}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <div className="mt-1 flex items-start justify-between gap-2 border-t border-[var(--sussbury-border)] pt-1">
+            {tickIndexes.map((index) => (
+              <span key={rows[index]?.day ?? index} className="whitespace-nowrap text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">
+                {rows[index] ? new Date(rows[index].day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}
+                {index === latestIndex && <span className="ms-1 text-[var(--sussbury-accent)]">·</span>}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
 
-          <section className={surface}>
-            <p className={`mb-3 text-xs ${muted}`}>{copy.targets}</p>
-            {data.targets.length === 0 ? (
-              <p className={`text-sm ${muted}`}>{copy.emptyTargets}</p>
-            ) : (
-              <ul className="space-y-2">
-                {data.targets.map((row) => (
-                  <li key={row.value} className="flex items-center justify-between text-sm">
-                    <span dir="ltr" className="text-[var(--sussbury-text)]">{row.value}</span>
-                    <span className={muted}>{row.n}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className={`text-[11px] tabular-nums ${muted}`}>
+          {average > 0 ? copy.average.replace('{n}', grouped(average)) : ''}
+        </p>
+        {emptyDays > rows.length / 2 && (
+          <p className={`text-[11px] ${muted}`}>{copy.emptyRun.replace('{empty}', String(emptyDays)).replace('{total}', String(rows.length))}</p>
+        )}
+      </div>
 
-          <section className={surface}>
-            <p className={`mb-3 text-xs ${muted}`}>{copy.reports}</p>
-            {data.reportsDaily.every((row) => row.n === 0) ? (
-              <p className={`text-sm ${muted}`}>{copy.emptyReports}</p>
-            ) : (
-              <div className="flex items-end gap-1" style={{ height: 60 }}>
-                {data.reportsDaily.map((row) => {
-                  const max = Math.max(1, ...data.reportsDaily.map((r) => r.n));
-                  return (
-                    <span
-                      key={row.day}
-                      title={`${row.day}: ${row.n}`}
-                      style={{
-                        flex: 1,
-                        height: Math.max(2, Math.round((row.n / max) * 56)),
-                        background: 'var(--sussbury-accent)',
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {data.alerts && data.alerts.length > 0 && (
-            <section className="rounded-lg border border-[var(--sussbury-danger)]/40 bg-[var(--sussbury-danger)]/5 p-4">
-              <p className="mb-2 text-sm font-medium text-[var(--sussbury-danger)]">{copy.feedAlert}</p>
-              <ul className="space-y-1">
-                {data.alerts.map((alert) => (
-                  <li key={`${alert.source}-${alert.at}`} className={`text-xs ${muted}`}>
-                    {alert.source} · {alert.message} · {new Date(alert.at).toLocaleDateString()}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className={surface}>
-            <p className={`mb-3 text-xs ${muted}`}>{copy.feeds}</p>
-            <ul className="space-y-2">
-              {data.feeds.map((feed) => (
-                <li key={feed.name} className="text-sm">
-                  <span className="block text-[var(--sussbury-text)]">{feed.name}</span>
-                  <span className={`mt-0.5 block text-xs ${!feed.enabled ? muted : feed.ok ? muted : 'text-[var(--sussbury-danger)]'}`}>
-                    {!feed.enabled
-                      ? `${copy.off}${feed.licence ? ` · ${feed.licence}` : ''}`
-                      : feed.ok
-                        ? `${new Date(feed.finishedAt ?? Date.now()).toLocaleDateString()} · ${feed.written} ${copy.rows}`
-                        : feed.finishedAt
-                          ? `${copy.failed}${feed.error ? `: ${feed.error}` : ''}`
-                          : copy.never}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
+      {active !== null && rows[active] && (
+        <div className="pointer-events-none absolute inset-x-0 -top-1 flex justify-center">
+          <div className="rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] px-3 py-2 text-[11px] shadow-none">
+            <p className="tabular-nums text-[var(--sussbury-text)]">
+              {new Date(rows[active].day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ·{' '}
+              {rows[active].dangerous + rows[active].safe + rows[active].unknown + rows[active].suspicious} {copy.total}
+            </p>
+            <p className={`mt-0.5 tabular-nums ${muted}`}>
+              {rows[active].dangerous} {copy.dangerous} · {rows[active].safe} {copy.safe} · {rows[active].unknown} {copy.unknown}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );
