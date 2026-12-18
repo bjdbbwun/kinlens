@@ -41,9 +41,11 @@ export interface SignalReport {
 const FEED_TIMEOUT_MS = 4000;
 const FEED_TTL_MS = 60 * 60 * 1000;
 // The body read gets a budget of its own, well under the platform's limit, so a
-// page that stalls costs a few seconds rather than the whole request. What the
-// address, the certificate and the blocklists said is already in hand by then.
-const PAGE_BODY_BUDGET_MS = 3500;
+// page that stalls costs a couple of seconds rather than the whole request. What
+// the address, the certificate and the blocklists said is already in hand by
+// then, so the answer is built from that. Two seconds, not three: a faster honest
+// unknown beats a slower one.
+const PAGE_BODY_BUDGET_MS = 2000;
 const PAGE_TIMEOUT_MS = 8000;
 const MAX_PAGE_BYTES = 200_000;
 const MAX_REDIRECTS = 5;
