@@ -84,7 +84,7 @@ const COPY: Record<string, Record<string, string>> = {
     nextUnknown: 'We could not check this link right now. Treat it as unsafe until you can check it again.',
     recent: 'Recent checks',
     recentEmpty: 'No links checked yet.',
-    invalidUrl: 'Enter a full link starting with http:// or https://',
+    invalidUrl: 'That does not look like a site address. Try something like example.com, or paste the whole link.',
     needAuth: 'Sign in again to check links.',
     serviceDown: 'The check could not run. Try again in a moment.',
     offlineHit: 'This address is in the offline copy from {date}.',
@@ -132,7 +132,7 @@ const COPY: Record<string, Record<string, string>> = {
     nextUnknown: 'Nous ne pouvons pas vérifier ce lien maintenant. Considérez-le comme dangereux jusqu’à une nouvelle vérification.',
     recent: 'Vérifications récentes',
     recentEmpty: 'Aucun lien vérifié pour le moment.',
-    invalidUrl: 'Saisissez un lien complet commençant par http:// ou https://',
+    invalidUrl: 'Cela ne ressemble pas à une adresse de site. Essayez par exemple example.com, ou collez le lien complet.',
     needAuth: 'Reconnectez-vous pour vérifier des liens.',
     serviceDown: 'La vérification n’a pas pu être effectuée. Réessayez dans un instant.',
     offlineHit: 'Cette adresse figure dans la copie hors ligne du {date}.',
@@ -180,7 +180,7 @@ const COPY: Record<string, Record<string, string>> = {
     nextUnknown: 'Ahora mismo no podemos revisar este enlace. Trátalo como peligroso hasta que puedas revisarlo otra vez.',
     recent: 'Revisiones recientes',
     recentEmpty: 'Todavía no has revisado ningún enlace.',
-    invalidUrl: 'Escribe un enlace completo que empiece por http:// o https://',
+    invalidUrl: 'Eso no parece la dirección de un sitio. Prueba con algo como example.com, o pega el enlace completo.',
     needAuth: 'Vuelve a iniciar sesión para revisar enlaces.',
     serviceDown: 'No se pudo hacer la revisión. Inténtalo en un momento.',
     offlineHit: 'Esta dirección está en la copia sin conexión del {date}.',
@@ -228,7 +228,7 @@ const COPY: Record<string, Record<string, string>> = {
     nextUnknown: 'Dieser Link lässt sich gerade nicht prüfen. Behandle ihn als unsicher, bis du ihn erneut prüfen kannst.',
     recent: 'Letzte Prüfungen',
     recentEmpty: 'Noch keine Links geprüft.',
-    invalidUrl: 'Gib einen vollständigen Link ein, der mit http:// oder https:// beginnt',
+    invalidUrl: 'Das sieht nicht nach einer Website-Adresse aus. Versuche etwas wie example.com, oder füge den ganzen Link ein.',
     needAuth: 'Melde dich erneut an, um Links zu prüfen.',
     serviceDown: 'Die Prüfung konnte nicht laufen. Versuche es gleich noch einmal.',
     offlineHit: 'Diese Adresse steht in der Offline-Kopie vom {date}.',
@@ -276,7 +276,7 @@ const COPY: Record<string, Record<string, string>> = {
     nextUnknown: 'We kunnen deze link nu niet checken. Behandel hem als onveilig tot je hem opnieuw kunt checken.',
     recent: 'Recente checks',
     recentEmpty: 'Nog geen links gecheckt.',
-    invalidUrl: 'Voer een volledige link in die begint met http:// of https://',
+    invalidUrl: 'Dat lijkt geen websiteadres. Probeer iets als example.com, of plak de hele link.',
     needAuth: 'Log opnieuw in om links te checken.',
     serviceDown: 'De check kon niet worden uitgevoerd. Probeer het zo opnieuw.',
     offlineHit: 'Dit adres staat in de offlinekopie van {date}.',
@@ -562,14 +562,22 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       return;
     }
 
+    // People type www.google.com. A box that answers "enter a full link" to the
+    // most obvious input in the world stops a stranger at the first interaction,
+    // before anything has been checked. A scheme-less host is a link; it gets
+    // https:// and is checked like any other.
     let parsed: URL;
     try {
       parsed = new URL(submitted);
     } catch {
-      setError(copy.invalidUrl);
-      return;
+      parsed = new URL(`https://${submitted}`);
     }
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      parsed = new URL(`https://${submitted}`);
+    }
+    // A host needs a dot and nothing that cannot appear in one. "hello" is a word,
+    // not a site, and it gets a refusal that says what to do.
+    if (!/^[a-z0-9.-]+$/i.test(parsed.hostname) || !parsed.hostname.includes('.') || parsed.hostname.startsWith('.') || parsed.hostname.endsWith('.')) {
       setError(copy.invalidUrl);
       return;
     }
