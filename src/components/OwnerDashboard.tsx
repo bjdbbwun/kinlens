@@ -69,7 +69,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'no earlier period to compare',
     sparse: '{empty} of the {total} days had no checks.',
     off: 'off',
-    summary: '{checks} checks in the last {days} days · {rate} flagged dangerous · {brands} brands imitated · {feeds}',
+    summary: '{checks} checks in the last {days} days · {rate} flagged dangerous · {brandsPhrase} · {feeds}',
     summaryEmpty: 'No checks yet. Paste a link on the Check tab to start.',
     feedsHealthy: 'all feeds healthy',
     feedsSomeDown: '{n} feeds need attention',
@@ -87,12 +87,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} of the {total} days had no checks.',
     reportsEmpty: 'Reports people file will appear here, with the number or account and the date.',
     reportsGo: 'Check a link',
-    feedsLine: '{healthy} feeds healthy · {limited} with licence limits · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'Show the list',
     hideFeeds: 'Hide the list',
     total: 'Total',
     activity: '{n} of {total} days had checks',
     retiredWord: 'retired',
+    feedsHealthyOne: 'all feeds healthy',
+    checksOne: '{n} check in the last {days} days',
+    brandsOne: '1 brand imitated',
+    brandsMany: '{n} brands imitated',
+    feedsHealthyMany: 'all feeds healthy',
+    limitedOne: '1 with a licence limit',
+    limitedMany: '{n} with licence limits',
   },
   ar: {
     title: 'لوحة المالك',
@@ -126,7 +133,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'لا توجد فترة سابقة للمقارنة',
     sparse: '{empty} من {total} يوماً بلا فحوص.',
     off: 'متوقف',
-    summary: '{checks} فحصاً في آخر {days} يوماً · {rate} منها خطير · {brands} علامات مُنتحَلة · {feeds}',
+    summary: '{checks} فحصاً في آخر {days} يوماً · {rate} منها خطير · {brandsPhrase} · {feeds}',
     summaryEmpty: 'لا توجد فحوص بعد. الصق رابطاً في تبويب الفحص للبدء.',
     feedsHealthy: 'كل المصادر تعمل',
     feedsSomeDown: '{n} مصادر تحتاج انتباهاً',
@@ -144,12 +151,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} من {total} يوماً بلا فحوص.',
     reportsEmpty: 'ستظهر هنا التبليغات التي يقدّمها الناس، مع الرقم أو الحساب والتاريخ.',
     reportsGo: 'افحص رابطاً',
-    feedsLine: '{healthy} مصادر تعمل · {limited} بقيود ترخيص · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'إظهار القائمة',
     hideFeeds: 'إخفاء القائمة',
     total: 'الإجمالي',
     activity: '{n} من {total} يوماً فيها فحوص',
     retiredWord: 'متوقف',
+    feedsHealthyOne: 'كل المصادر تعمل',
+    checksOne: '{n} فحص في آخر {days} يوماً',
+    brandsOne: 'علامة واحدة مُنتحَلة',
+    brandsMany: '{n} علامات مُنتحَلة',
+    feedsHealthyMany: 'كل المصادر تعمل',
+    limitedOne: 'مصدر واحد بقيود ترخيص',
+    limitedMany: '{n} مصادر بقيود ترخيص',
   },
   fr: {
     title: 'Tableau de bord du propriétaire',
@@ -184,7 +198,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: "aucune période précédente à comparer",
     sparse: "{empty} jours sur {total} sans vérification.",
     off: 'désactivé',
-    summary: '{checks} vérifications sur les {days} derniers jours · {rate} signalées dangereuses · {brands} marques imitées · {feeds}',
+    summary: '{checks} vérifications sur les {days} derniers jours · {rate} signalées dangereuses · {brandsPhrase} · {feeds}',
     summaryEmpty: "Aucune vérification pour l'instant. Collez un lien dans l'onglet Vérifier pour commencer.",
     feedsHealthy: 'toutes les sources fonctionnent',
     feedsSomeDown: '{n} sources à surveiller',
@@ -202,12 +216,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} des {total} jours sans vérification.',
     reportsEmpty: 'Les signalements déposés apparaîtront ici, avec le numéro ou le compte et la date.',
     reportsGo: 'Vérifier un lien',
-    feedsLine: '{healthy} sources en état · {limited} avec limites de licence · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'Afficher la liste',
     hideFeeds: 'Masquer la liste',
     total: 'Total',
     activity: '{n} jours sur {total} avec des vérifications',
     retiredWord: 'retiré',
+    feedsHealthyOne: 'toutes les sources fonctionnent',
+    checksOne: '{n} vérification sur les {days} derniers jours',
+    brandsOne: '1 marque imitée',
+    brandsMany: '{n} marques imitées',
+    feedsHealthyMany: 'toutes les sources fonctionnent',
+    limitedOne: '1 avec limite de licence',
+    limitedMany: '{n} avec limites de licence',
   },
   es: {
     title: 'Panel del propietario',
@@ -242,7 +263,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'no hay periodo anterior con el que comparar',
     sparse: '{empty} de los {total} días sin comprobaciones.',
     off: 'desactivado',
-    summary: '{checks} comprobaciones en los últimos {days} días · {rate} marcadas como peligrosas · {brands} marcas imitadas · {feeds}',
+    summary: '{checks} comprobaciones en los últimos {days} días · {rate} marcadas como peligrosas · {brandsPhrase} · {feeds}',
     summaryEmpty: 'Aún no hay comprobaciones. Pega un enlace en la pestaña Comprobar para empezar.',
     feedsHealthy: 'todas las fuentes funcionan',
     feedsSomeDown: '{n} fuentes necesitan atención',
@@ -260,12 +281,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} de los {total} días sin comprobaciones.',
     reportsEmpty: 'Las denuncias que envíe la gente aparecerán aquí, con el número o la cuenta y la fecha.',
     reportsGo: 'Comprobar un enlace',
-    feedsLine: '{healthy} fuentes en orden · {limited} con límites de licencia · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'Ver la lista',
     hideFeeds: 'Ocultar la lista',
     total: 'Total',
     activity: '{n} de {total} días con comprobaciones',
     retiredWord: 'retirado',
+    feedsHealthyOne: 'todas las fuentes funcionan',
+    checksOne: '{n} comprobación en los últimos {days} días',
+    brandsOne: '1 marca imitada',
+    brandsMany: '{n} marcas imitadas',
+    feedsHealthyMany: 'todas las fuentes funcionan',
+    limitedOne: '1 con límite de licencia',
+    limitedMany: '{n} con límites de licencia',
   },
   de: {
     title: 'Eigentümer-Übersicht',
@@ -300,7 +328,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'kein früherer Zeitraum zum Vergleich',
     sparse: '{empty} von {total} Tagen ohne Prüfungen.',
     off: 'aus',
-    summary: '{checks} Prüfungen in den letzten {days} Tagen · {rate} als gefährlich eingestuft · {brands} Marken imitiert · {feeds}',
+    summary: '{checks} Prüfungen in den letzten {days} Tagen · {rate} als gefährlich eingestuft · {brandsPhrase} · {feeds}',
     summaryEmpty: 'Noch keine Prüfungen. Füge im Tab Prüfen einen Link ein.',
     feedsHealthy: 'alle Quellen laufen',
     feedsSomeDown: '{n} Quellen brauchen Aufmerksamkeit',
@@ -318,12 +346,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} von {total} Tagen ohne Prüfung.',
     reportsEmpty: 'Meldungen erscheinen hier, mit Nummer oder Konto und Datum.',
     reportsGo: 'Link prüfen',
-    feedsLine: '{healthy} Quellen in Ordnung · {limited} mit Lizenzgrenzen · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'Liste zeigen',
     hideFeeds: 'Liste ausblenden',
     total: 'Gesamt',
     activity: '{n} von {total} Tagen mit Prüfungen',
     retiredWord: 'ausgemustert',
+    feedsHealthyOne: 'alle Quellen laufen',
+    checksOne: '{n} Prüfung in den letzten {days} Tagen',
+    brandsOne: '1 Marke imitiert',
+    brandsMany: '{n} Marken imitiert',
+    feedsHealthyMany: 'alle Quellen laufen',
+    limitedOne: '1 mit Lizenzgrenze',
+    limitedMany: '{n} mit Lizenzgrenzen',
   },
   nl: {
     title: 'Eigenaarsoverzicht',
@@ -358,7 +393,7 @@ const COPY: Record<Lang, Record<string, string>> = {
     noEarlier: 'geen eerdere periode om mee te vergelijken',
     sparse: '{empty} van de {total} dagen zonder controles.',
     off: 'uit',
-    summary: '{checks} controles in de laatste {days} dagen · {rate} als gevaarlijk gemarkeerd · {brands} merken nagebootst · {feeds}',
+    summary: '{checks} controles in de laatste {days} dagen · {rate} als gevaarlijk gemarkeerd · {brandsPhrase} · {feeds}',
     summaryEmpty: 'Nog geen controles. Plak een link op het tabblad Controleren om te beginnen.',
     feedsHealthy: 'alle bronnen werken',
     feedsSomeDown: '{n} bronnen vragen aandacht',
@@ -376,12 +411,19 @@ const COPY: Record<Lang, Record<string, string>> = {
     emptyRun: '{empty} van de {total} dagen zonder controle.',
     reportsEmpty: 'Meldingen verschijnen hier, met het nummer of account en de datum.',
     reportsGo: 'Een link controleren',
-    feedsLine: '{healthy} bronnen in orde · {limited} met licentiegrenzen · {retired}',
+    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
     showFeeds: 'Lijst tonen',
     hideFeeds: 'Lijst verbergen',
     total: 'Totaal',
     activity: '{n} van {total} dagen met controles',
     retiredWord: 'buiten gebruik',
+    feedsHealthyOne: 'alle bronnen werken',
+    checksOne: '{n} controle in de laatste {days} dagen',
+    brandsOne: '1 merk nagebootst',
+    brandsMany: '{n} merken nagebootst',
+    feedsHealthyMany: 'alle bronnen werken',
+    limitedOne: '1 met licentiegrens',
+    limitedMany: '{n} met licentiegrenzen',
   },
 };
 
@@ -526,11 +568,15 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
 
   const summary = totals.all === 0
     ? copy.summaryEmpty
-    : copy.summary
+    : (totals.all === 1 ? copy.checksOne : copy.summary)
         .replace('{checks}', grouped(totals.all))
         .replace('{days}', String(data?.days ?? days))
         .replace('{rate}', percent(totals.dangerous, totals.all))
-        .replace('{brands}', String(brandCount))
+        .replace('{brands}', '')
+        .replace(
+          '{brandsPhrase}',
+          brandCount === 1 ? copy.brandsOne : copy.brandsMany.replace('{n}', String(brandCount)),
+        )
         .replace('{feeds}', healthyFeeds === enabledFeeds.length && enabledFeeds.length > 0 ? copy.feedsHealthy : copy.feedsSomeDown.replace('{n}', String(enabledFeeds.length - healthyFeeds)));
 
   return (
@@ -658,8 +704,13 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                   )}
                 </div>
               ) : (
-                <>
+                <div className="flex flex-1 flex-col">
                   <p className="mt-1 text-2xl tabular-nums text-[var(--sussbury-text)]">{grouped(reportsTotal)}</p>
+                  {onGoToCheck && (
+                    <button onClick={onGoToCheck} className="mt-auto pt-3 text-sm text-[var(--sussbury-accent)] underline">
+                      {copy.reportsGo}
+                    </button>
+                  )}
                   {data.targets.length > 0 && (
                     <ul className="mt-2 space-y-0.5">
                       {data.targets.slice(0, 5).map((row) => (
@@ -670,7 +721,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                       ))}
                     </ul>
                   )}
-                </>
+                </div>
               )}
             </section>
           </div>
@@ -679,14 +730,14 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] tabular-nums text-[var(--sussbury-text-muted)]">
                 {copy.feedsLine
-                  .replace('{healthy}', String(healthyFeeds))
-                  .replace('{limited}', String(limitedFeeds.length))
+                  .replace('{healthyPhrase}', healthyFeeds === 1 ? copy.feedsHealthyOne : copy.feedsHealthyMany)
+                  .replace('{limitedPhrase}', limitedFeeds.length === 1 ? copy.limitedOne : copy.limitedMany.replace('{n}', String(limitedFeeds.length)))
                   .replace(
                     '{retired}',
                     retired
                       ? `${retired.name} ${copy.retiredWord}${(() => {
                           const date = (retired.licence ?? '').match(/(\d{1,2} \w{3,} \d{4})/);
-                          return date ? ` ${date[1]}` : '';
+                          return date ? ` · ${date[1]}` : '';
                         })()}`
                       : '',
                   )}

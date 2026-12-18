@@ -1,8 +1,9 @@
 import React from 'react';
 
-// Four figures about scams, each with its source, its date and a link, shown as
-// evidence rather than promotion: no slogan, no rounding up, and the source
-// line stays visible instead of hiding behind a click.
+// One figure about scams, with its source, its date and a link, under the scan
+// result. It used to be four cards, which was marketing sitting inside a tool;
+// one line of evidence is enough to say why any of this matters, and the source
+// stays visible instead of hiding behind a click.
 //
 // Every figure was checked against the source page on 17 December 2026. One was
 // corrected in the process: scamstats.org puts annual losses at US$248.6
@@ -91,40 +92,31 @@ export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
   const isRtl = language === 'Arabic';
   const heading =
-    lang === 'Arabic' ? 'أرقام موثقة عن النصب' :
-    lang === 'French' ? 'Quelques chiffres, sourcés' :
-    lang === 'Spanish' ? 'Cifras con fuente' :
-    lang === 'German' ? 'Zahlen mit Quelle' :
-    lang === 'Dutch' ? 'Cijfers met bron' :
-    'A few figures, with their sources';
+    lang === 'Arabic' ? 'رقم موثق عن النصب' :
+    lang === 'French' ? 'Un chiffre, sourcé' :
+    lang === 'Spanish' ? 'Una cifra con fuente' :
+    lang === 'German' ? 'Eine Zahl mit Quelle' :
+    lang === 'Dutch' ? 'Eén cijfer met bron' :
+    'One figure, with its source';
 
+  const stat = STATS.find((entry) => entry.id === 'scamstats') ?? STATS[0];
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="mt-10 rounded-3xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-6"
+      className="mt-8 rounded-2xl border border-[var(--sussbury-border)] px-5 py-4"
       aria-label={heading}
     >
-      <h2 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{heading}</h2>
-      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-        {STATS.map((stat) => (
-          <li key={stat.id} className="text-sm">
-            <p className="text-2xl font-normal text-[var(--sussbury-text)]">{stat.figure}</p>
-            <p className="mt-1 leading-relaxed text-[var(--sussbury-text)]">{stat.reading[lang]}</p>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">
-              <a
-                href={stat.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[var(--sussbury-accent)] underline underline-offset-2"
-              >
-                {stat.source}
-              </a>
-              <span className="mx-1">·</span>
-              <span>{stat.date}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
+      <p className="text-[11px] text-[var(--sussbury-text-muted)]">{heading}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--sussbury-text)]">
+        <span className="tabular-nums">{stat.figure}</span> {stat.reading[lang]}
+      </p>
+      <p className="mt-1 text-[11px] text-[var(--sussbury-text-muted)]">
+        <a href={stat.url} target="_blank" rel="noopener noreferrer" className="text-[var(--sussbury-accent)] underline underline-offset-2">
+          {stat.source}
+        </a>
+        <span className="mx-1">·</span>
+        <span>{stat.date}</span>
+      </p>
     </section>
   );
 };
