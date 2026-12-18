@@ -16,7 +16,7 @@
 // given a loose one: a category that matches everything argues nothing.
 // ---------------------------------------------------------------------------
 
-import { isGovernmentBrand } from './government-brands';
+import { isGovernmentBrand } from './government-brands.js';
 
 export interface ScamSignal {
   code: string;

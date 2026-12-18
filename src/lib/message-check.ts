@@ -12,7 +12,7 @@
 // pattern gets "nothing known was found", which is what was actually measured.
 // ---------------------------------------------------------------------------
 
-import { extractUrl } from './share';
+import { extractUrl } from './share.js';
 
 export type MessageLanguage = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
 
