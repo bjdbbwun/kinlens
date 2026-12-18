@@ -669,7 +669,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                   .replace(
                     '{retired}',
                     retired
-                      ? `${retired.name} ${copy.retiredWord}${(() => {
+                      ? ` · ${retired.name} ${copy.retiredWord}${(() => {
                           const date = (retired.licence ?? '').match(/(\d{1,2} \w{3,} \d{4})/);
                           return date ? ` · ${date[1]}` : '';
                         })()}`
