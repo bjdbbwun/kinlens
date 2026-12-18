@@ -515,7 +515,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   };
 
   return (
-    <div className={`max-w-6xl mx-auto py-6 px-4 ${ 'font-sans text-left'}`} dir={ 'ltr'}>
+    <div className="max-w-6xl mx-auto px-4" dir={ 'ltr'}>
       
       {/* Simulation Banner Notification for High-Risk scam detection */}
       <AnimatePresence>

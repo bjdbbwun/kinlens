@@ -29,7 +29,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
   ];
 
   return (
-    <div className={`space-y-8 max-w-2xl mx-auto py-8 ${ ''}`} dir={ 'ltr'}>
+    <div className="space-y-8 max-w-2xl mx-auto" dir={ 'ltr'}>
       <header className="mb-12">
         <h2 className="text-3xl font-normal text-slate-900 dark:text-[var(--sussbury-text)]">
           { 'Settings'}
