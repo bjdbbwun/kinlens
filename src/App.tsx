@@ -51,8 +51,8 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'History',
     tabFamily: 'Family',
     tabSettings: 'Settings',
-    title: 'Check a link before you trust it',
-    subtitle: 'Paste a link from a message, an email or a page you are unsure about. You get a verdict and what to do next.',
+    title: 'Check before you trust it',
+    subtitle: 'Paste a link, a phone number or a bank account. You get what is known about it and what to do next.',
     placeholder: 'https://example.com/login',
     button: 'Check link',
     checking: 'Checking…',
@@ -91,8 +91,8 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'السجل',
     tabFamily: 'العائلة',
     tabSettings: 'الإعدادات',
-    title: 'افحص الرابط قبل أن تثق به',
-    subtitle: 'الصق رابطاً وصلك في رسالة أو بريد أو صفحة لا تثق بها. ستحصل على حكم واضح وما يجب فعله.',
+    title: 'تحقّق قبل أن تثق',
+    subtitle: 'الصق رابطاً أو رقم هاتف أو رقم حساب بنكي. ستحصل على ما يُعرف عنه وما يجب فعله بعده.',
     placeholder: 'https://example.com/login',
     button: 'افحص الرابط',
     checking: 'جارٍ الفحص…',
@@ -131,8 +131,8 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'Historique',
     tabFamily: 'Famille',
     tabSettings: 'Réglages',
-    title: 'Vérifiez un lien avant de lui faire confiance',
-    subtitle: 'Collez un lien reçu par message, e-mail ou sur une page douteuse. Vous obtenez un verdict et la suite à donner.',
+    title: 'Vérifiez avant de faire confiance',
+    subtitle: 'Collez un lien, un numéro de téléphone ou un compte bancaire. Vous obtenez ce qui est connu et la suite à donner.',
     placeholder: 'https://example.com/login',
     button: 'Vérifier',
     checking: 'Vérification…',
@@ -171,8 +171,8 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'Historial',
     tabFamily: 'Familia',
     tabSettings: 'Ajustes',
-    title: 'Revisa un enlace antes de confiar en él',
-    subtitle: 'Pega un enlace que te llegó por mensaje, correo o en una página dudosa. Obtienes un veredicto y qué hacer.',
+    title: 'Comprueba antes de confiar',
+    subtitle: 'Pega un enlace, un número de teléfono o una cuenta bancaria. Verás lo que se sabe y qué hacer después.',
     placeholder: 'https://example.com/login',
     button: 'Revisar enlace',
     checking: 'Revisando…',
@@ -211,10 +211,10 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'Verlauf',
     tabFamily: 'Familie',
     tabSettings: 'Einstellungen',
-    title: 'Prüfe einen Link, bevor du ihm vertraust',
-    subtitle: 'Füge einen Link aus einer Nachricht, E-Mail oder einer unklaren Seite ein. Du bekommst ein Urteil und was zu tun ist.',
+    title: 'Prüfen, bevor du vertraust',
+    subtitle: 'Füge einen Link, eine Telefonnummer oder ein Bankkonto ein. Du siehst, was darüber bekannt ist und was zu tun ist.',
     placeholder: 'https://example.com/login',
-    button: 'Link prüfen',
+    button: 'Prüfen',
     checking: 'Wird geprüft…',
     safe: 'Sicher',
     suspicious: 'Verdächtig',
@@ -251,10 +251,10 @@ const COPY: Record<string, Record<string, string>> = {
     tabHistory: 'Geschiedenis',
     tabFamily: 'Familie',
     tabSettings: 'Instellingen',
-    title: 'Check een link voordat je hem vertrouwt',
-    subtitle: 'Plak een link uit een bericht, e-mail of een onduidelijke pagina. Je krijgt een oordeel en wat je moet doen.',
+    title: 'Controleer voordat je vertrouwt',
+    subtitle: 'Plak een link, een telefoonnummer of een bankrekening. Je ziet wat er bekend is en wat je nu kunt doen.',
     placeholder: 'https://example.com/login',
-    button: 'Link checken',
+    button: 'Controleren',
     checking: 'Bezig met checken…',
     safe: 'Veilig',
     suspicious: 'Verdacht',
@@ -654,13 +654,17 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-black uppercase tracking-widest text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-            {isChecking ? copy.checking : readMoneyTarget(url.trim()) ? mc.check : copy.button}
+            {isChecking
+              ? copy.checking
+              : url.trim() === ''
+                ? mc.checkNeutral
+                : readMoneyTarget(url.trim())
+                  ? (readMoneyTarget(url.trim())?.kind === 'account' ? mc.checkAccount : mc.checkPhone)
+                  : looksLikeMoneyTarget(url.trim())
+                    ? mc.checkNeutral
+                    : copy.button}
           </button>
         </form>
-
-        <p className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/35' : 'text-slate-400'}`}>
-          {mc.placeholder}
-        </p>
 
         {!online && (
           <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-400">
@@ -692,7 +696,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
               <span className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-400'}`}>
-                {money.target.kind === 'phone' ? mc.tab : mc.tab}
+                {money.target.kind === 'phone' ? mc.phoneLabel : mc.accountLabel}
               </span>
             </div>
             <p className={`text-sm ${dark ? 'text-white/60' : 'text-slate-600'}`}>{money.display}</p>

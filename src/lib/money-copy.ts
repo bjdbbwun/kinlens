@@ -11,6 +11,11 @@ export type MoneyLang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
 
 export interface MoneyCopy {
   tab: string;
+  phoneLabel: string;
+  accountLabel: string;
+  checkPhone: string;
+  checkAccount: string;
+  checkNeutral: string;
   placeholder: string;
   check: string;
   checking: string;
@@ -40,6 +45,11 @@ const REASON_EN: Record<string, string> = {
 
 export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
   en: {
+    phoneLabel: 'PHONE NUMBER',
+    accountLabel: 'BANK ACCOUNT',
+    checkPhone: 'Check number',
+    checkAccount: 'Check account',
+    checkNeutral: 'Check',
     tab: 'Phone or account',
     placeholder: '06 12 34 56 78 or a 24-digit account number',
     check: 'Check number',
@@ -59,6 +69,11 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     reasons_: REASON_EN,
   },
   ar: {
+    phoneLabel: 'رقم هاتف',
+    accountLabel: 'حساب بنكي',
+    checkPhone: 'افحص الرقم',
+    checkAccount: 'افحص الحساب',
+    checkNeutral: 'افحص',
     tab: 'هاتف أو حساب',
     placeholder: '06 12 34 56 78 أو رقم حساب من 24 رقماً',
     check: 'افحص الرقم',
@@ -85,6 +100,11 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     },
   },
   fr: {
+    phoneLabel: 'NUMÉRO DE TÉLÉPHONE',
+    accountLabel: 'COMPTE BANCAIRE',
+    checkPhone: 'Vérifier le numéro',
+    checkAccount: 'Vérifier le compte',
+    checkNeutral: 'Vérifier',
     tab: 'Téléphone ou compte',
     placeholder: '06 12 34 56 78 ou un numéro de compte à 24 chiffres',
     check: 'Vérifier le numéro',
@@ -111,6 +131,11 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     },
   },
   es: {
+    phoneLabel: 'NÚMERO DE TELÉFONO',
+    accountLabel: 'CUENTA BANCARIA',
+    checkPhone: 'Comprobar el número',
+    checkAccount: 'Comprobar la cuenta',
+    checkNeutral: 'Comprobar',
     tab: 'Teléfono o cuenta',
     placeholder: '06 12 34 56 78 o un número de cuenta de 24 dígitos',
     check: 'Comprobar el número',
@@ -137,6 +162,11 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     },
   },
   de: {
+    phoneLabel: 'TELEFONNUMMER',
+    accountLabel: 'BANKVERBINDUNG',
+    checkPhone: 'Nummer prüfen',
+    checkAccount: 'Konto prüfen',
+    checkNeutral: 'Prüfen',
     tab: 'Telefon oder Konto',
     placeholder: '06 12 34 56 78 oder eine 24-stellige Kontonummer',
     check: 'Nummer prüfen',
@@ -163,6 +193,11 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     },
   },
   nl: {
+    phoneLabel: 'TELEFOONNUMMER',
+    accountLabel: 'BANKREKENING',
+    checkPhone: 'Nummer controleren',
+    checkAccount: 'Rekening controleren',
+    checkNeutral: 'Controleren',
     tab: 'Telefoon of rekening',
     placeholder: '06 12 34 56 78 of een rekeningnummer van 24 cijfers',
     check: 'Nummer controleren',
