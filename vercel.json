@@ -20,10 +20,6 @@
   ],
   "crons": [
     {
-      "path": "/api/v1/internal/ingest/stevenblack",
-      "schedule": "17 3 * * *"
-    },
-    {
       "path": "/api/v1/internal/ingest/cert_polska",
       "schedule": "47 3 * * *"
     },

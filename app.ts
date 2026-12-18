@@ -182,6 +182,26 @@ const domainAgeCache = new Map<string, { value: DomainAgeLookup; expiresAt: numb
 
 // Sussbury's own threat table. One indexed lookup, no third party in the scan
 // path, and a table that is too old is reported as stale rather than trusted.
+// The feeds we currently run, cached briefly: a lookup must not consult a
+// source that has been switched off, and a scan should not pay a query for it.
+let enabledCache: { names: string[]; expiresAt: number } | null = null;
+const ENABLED_TTL_MS = 5 * 60 * 1000;
+
+async function enabledSourceNames(): Promise<string[]> {
+  if (enabledCache && enabledCache.expiresAt > Date.now()) return enabledCache.names;
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.from("threat_sources").select("name").eq("enabled", true);
+    if (error) throw new Error(error.message);
+    const names = (data ?? []).map((row: any) => String(row.name));
+    enabledCache = { names, expiresAt: Date.now() + ENABLED_TTL_MS };
+    return names;
+  } catch (error: any) {
+    console.error("[Sussbury Enabled Sources Error]:", error?.message || error);
+    return enabledCache?.names ?? [];
+  }
+}
+
 async function lookupThreatTable(url: string, host: string): Promise<ThreatLookup> {
   try {
     const supabase = getSupabaseAdmin();
@@ -195,10 +215,18 @@ async function lookupThreatTable(url: string, host: string): Promise<ThreatLooku
     if (runError) throw new Error(runError.message);
     if (isThreatTableStale(lastRun?.finished_at)) return { status: "stale" };
 
+    // Only feeds we currently run may produce a verdict. Without this, a feed
+    // switched off for its licence kept answering lookups from the rows it had
+    // already written, which is exactly the thing switching it off is meant to
+    // stop.
+    const enabled = await enabledSourceNames();
+    if (enabled.length === 0) return { status: "unavailable" };
+
     const { data: hit, error: hitError } = await supabase
       .from("threat_entries")
       .select("source")
       .in("entry", threatLookupKeys(url, host))
+      .in("source", enabled)
       .limit(1)
       .maybeSingle();
     if (hitError) throw new Error(hitError.message);
@@ -854,18 +882,19 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
 
   // Daily ingest of Sussbury's own threat table. Called by Vercel Cron, which
-  // sends the vercel-cron user agent; a shared secret is accepted too so the
-  // job can be run by hand. Every attempt writes a row to threat_feed_runs,
-  // including the failures, so a silent stale table is not possible.
+  // sends the CRON_SECRET as an Authorization bearer when the variable is set
+  // on the project; the same secret runs the job by hand. Every attempt writes
+  // a row to threat_feed_runs, including the failures, so a silent stale table
+  // is not possible.
   // One source per path, so the cron can pull them separately: a single call
   // that pulls every feed at once left no margin inside the function's budget.
   const ingestHandler = async (req: any, res: any) => {
-    // Vercel sets x-vercel-cron on its own scheduled calls. A User-Agent string
-    // is typed by the caller, so it is not authorisation: it let anyone start a
-    // full feed pull by sending "vercel-cron".
-    const secret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
-    const cronHeader = String(req.headers["x-vercel-cron"] ?? "");
-    const authorized = (secret && req.headers.authorization === `Bearer ${secret}`) || cronHeader.length > 0;
+    // The shared secret is the only way in. A header is something any caller
+    // can type, so a platform-looking header is not authentication: Vercel's
+    // own cron sends `Authorization: Bearer $CRON_SECRET`, which is this check.
+    const secret = (process.env.CRON_SECRET ?? process.env.INGEST_SECRET)?.trim();
+    const presented = String(req.headers.authorization ?? "");
+    const authorized = Boolean(secret) && presented === `Bearer ${secret}`;
     if (!authorized) {
       return res.status(401).json({ success: false, message: "Not authorized." });
     }
