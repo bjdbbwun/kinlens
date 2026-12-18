@@ -40,6 +40,10 @@ export interface SignalReport {
 
 const FEED_TIMEOUT_MS = 4000;
 const FEED_TTL_MS = 60 * 60 * 1000;
+// The body read gets a budget of its own, well under the platform's limit, so a
+// page that stalls costs a few seconds rather than the whole request. What the
+// address, the certificate and the blocklists said is already in hand by then.
+const PAGE_BODY_BUDGET_MS = 3500;
 const PAGE_TIMEOUT_MS = 8000;
 const MAX_PAGE_BYTES = 200_000;
 const MAX_REDIRECTS = 5;
@@ -712,7 +716,7 @@ export async function assertPublicHost(hostname: string): Promise<void> {
 
 export async function inspectPage(
   url: string,
-  options: { allowPrivateHosts?: boolean } = {},
+  options: { allowPrivateHosts?: boolean; bodyTimeoutMs?: number } = {},
 ): Promise<PageFacts> {
   const facts: PageFacts = {
     reached: false, redirects: [], crossDomainRedirect: false, tlsValid: null,
@@ -726,7 +730,7 @@ export async function inspectPage(
       // Re-checked on every hop: a public URL is allowed to redirect anywhere,
       // and the redirect is where an internal address gets reached.
       if (!options.allowPrivateHosts) await assertPublicHost(new URL(current).hostname);
-      const response = await fetchPage(current);
+      const response = await fetchPage(current, options.bodyTimeoutMs);
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -768,11 +772,11 @@ export async function inspectPage(
 
 // One retry: a single slow hop on a cold function should not turn a reachable
 // site into "could not be opened".
-async function fetchPage(url: string): Promise<Response> {
+async function fetchPage(url: string, bodyTimeoutMs: number = PAGE_TIMEOUT_MS): Promise<Response> {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), bodyTimeoutMs);
     try {
       return await fetch(url, {
         method: "GET",
@@ -784,7 +788,14 @@ async function fetchPage(url: string): Promise<Response> {
           "Accept-Language": "fr,en;q=0.8",
         },
       });
-    } catch (error) {
+    } catch (error: any) {
+      // A page that ran out of its budget will run out of it again. Retrying a
+      // timeout doubles the wait for an answer we are not going to get, and the
+      // person is watching the clock.
+      if (error?.name === "AbortError") {
+        clearTimeout(timer);
+        throw error;
+      }
       lastError = error;
     } finally {
       clearTimeout(timer);
@@ -918,10 +929,22 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     });
   }
 
+  // 3b. What the address and the protocol already prove ------------------
+  // A page that is not encrypted and that names a brand it does not own has
+  // already told us everything a verdict needs. Waiting for a body that may
+  // never arrive only makes the most obvious scam the slowest answer.
+  const schemeIsHttps = url.toLowerCase().startsWith("https:");
+  const namesABrand = signals.some((signal) => signal.code === "BRAND_IMPERSONATION");
+  if (!schemeIsHttps && namesABrand) {
+    signals.push({ code: "NO_HTTPS", severity: "medium" });
+    const { verdict, riskScore } = decideVerdict(signals, true, sourcesFailed);
+    return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
+  }
+
   // 4. Redirects, TLS, page content --------------------------------------
   const domain = registrableDomain(host);
   const [page, certificate, nameservers] = await Promise.all([
-    inspectPage(url),
+    inspectPage(url, { bodyTimeoutMs: PAGE_BODY_BUDGET_MS }),
     certificateFacts(host),
     nameserversOf(domain),
   ]);
