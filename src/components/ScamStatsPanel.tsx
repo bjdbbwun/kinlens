@@ -10,7 +10,7 @@ import React from 'react';
 // billion, not the US$203 billion we had been given, so the source figure is
 // the one shown.
 
-type Lang = 'English' | 'French' | 'Spanish' | 'German' | 'Dutch';
+type Lang = 'English' | 'Arabic' | 'French' | 'Spanish' | 'German' | 'Dutch';
 
 interface Stat {
   id: string;
@@ -27,6 +27,7 @@ const STATS: Stat[] = [
     figure: '75% · 9%',
     reading: {
       English: 'Three in four adults met a scam in the past year. Nine in a hundred lost money.',
+      Arabic: 'واحد من كل ربعة ديال الكبار شاف نصب هاد العام. وتسعة من كل مية خسرو فلوس.',
       French: 'Trois adultes sur quatre ont rencontré une arnaque cette année. 9 % ont perdu de l’argent.',
       Spanish: 'Tres de cada cuatro adultos se encontraron con una estafa este año. Un 9 % perdió dinero.',
       German: 'Drei von vier Erwachsenen sind im letzten Jahr einem Betrug begegnet. 9 % verloren Geld.',
@@ -41,6 +42,7 @@ const STATS: Stat[] = [
     figure: '590.3M',
     reading: {
       English: 'About 590 million people are scammed each year, and about US$248.6 billion is lost.',
+      Arabic: 'تقريباً 590 مليون واحد كيتنصب عليه كل عام، وكيتخسر تقريباً 248.6 مليار دولار.',
       French: 'Environ 590 millions de personnes sont arnaquées chaque année, pour quelque 248,6 milliards de dollars perdus.',
       Spanish: 'Unos 590 millones de personas son estafadas cada año, con unas pérdidas de 248.600 millones de dólares.',
       German: 'Rund 590 Millionen Menschen werden jährlich betrogen, mit Verlusten von etwa 248,6 Milliarden US-Dollar.',
@@ -55,6 +57,7 @@ const STATS: Stat[] = [
     figure: '35%',
     reading: {
       English: 'Attempted scams reported to banks rose 35% in 2026. Nine in ten were on a mobile.',
+      Arabic: 'محاولات النصب اللي تبغلغو للبنوك زادو 35% فـ2026. تسعة من كل عشرة كانو فالتيليفون.',
       French: 'Les tentatives d’arnaque signalées aux banques ont augmenté de 35 % en 2026. Neuf sur dix sur mobile.',
       Spanish: 'Los intentos de estafa reportados a los bancos subieron un 35 % en 2026. Nueve de cada diez, en el móvil.',
       German: 'Gemeldete Betrugsversuche bei Banken stiegen 2026 um 35 %. Neun von zehn auf dem Handy.',
@@ -69,6 +72,7 @@ const STATS: Stat[] = [
     figure: '60%',
     reading: {
       English: 'Among victims aged 65 to 74, 60% lost money, the highest of any age group.',
+      Arabic: 'من بين الضحايا اللي عندهم بين 65 و74 عام، 60% خسرو فلوس، وهي أعلى نسبة فكل الأعمار.',
       French: 'Parmi les victimes de 65 à 74 ans, 60 % ont perdu de l’argent, le taux le plus élevé.',
       Spanish: 'Entre las víctimas de 65 a 74 años, el 60 % perdió dinero, la cifra más alta.',
       German: 'Bei den 65- bis 74-jährigen Opfern verloren 60 % Geld, der höchste Wert aller Altersgruppen.',
@@ -86,12 +90,12 @@ interface ScamStatsPanelProps {
 
 export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
-  const heading = 'One figure, with its source';
+  const heading = lang === 'Arabic' ? 'رقم واحد، مع المصدر ديالو' : 'One figure, with its source';
 
   const stat = STATS.find((entry) => entry.id === 'scamstats') ?? STATS[0];
   return (
     <section
-      dir={ 'ltr'}
+      dir={lang === 'Arabic' ? 'rtl' : 'ltr'}
       className="mt-8 rounded-2xl border border-[var(--sussbury-border)] px-5 py-4"
       aria-label={heading}
     >

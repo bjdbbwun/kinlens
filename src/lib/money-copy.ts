@@ -7,7 +7,7 @@
 // the same as safe.
 // ---------------------------------------------------------------------------
 
-export type MoneyLang = 'en' | 'fr' | 'es' | 'de' | 'nl';
+export type MoneyLang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
 
 export interface MoneyCopy {
   tab: string;
@@ -75,6 +75,41 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     invalid: 'Enter a Moroccan phone number or a 24-digit account number.',
     failed: 'The check could not run. Try again in a moment.',
     reasons_: REASON_EN,
+  },
+  ar: {
+    phoneLabel: 'رقم التيليفون',
+    accountLabel: 'الحساب البنكي',
+    checkPhone: 'تحقق من الرقم',
+    checkAccount: 'تحقق من الحساب',
+    checkNeutral: 'تحقق',
+    tab: 'تيليفون ولا حساب',
+    placeholder: '06 12 34 56 78 ولا رقم حساب من 24 رقم',
+    check: 'تحقق من الرقم',
+    checking: 'كنتحققو…',
+    reports: '{n} تبليغات',
+    oneReport: 'تبليغ واحد',
+    noReports: 'ما كاين حتى تبليغ',
+    noReportsNote: 'ما زال حتى واحد ما بلغ على هاد الرقم ولا الحساب. وهادشي ماشي معناه سالم.',
+    noReportsNotePhone: 'ما زال حتى واحد ما بلغ على هاد الرقم. وهادشي ماشي معناه سالم.',
+    noReportsNoteAccount: 'ما زال حتى واحد ما بلغ على هاد الحساب. وهادشي ماشي معناه سالم.',
+    disputePhone: 'إلا كان هادا الرقم ديالك، تواصل معانا ونراجعوه.',
+    disputeAccount: 'إلا كان هادا الحساب ديالك، تواصل معانا ونراجعوه.',
+    dates: 'الأول {first} · الآخر {last}',
+    reasons: 'أكثر تبليغ: {list}',
+    reportButton: 'زيد تبليغ',
+    reasonPrompt: 'شنو وقع؟',
+    thanks: 'التبليغ ديالك تسجل. وهو بلا اسم.',
+    dispute: 'إلا كان هادا الرقم ولا الحساب ديالك، تواصل معانا ونراجعوه.',
+    invalid: 'دخل رقم تيليفون مغربي ولا رقم حساب من 24 رقم.',
+    failed: 'ما قدرناش نديرو التحقق. عاود جرب من بعد شوية.',
+    reasons_: {
+      asked_money: 'طلب مني فلوس',
+      fake_seller: 'خد الفلوس وما صيفط والو',
+      fake_buyer: 'مشتري مزيف',
+      fake_job: 'عرض خدمة مزيف',
+      family_emergency: 'حالة طوارئ عائلية مزيفة',
+      other: 'شي حاجة أخرى',
+    },
   },
   fr: {
     phoneLabel: 'NUMÉRO DE TÉLÉPHONE',
@@ -220,6 +255,7 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
 
 export function moneyCopy(language: string): MoneyCopy {
   const key = (language || '').toLowerCase();
+  if (key.startsWith('ar') || key === 'arabic') return MONEY_COPY.ar;
   if (key.startsWith('fr') || key === 'french') return MONEY_COPY.fr;
   if (key.startsWith('es') || key === 'spanish') return MONEY_COPY.es;
   if (key.startsWith('de') || key === 'german') return MONEY_COPY.de;

@@ -1126,7 +1126,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
  dark ? 'bg-[var(--sussbury-surface)] border-white/5 text-[var(--sussbury-text)]/70' : 'bg-white border-slate-200 text-slate-700'
  }`}
                 >
-                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${rowMeta.chip}`}>
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
                   <span className="truncate ">{row.content_preview || '—'}</span>
@@ -1207,7 +1207,7 @@ function HistoryView({
  }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${rowMeta.chip}`}>
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
                   <span className={`truncate text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-slate-700'}`}>
