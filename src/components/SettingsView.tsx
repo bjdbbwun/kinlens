@@ -111,21 +111,6 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
           </div>
         </div>
 
-        {/* About: the stacked lockup and the chosen tagline, the second of the
-            two places they appear. */}
-        <div className="px-8 py-6 border-t border-slate-100 dark:border-white/5 flex flex-col items-center text-center gap-2">
-          <img
-            src={theme === 'dark' ? '/brand/stacked-dark.svg' : '/brand/stacked-light.svg'}
-            alt="Sussbury"
-            width={129}
-            height={50}
-            className="h-auto w-[129px] select-none"
-          />
-          <p dir="rtl" className="text-xs text-slate-500 dark:text-[var(--sussbury-text-muted)]" style={{ fontFamily: 'var(--sussbury-font-ar)' }}>
-            شوف قبل ما تثق
-          </p>
-        </div>
-
         <div className="p-4 bg-slate-50 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/5 px-8 py-6">
           <div className="flex flex-col gap-3">
              <button 
