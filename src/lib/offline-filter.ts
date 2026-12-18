@@ -12,7 +12,7 @@
 // answer for a live check.
 // ---------------------------------------------------------------------------
 
-import { bloomHas, parseBloom, type BloomFilter } from './bloom';
+import { bloomHas, parseBloom, type BloomFilter } from './bloom.js';
 
 const CACHE_NAME = 'sussbury-offline';
 const FILTER_PATH = '/api/v1/threat-filter';

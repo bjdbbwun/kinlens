@@ -8,7 +8,7 @@
 // that the scanner did not measure.
 // ---------------------------------------------------------------------------
 
-import { renderReasons, type ScanSignal } from './reasons';
+import { renderReasons, type ScanSignal } from './reasons.js';
 
 export type ExplainVerdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
 

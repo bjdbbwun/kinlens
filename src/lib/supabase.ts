@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from './database.types';
+import type { Database } from './database.types.js';
 
 // No fallbacks on purpose: a hardcoded project URL and anon key here meant the
 // app silently talked to one specific Supabase project. Set both variables in
@@ -41,4 +41,4 @@ export type {
   AlertType,
   ActionTaken,
   SenderType
-} from './database.types';
+} from './database.types.js';

@@ -1,4 +1,4 @@
-import supabase from './supabase';
+import supabase from './supabase.js';
 
 /**
  * Authorization header for this app's own API routes.
