@@ -17,6 +17,7 @@ import {
   HelpCircle,
   X,
   ChevronRight,
+  WifiOff,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { translations, AppLanguage } from './constants/translations';
@@ -34,6 +35,7 @@ import { explainScanWithTemplates } from './lib/explanations';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { ShareTargetPage } from './components/ShareTargetPage';
 import { PENDING_SHARE_KEY } from './lib/share';
+import { checkOffline, copyDateLabel, refreshOfflineCopy, storedCopy, type OfflineCopy } from './lib/offline-filter';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -70,6 +72,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Enter a full link starting with http:// or https://',
     needAuth: 'Sign in again to check links.',
     serviceDown: 'The check could not run. Try again in a moment.',
+    offlineHit: 'This address is in the offline copy from {date}.',
+    offlineMiss: 'This address is not in the offline copy from {date}. With no connection it cannot be checked properly.',
+    offlineNoCopy: 'There is no offline copy on this device yet, so this link was not checked.',
+    offlineNote: 'Checked offline against a saved copy of the public blocklists. Connect to check it live.',
+    offlineCopyLabel: 'Offline copy from {date}',
     exportCsv: 'Export CSV',
     clearHistory: 'Clear history',
     emptyHistory: 'Nothing checked yet.',
@@ -105,6 +112,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'أدخل رابطاً كاملاً يبدأ بـ http:// أو https://',
     needAuth: 'سجّل الدخول من جديد لفحص الروابط.',
     serviceDown: 'تعذّر إجراء الفحص. أعد المحاولة بعد قليل.',
+    offlineHit: 'هذا العنوان موجود في النسخة المحلية المؤرخة {date}.',
+    offlineMiss: 'هذا العنوان غير موجود في النسخة المحلية المؤرخة {date}. بدون اتصال لا يمكن فحصه بشكل موثوق.',
+    offlineNoCopy: 'لا توجد نسخة محلية على هذا الجهاز بعد، لذلك لم يُفحص هذا الرابط.',
+    offlineNote: 'تم الفحص دون اتصال مقابل نسخة محفوظة من القوائم العامة. اتصل بالشبكة للفحص المباشر.',
+    offlineCopyLabel: 'نسخة محلية من {date}',
     exportCsv: 'تصدير CSV',
     clearHistory: 'حذف السجل',
     emptyHistory: 'لا يوجد شيء بعد.',
@@ -140,6 +152,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Saisissez un lien complet commençant par http:// ou https://',
     needAuth: 'Reconnectez-vous pour vérifier des liens.',
     serviceDown: 'La vérification n’a pas pu être effectuée. Réessayez dans un instant.',
+    offlineHit: 'Cette adresse figure dans la copie hors ligne du {date}.',
+    offlineMiss: "Cette adresse ne figure pas dans la copie hors ligne du {date}. Sans connexion, elle ne peut pas être vérifiée correctement.",
+    offlineNoCopy: "Aucune copie hors ligne n'est encore sur cet appareil, ce lien n'a donc pas été vérifié.",
+    offlineNote: 'Vérifié hors ligne avec une copie enregistrée des listes publiques. Connectez-vous pour une vérification en direct.',
+    offlineCopyLabel: 'Copie hors ligne du {date}',
     exportCsv: 'Exporter CSV',
     clearHistory: "Effacer l'historique",
     emptyHistory: 'Rien pour le moment.',
@@ -175,6 +192,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Escribe un enlace completo que empiece por http:// o https://',
     needAuth: 'Vuelve a iniciar sesión para revisar enlaces.',
     serviceDown: 'No se pudo hacer la revisión. Inténtalo en un momento.',
+    offlineHit: 'Esta dirección está en la copia sin conexión del {date}.',
+    offlineMiss: 'Esta dirección no está en la copia sin conexión del {date}. Sin conexión no se puede comprobar bien.',
+    offlineNoCopy: 'Todavía no hay una copia sin conexión en este dispositivo, así que este enlace no se comprobó.',
+    offlineNote: 'Comprobado sin conexión con una copia guardada de las listas públicas. Conéctate para comprobarlo en directo.',
+    offlineCopyLabel: 'Copia sin conexión del {date}',
     exportCsv: 'Exportar CSV',
     clearHistory: 'Borrar historial',
     emptyHistory: 'Nada por aquí todavía.',
@@ -210,6 +232,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Gib einen vollständigen Link ein, der mit http:// oder https:// beginnt',
     needAuth: 'Melde dich erneut an, um Links zu prüfen.',
     serviceDown: 'Die Prüfung konnte nicht laufen. Versuche es gleich noch einmal.',
+    offlineHit: 'Diese Adresse steht in der Offline-Kopie vom {date}.',
+    offlineMiss: 'Diese Adresse steht nicht in der Offline-Kopie vom {date}. Ohne Verbindung lässt sie sich nicht zuverlässig prüfen.',
+    offlineNoCopy: 'Auf diesem Gerät liegt noch keine Offline-Kopie, deshalb wurde dieser Link nicht geprüft.',
+    offlineNote: 'Offline gegen eine gespeicherte Kopie der öffentlichen Listen geprüft. Für eine Live-Prüfung verbinden.',
+    offlineCopyLabel: 'Offline-Kopie vom {date}',
     exportCsv: 'CSV exportieren',
     clearHistory: 'Verlauf löschen',
     emptyHistory: 'Noch nichts vorhanden.',
@@ -245,6 +272,11 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Voer een volledige link in die begint met http:// of https://',
     needAuth: 'Log opnieuw in om links te checken.',
     serviceDown: 'De check kon niet worden uitgevoerd. Probeer het zo opnieuw.',
+    offlineHit: 'Dit adres staat in de offlinekopie van {date}.',
+    offlineMiss: 'Dit adres staat niet in de offlinekopie van {date}. Zonder verbinding kan het niet goed worden gecontroleerd.',
+    offlineNoCopy: 'Er staat nog geen offlinekopie op dit apparaat, dus deze link is niet gecontroleerd.',
+    offlineNote: 'Offline gecontroleerd tegen een bewaarde kopie van de openbare lijsten. Maak verbinding voor een live controle.',
+    offlineCopyLabel: 'Offlinekopie van {date}',
     exportCsv: 'CSV exporteren',
     clearHistory: 'Geschiedenis wissen',
     emptyHistory: 'Nog niets hier.',
@@ -354,6 +386,22 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
   const dark = theme === 'dark';
 
+  // The offline copy lives on the device: refreshed once a day while online,
+  // and shown on screen so an offline verdict is never mistaken for a live one.
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [offlineCopy, setOfflineCopy] = useState<OfflineCopy | null>(storedCopy());
+
+  useEffect(() => {
+    refreshOfflineCopy().then((meta) => setOfflineCopy(meta)).catch(() => undefined);
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
   const handleCheck = async (event: FormEvent) => {
     event.preventDefault();
     if (isChecking) return;
@@ -376,6 +424,44 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
     setIsChecking(true);
     try {
+      // With no connection there is no scan to run, but the device still holds
+      // a copy of the known-bad list. A hit is dangerous from that copy; a miss
+      // only means it is not in the copy, which is never the same as safe.
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const host = parsed.hostname.toLowerCase();
+        const local = await checkOffline(host);
+        const when = copyDateLabel(local.state === 'no-copy' ? null : local.copy);
+        if (local.state === 'hit') {
+          setResult({
+            verdict: 'dangerous',
+            riskScore: null,
+            reasons: [copy.offlineHit.replace('{date}', when)],
+            notes: [copy.offlineNote],
+            checkedAt: new Date(),
+            url: submitted,
+          });
+        } else if (local.state === 'miss') {
+          setResult({
+            verdict: 'unknown',
+            riskScore: null,
+            reasons: [copy.offlineMiss.replace('{date}', when)],
+            notes: [copy.offlineNote],
+            checkedAt: new Date(),
+            url: submitted,
+          });
+        } else {
+          setResult({
+            verdict: 'unknown',
+            riskScore: null,
+            reasons: [copy.offlineNoCopy],
+            notes: [],
+            checkedAt: new Date(),
+            url: submitted,
+          });
+        }
+        return;
+      }
+
       const headers = await getAuthHeaders();
       if (!headers.Authorization) {
         setError(copy.needAuth);
@@ -518,6 +604,15 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             {isChecking ? copy.checking : copy.button}
           </button>
         </form>
+
+        {!online && (
+          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-400">
+            <WifiOff className="w-3.5 h-3.5" />
+            {offlineCopy
+              ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy))
+              : copy.offlineNoCopy}
+          </p>
+        )}
 
         {error && (
           <p role="alert" className="text-xs font-bold text-rose-400">

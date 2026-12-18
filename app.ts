@@ -42,6 +42,7 @@ function getSupabaseAdmin(): SupabaseClient {
 }
 
 import { analyzeUrlSignals, assertPublicHost, threatLookupKeys, type SignalReport } from "./signals.js";
+import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { whoisCreationDate } from "./domain-age.js";
 import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
@@ -440,6 +441,42 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         message:
           "Supabase backend environment variables are missing."
       });
+    }
+  });
+
+  // The offline copy: every known-bad host, packed into a Bloom filter so a
+  // phone can keep it. Built once per feed version per running instance.
+  let offlineFilter: { version: string; count: number; bytes: Uint8Array } | null = null;
+
+  app.get("/api/v1/threat-filter", async (_req, res) => {
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data: run } = await supabase
+        .from("threat_feed_runs")
+        .select("finished_at")
+        .eq("ok", true)
+        .order("finished_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const version = (run?.finished_at ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+
+      if (!offlineFilter || offlineFilter.version !== version) {
+        const { data: hosts, error } = await supabase.rpc("threat_hosts");
+        if (error) throw new Error(error.message);
+        const list = String(hosts ?? "").split("\n").filter(Boolean);
+        if (list.length === 0) throw new Error("empty threat table");
+        const filter = buildBloom(list, 0.01);
+        offlineFilter = { version, count: filter.count, bytes: serializeBloom(filter) };
+      }
+
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.setHeader("X-Filter-Version", offlineFilter.version);
+      res.setHeader("X-Filter-Count", String(offlineFilter.count));
+      return res.send(Buffer.from(offlineFilter.bytes));
+    } catch (error: any) {
+      console.error("[Sussbury Offline Filter]:", error?.message || error);
+      return res.status(503).json({ success: false, message: "The offline copy is not available right now." });
     }
   });
 
