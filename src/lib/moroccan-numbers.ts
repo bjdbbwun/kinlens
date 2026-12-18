@@ -51,6 +51,9 @@ const SHORT = /(?<![\d+])\d{3,5}(?![\d])/g;
 // sentences in Darija and would make every four-digit number a phone number.
 const CALL_CUE = /(اتصل|اتصلوا|عيّط|عيط|كلم|هاتف|رقم|appel|appelez|contactez|contact|composez|call|phone|tél|tel|numéro|numero)/i;
 
+// A number right after a code word is a code, not a number to call.
+const CODE_BEFORE = /(رمز|كود|code|pin)\s*[:：]?\s*$/i;
+
 // A short code followed by a unit is a quantity. "121 درهم" is a price, and the
 // fact that 121 is also Orange's number does not make it one here.
 const UNIT_AFTER = /^\s*(درهم|دراهم|دهم|dh|dhs|mad|%|كلم|كم|km|جرام|غرام|دقيقة|ثانية)/i;
@@ -127,6 +130,7 @@ export function parseMoroccanNumbers(text: string): MoroccanNumber[] {
     const end = start + raw.length;
     if (overlaps(start, end)) continue;
     if (UNIT_AFTER.test(body.slice(end, end + 12))) continue;
+    if (CODE_BEFORE.test(body.slice(Math.max(0, start - 14), start))) continue;
     const before = body.slice(Math.max(0, start - 40), start);
     numbers.push({
       raw,

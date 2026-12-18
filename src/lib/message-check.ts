@@ -322,6 +322,69 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
   ],
 };
 
+// ---------------------------------------------------------------------------
+// Arabic written the way it arrives.
+//
+// A message is typed on a phone, forwarded, and typed again. The same word
+// comes back with a Persian yeh, an Arabic-Indic digit, a tatweel stretched
+// between letters, or a byte-order mark glued to the first word. None of that
+// changes what the message says, so it is normalised before the patterns read
+// it. The text kept for the report is the original.
+// ---------------------------------------------------------------------------
+export function normalizeArabic(text: string): string {
+  return (text ?? '')
+    .replace(/[\uFEFF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/\u0640/g, '')
+    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/\u06CC/g, '\u064A')
+    .replace(/\u06A9/g, '\u0643');
+}
+
+// ---------------------------------------------------------------------------
+// Gulf bank SMS.
+//
+// The Moroccan lexicon below is written for the messages that arrive in
+// Morocco: "سيتم إيقاف حسابك", "أكد بياناتك". The Gulf messages that reach the
+// same people are built differently: the card is "محظور" or "وقف", the bank is
+// named in the first line, and the whole demand is a phone number to call.
+// They get their own rules so that adding them does not loosen the Moroccan
+// ones, and so a word that means one thing in Casablanca is not stretched to
+// mean another here.
+// ---------------------------------------------------------------------------
+const GULF_AR: Rule[] = [
+  {
+    code: 'MSG_ACCOUNT_THREAT',
+    severity: 'medium',
+    patterns: [
+      /(تم|سيتم|سوف)\s*(حظر|ايقاف|إيقاف|اغلاق|إغلاق|تجميد|تعليق|وقف)\s*(بطاقة|بطاقه|حساب|حسابك)/,
+      /(بطاقة|بطاقه)\s*(الصراف|صراف)?[^.!؟]{0,15}(وقف|محظور|مغلق|موقوف|متوقف)/,
+      /(حسابك|بطاقتك|بطاقه)[^.!؟]{0,20}(محظور|موقوف|مغلق|متوقف|موقف)/,
+    ],
+  },
+  {
+    code: 'MSG_IMPERSONATION',
+    severity: 'medium',
+    patterns: [
+      /(الراجحي|الأهلي|الاهلي|مصرف الرياض|سامبا|بنك البلاد|الجزيرة|الإنماء|الانماء|السعودي الفرنسي|بنك)[^.!؟]{0,40}(اتصل|اتصلي|اتصلوا|تواصل|تصل|راسل)/,
+      /(تحديث|تجديد)\s*(بطاقة|بطاقه|البطاقة|بيانات|حسابك)/,
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------
+// A code that arrives is not a code that is asked for.
+//
+// "كلمة مرور لمرة واحدة، رمز: 7682" is the bank sending the person a code. The
+// same words become a credential ask the moment the message wants the secret
+// back: send it, share it, confirm it, enter it. Only the second one is a
+// finding, and the ask has to be there in words.
+// ---------------------------------------------------------------------------
+const OTP_DELIVERY =
+  /(كلمة مرور لمرة واحدة|كلمة المرور المؤقتة|الرقم السري المؤقت|رمز التحقق|رمز الدخول|رمز:|one[- ]time (code|password)|verification code|mot de passe à usage unique|code de vérification)/i;
+const OTP_ASK =
+  /(أرسل|ارسل|ابعث|شارك|أكد|اكد|تأكيد|أدخل|ادخل|تحقق|قم بتأكيد|send|share|confirm|enter|reply|communiquez|envoyez|confirmez|saisissez|transmettez)/i;
+
 /** Links that hide where they go. They are not proof of anything on their own. */
 const SHORTENER_HOSTS = new Set([
   'bit.ly',
@@ -429,9 +492,16 @@ export function checkMessage(text: string, language: string | null | undefined =
 
   const phone = findPhoneFinding(body, lang);
 
+  // Arabic is read the way it was written, not the way it was typed.
+  const matchBody = lang === 'ar' ? normalizeArabic(body) : body;
+  const otpDelivery = OTP_DELIVERY.test(matchBody) && !OTP_ASK.test(matchBody);
+
   const found = new Map<MessageSignalCode, MessageSeverity>();
-  for (const rule of LEXICON[lang]) {
-    if (rule.patterns.some((pattern) => pattern.test(body))) {
+  const rules = lang === 'ar' ? [...LEXICON.ar, ...GULF_AR] : LEXICON[lang];
+  for (const rule of rules) {
+    // A delivered one-time code is not an ask for one.
+    if (rule.code === 'MSG_CREDENTIAL_ASK' && otpDelivery) continue;
+    if (rule.patterns.some((pattern) => pattern.test(matchBody))) {
       const existing = found.get(rule.code);
       if (!existing || WEIGHT[rule.severity] > WEIGHT[existing]) found.set(rule.code, rule.severity);
     }

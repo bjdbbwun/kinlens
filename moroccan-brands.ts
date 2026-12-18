@@ -31,7 +31,9 @@ export const MOROCCAN_BRANDS: MoroccanBrand[] = [
     id: "attijariwafa",
     name: "Attijariwafa Bank",
     aliases: ["attijariwafa", "attijariwafabank", "attijariwafa bank", "attijari", "attijarinet", "wafabank", "bank assafa"],
-    officialDomains: ["attijariwafabank.com", "attijariwafa.com"],
+    // The .ma address resolves to the same Cloudflare addresses as the .com
+    // (checked 2026-12-18), which is the same host serving the same site.
+    officialDomains: ["attijariwafabank.com", "attijariwafa.com", "attijariwafabank.ma"],
     category: "bank",
     confidence: "own-page",
     evidence: "attijariwafabank.com served its own 2026-04 warning about identity usurpation; oauth.attijariwafa.com is its SSO endpoint",
@@ -40,7 +42,9 @@ export const MOROCCAN_BRANDS: MoroccanBrand[] = [
     id: "bcp",
     name: "Banque Centrale Populaire",
     aliases: ["banque centrale populaire", "banque populaire", "groupe bcp", "bcp", "chaabi"],
-    officialDomains: ["bcp.ma", "groupecp.com"],
+    // groupebcp.com is the group site the bank serves; groupecp.com is kept
+    // because bcp.ma was recorded redirecting to it.
+    officialDomains: ["bcp.ma", "groupebcp.com", "groupecp.com"],
     category: "bank",
     confidence: "own-page",
     evidence: "bcp.ma redirects to www.groupecp.com (fetched 2026-12-17)",
@@ -112,7 +116,9 @@ export const MOROCCAN_BRANDS: MoroccanBrand[] = [
     id: "wafacash",
     name: "Wafacash",
     aliases: ["wafacash", "wafa cash"],
-    officialDomains: ["wafacash.com"],
+    // wafacash.ma serves the same site as wafacash.com (same titles, same
+    // pages), and is the address Wafacash publishes for Morocco.
+    officialDomains: ["wafacash.com", "wafacash.ma"],
     category: "payment",
     confidence: "domain-answered",
     evidence: "wafacash.com answers behind Cloudflare (HTTP 403 challenge, 2026-12-17)",

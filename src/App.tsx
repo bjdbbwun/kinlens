@@ -1207,7 +1207,16 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <p className="text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">{redirectLine}</p>
               )}
 
-              <p className="text-[11px] break-all text-[var(--sussbury-text-muted)]">{result.url}</p>
+              {/* A URL is left-to-right even in an Arabic card: without this the
+                  scheme's slashes land at the wrong end and the address reads
+                  "/https://…". plaintext keeps the ordering right and leaves the
+                  line where the card puts it. */}
+              <p
+                style={{ unicodeBidi: 'plaintext' }}
+                className="text-[11px] break-all text-[var(--sussbury-text-muted)]"
+              >
+                {result.url}
+              </p>
 
               {result.reasons.length > 0 && (
                 <div className="space-y-2">
