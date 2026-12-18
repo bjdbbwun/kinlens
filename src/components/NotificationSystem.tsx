@@ -15,7 +15,7 @@ interface AlertWithSenior extends FamilyAlert {
 
 export const NotificationSystem = ({ language, theme }: NotificationSystemProps) => {
   const t = translations[language];
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const [alerts, setAlerts] = useState<AlertWithSenior[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -64,7 +64,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       if (!error && data) {
         const formattedAlerts = data.map((item: any) => ({
           ...item,
-          senior_name: item.profiles?.full_name || (stateRef.current.language === 'Arabic' ? 'فرد من العائلة' : 'Family Member')
+          senior_name: item.profiles?.full_name || ( 'Family Member')
         }));
         setAlerts(formattedAlerts);
         setUnreadCount(formattedAlerts.length);
@@ -109,7 +109,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               
             const alertWithSenior: AlertWithSenior = {
               ...newAlert,
-              senior_name: (seniorProfile as any)?.full_name || (stateRef.current.language === 'Arabic' ? 'فرد من العائلة' : 'Family Member')
+              senior_name: (seniorProfile as any)?.full_name || ( 'Family Member')
             };
 
             setAlerts(prev => [alertWithSenior, ...prev].slice(0, 20));
@@ -155,8 +155,8 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
   }, []); // Run only once on mount
 
   const showBrowserNotification = (alert: AlertWithSenior) => {
- const title = language === 'Arabic' ? 'تنبيه Sussbury' : 'Sussbury Alert';
-    const body = `${alert.senior_name} ${language === 'Arabic' ? 'تلقى رسالة خطيرة' : 'received a dangerous message'}: ${alert.message || alert.alert_type}`;
+ const title =  'Sussbury Alert';
+    const body = `${alert.senior_name} ${ 'received a dangerous message'}: ${alert.message || alert.alert_type}`;
     
     const notification = new Notification(title, {
       body,
@@ -210,10 +210,10 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
-    if (diffMins < 1) return language === 'Arabic' ? 'الآن' : 'just now';
-    if (diffMins < 60) return `${diffMins}${language === 'Arabic' ? 'د' : 'm'} ${language === 'Arabic' ? 'منذ' : 'ago'}`;
+    if (diffMins < 1) return  'just now';
+    if (diffMins < 60) return `${diffMins}${ 'm'} ${ 'ago'}`;
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}${language === 'Arabic' ? 'سا' : 'h'} ${language === 'Arabic' ? 'منذ' : 'ago'}`;
+    if (diffHours < 24) return `${diffHours}${ 'h'} ${ 'ago'}`;
     return date.toLocaleDateString();
   };
 
@@ -242,7 +242,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
  theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
           >
             <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-              <h4 className="text-xs font-normal text-[#888]">{language === 'Arabic' ? 'التنبيهات' : 'Notifications'}</h4>
+              <h4 className="text-xs font-normal text-[#888]">{ 'Notifications'}</h4>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => {
@@ -256,7 +256,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 <button 
                   onClick={markAllAsRead}
                   className="text-[10px] font-normal text-[var(--sussbury-accent)] hover:text-[var(--sussbury-accent)] underline decoration-[var(--sussbury-accent)]/30 underline-offset-4">
-                  {language === 'Arabic' ? 'تحديد الكل كمقروء' : 'Mark all as read'}
+                  { 'Mark all as read'}
                 </button>
               </div>
             </div>
@@ -291,12 +291,12 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                           <button 
                             onClick={() => markAsRead(alert.id)}
                             className="text-[9px] font-normal text-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10 px-2 py-1 rounded-lg">
-                            {language === 'Arabic' ? 'عرض التفاصيل' : 'View Details'}
+                            { 'View Details'}
                           </button>
                           <button 
                             onClick={() => markAsRead(alert.id)}
                             className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[#888] transition-opacity">
-                            {language === 'Arabic' ? 'إخفاء' : 'Dismiss'}
+                            { 'Dismiss'}
                           </button>
                         </div>
                       </div>
@@ -309,14 +309,14 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                     <Bell className="w-8 h-8 text-[#444]"/>
                   </div>
                   <p className="text-[10px] font-normal text-[#888]">
-                    {language === 'Arabic' ? 'لا توجد تنبيهات جديدة' : 'No new notifications'}
+                    { 'No new notifications'}
                   </p>
                 </div>
               )}
             </div>
 
             <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
-              {language === 'Arabic' ? 'عرض كل التنبيهات' : 'View all alerts'}
+              { 'View all alerts'}
             </button>
           </motion.div>
         )}

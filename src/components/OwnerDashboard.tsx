@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { getAuthHeaders } from '../lib/api';
 
-type Lang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
+type Lang = 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 interface DayRow {
   day: string;
@@ -100,70 +100,6 @@ const COPY: Record<Lang, Record<string, string>> = {
     feedsHealthyMany: 'all feeds healthy',
     limitedOne: '1 with a licence limit',
     limitedMany: '{n} with licence limits',
-  },
-  ar: {
-    title: 'لوحة المالك',
-    range: 'المدة',
-    days: 'يوماً',
-    checks: 'الفحوص يومياً',
-    danger: 'نسبة الخطر',
-    brands: 'أكثر العلامات انتحالاً',
-    targets: 'أكثر الأرقام والحسابات المُبلَّغ عنها',
-    feeds: 'حالة المصادر',
-    feedAlert: 'مشكلة في المصدر',
-    reports: 'التبليغات',
-    empty: 'لا توجد بيانات كافية بعد.',
-    emptyChart: 'لا فحوص في هذه المدة',
-    emptyBrands: 'لا انتحال بعد.',
-    emptyTargets: 'لم يُقدَّم أي تبليغ بعد.',
-    emptyReports: 'لا توجد تبليغات في هذه المدة.',
-    filtering: 'مُصفّى حسب',
-    clear: 'إلغاء التصفية',
-    lastRun: 'آخر سحب ناجح',
-    never: 'أبداً',
-    failed: 'فشل',
-    rows: 'صفوف',
-    up: 'ارتفاع',
-    down: 'انخفاض',
-    flat: 'ثابت',
-    dangerous: 'خطير',
-    safe: 'سليم',
-    unknown: 'تعذّر التحقق',
-    day: 'اليوم',
-    noEarlier: 'لا توجد فترة سابقة للمقارنة',
-    sparse: '{empty} من {total} يوماً بلا فحوص.',
-    off: 'متوقف',
-    summary: '{checks} فحصاً في آخر {days} يوماً · {rate} منها خطير · {brandsPhrase} · {feeds}',
-    summaryEmpty: 'لا توجد فحوص بعد. الصق رابطاً في تبويب الفحص للبدء.',
-    feedsHealthy: 'كل المصادر تعمل',
-    feedsSomeDown: '{n} مصادر تحتاج انتباهاً',
-    dangerSub: 'نسبة الفحوص التي جاءت خطيرة',
-    checksSub: 'كل رابط تم فحصه، يوماً بيوم',
-    brandsSub: 'العلامة التي انتحلها كل رابط خطير',
-    reportsSub: 'التبليغات التي قدّمها الناس، يوماً بيوم',
-    chartSub: 'كل عمود يوم واحد، مقسّماً حسب نتيجة الفحص',
-    firstPeriod: 'الفترة الأولى',
-    vs: 'مقارنة بـ {days} يوماً قبلها',
-    perDay: 'نحو {n} يومياً في أيام النشاط',
-    noActivity: 'لا أيام نشاط بعد',
-    average: 'المتوسط {n} يومياً',
-    latest: 'الأحدث',
-    emptyRun: '{empty} من {total} يوماً بلا فحوص.',
-    reportsEmpty: 'ستظهر هنا التبليغات التي يقدّمها الناس، مع الرقم أو الحساب والتاريخ.',
-    reportsGo: 'افحص رابطاً',
-    feedsLine: '{healthyPhrase} · {limitedPhrase}{retired}',
-    showFeeds: 'إظهار القائمة',
-    hideFeeds: 'إخفاء القائمة',
-    total: 'الإجمالي',
-    activity: '{n} من {total} يوماً فيها فحوص',
-    retiredWord: 'متوقف',
-    feedsHealthyOne: 'كل المصادر تعمل',
-    checksOne: '{n} فحص في آخر {days} يوماً',
-    brandsOne: 'علامة واحدة مُنتحَلة',
-    brandsMany: '{n} علامات مُنتحَلة',
-    feedsHealthyMany: 'كل المصادر تعمل',
-    limitedOne: 'مصدر واحد بقيود ترخيص',
-    limitedMany: '{n} مصادر بقيود ترخيص',
   },
   fr: {
     title: 'Tableau de bord du propriétaire',
@@ -429,7 +365,6 @@ const COPY: Record<Lang, Record<string, string>> = {
 
 function langOf(language: string): Lang {
   const value = (language || '').toLowerCase();
-  if (value.startsWith('ar') || value === 'arabic') return 'ar';
   if (value.startsWith('fr') || value === 'french') return 'fr';
   if (value.startsWith('es') || value === 'spanish') return 'es';
   if (value.startsWith('de') || value === 'german') return 'de';
@@ -473,7 +408,7 @@ interface Props {
 
 export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
   const copy = COPY[langOf(language)];
-  const rtl = langOf(language) === 'ar';
+  const rtl = false;
   const [days, setDays] = useState(14);
   const [data, setData] = useState<DashboardData | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');

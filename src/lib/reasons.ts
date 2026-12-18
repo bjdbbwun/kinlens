@@ -8,11 +8,10 @@ export interface ScanSignal {
   params?: Record<string, string | number>;
 }
 
-type Lang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
+type Lang = 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 const LANG_BY_NAME: Record<string, Lang> = {
   English: 'en',
-  Arabic: 'ar',
   French: 'fr',
   Spanish: 'es',
   German: 'de',
@@ -36,23 +35,6 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     PAGE_UNREACHABLE: 'The page could not be opened, so its content was not checked.',
     NO_SIGNALS: 'None of the checks found a problem.',
     URL_INVALID: 'That is not a valid web address.',
-  },
-  ar: {
-    LISTED_BLOCKLIST: 'هذا العنوان مدرج في قائمة عامة للنطاقات السيئة المعروفة ({source}).',
-    DNS_NO_RECORD: 'اسم النطاق لا يُحلّ إلى عنوان، لذلك تعذّر فتح الموقع.',
-    DOMAIN_AGE_NEW: 'سُجّل النطاق قبل {days} يوماً.',
-    DOMAIN_AGE_YOUNG: 'سُجّل النطاق قبل {days} يوماً، وهذا حديث.',
-    DOMAIN_AGE_UNKNOWN: 'لم يُرجع السجل تاريخ التسجيل.',
-    BRAND_IMPERSONATION: 'العنوان ينتحل {brand} دون أن يكون له.',
-    MANY_REDIRECTS: 'فتحه مرّ عبر {count} عمليات إعادة توجيه.',
-    CROSS_DOMAIN_REDIRECT: 'أعاد التوجيه إلى نطاق آخر ({count} عمليات إعادة توجيه).',
-    NO_HTTPS: 'الموقع لا يستخدم HTTPS، لذا الاتصال غير مشفّر.',
-    PAGE_PASSWORD_FIELD: 'الصفحة تطلب كلمة مرور.',
-    PAGE_CARD_FIELD: 'الصفحة تطلب بيانات بطاقة.',
-    PAGE_CROSS_ORIGIN_FORM: 'الصفحة ترسل ما تكتبه إلى نطاق آخر.',
-    PAGE_UNREACHABLE: 'تعذّر فتح الصفحة، لذا لم يُفحص محتواها.',
-    NO_SIGNALS: 'لم يجد أي من الفحوص مشكلة.',
-    URL_INVALID: 'هذا ليس عنوان ويب صالحاً.',
   },
   fr: {
     LISTED_BLOCKLIST: 'Cette adresse figure sur une liste publique de domaines malveillants connus ({source}).',

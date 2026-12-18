@@ -105,7 +105,7 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
 };
 
 export const FamilyShield = ({ language }: FamilyShieldProps) => {
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const tGlobal = translations[language];
   const tLocal = LOCAL_TRANSLATIONS[language] || LOCAL_TRANSLATIONS['English'];
 
@@ -242,8 +242,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     setNewContactRel('');
     setNewContactEmail('');
     
-    speak(language === 'Arabic' ? `تمت إضافة ${newContact.name} بنجاح إلى قائمة جهات الاتصال الخاصة بك.`
-      : `Successfully added ${newContact.name} to your trusted emergency contacts.`
+    speak( `Successfully added ${newContact.name} to your trusted emergency contacts.`
     );
   };
 
@@ -252,8 +251,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     const deleted = contacts.find(c => c.id === id);
     setContacts(prev => prev.filter(c => c.id !== id));
     if (deleted) {
-      speak(language === 'Arabic' ? `تم مسح جهة الاتصال ${deleted.name}`
-        : `Removed ${deleted.name} from emergency contacts.`
+      speak( `Removed ${deleted.name} from emergency contacts.`
       );
     }
   };
@@ -306,7 +304,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
   // SOS Countdown Handler
   const startSosCountdown = () => {
-    speak(language === 'Arabic' ? "جاري تفعيل نداء الاستغاثة خلال خمس ثوانٍ. اضغط لإلغاء الإنذار إذا كان بالخطأ." : "Triggering emergency alerts in five seconds. Press the screen to cancel if this is an accident.");
+    speak( "Triggering emergency alerts in five seconds. Press the screen to cancel if this is an accident.");
     setSosCountdown(5);
   };
 
@@ -317,7 +315,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       setSosCountdown(null);
       setSosTriggered(true);
       triggerAudioSiren();
-      speak(language === 'Arabic' ? "تم إرسال نداء الاستغاثة لجميع الحراس وجهات الاتصال الموثوقة. يرجى البقاء هادئاً، المساعدة قادمة." : "Emergency alert dispatched to all guardians and trusted contacts. Please stay calm, help is on the way.");
+      speak( "Emergency alert dispatched to all guardians and trusted contacts. Please stay calm, help is on the way.");
       dispatchEmergencyAlert();
       return;
     }
@@ -336,7 +334,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     setSosCountdown(null);
     setSosTriggered(false);
     stopAudioSiren();
-    speak(language === 'Arabic' ? "تم إلغاء نداء الاستغاثة بأمان." : "Emergency SOS alert cancelled safely.");
+    speak( "Emergency SOS alert cancelled safely.");
   };
 
   // Dispatch alert to Supabase and log locally
@@ -370,8 +368,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           alerts: [
             {
               id: `sos-${Date.now()}`,
- title: language === 'Arabic' ? 'نداء استغاثة نشط' : 'Active SOS Alert Pressed',
-              desc: language === 'Arabic' ? 'قام العضو بالضغط على زر الاستغاثة العاجل.' : 'Senior pressed the manual physical SOS button.',
+ title:  'Active SOS Alert Pressed',
+              desc:  'Senior pressed the manual physical SOS button.',
               time: 'Just now',
               risk: 'high'},
             ...s.alerts
@@ -388,7 +386,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     if ('speechSynthesis'in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'Arabic' ? 'ar-SA' : 'en-US';
+      utterance.lang =  'en-US';
       utterance.rate = 0.9; // speak slightly slower for accessibility
       
       setVoiceState('speaking');
@@ -409,21 +407,19 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     if (cmd.includes('sos') || cmd.includes('emergency') || cmd.includes('help') || cmd.includes('طوارئ') || cmd.includes('مساعدة')) {
       startSosCountdown();
     } else if (cmd.includes('safe') || cmd.includes('status') || cmd.includes('أمان') || cmd.includes('حالة')) {
-      speak(language === 'Arabic' ? "جميع الأنظمة آمنة بالكامل يا جدي. تم فحص جهازك قبل قليل ولم نعثر على أي تهديدات." : "Your device is fully safe. The app is scanning in the background and no threats are present.");
+      speak( "Your device is fully safe. The app is scanning in the background and no threats are present.");
     } else if (cmd.includes('phishing') || cmd.includes('scam') || cmd.includes('احتيال')) {
-      speak(language === 'Arabic' ? tLocal.safetyTip
-        : "Phishing is when bad people send fake text messages pretending to be your bank to steal your credentials. Never click suspicious links.");
+      speak( "Phishing is when bad people send fake text messages pretending to be your bank to steal your credentials. Never click suspicious links.");
     } else if (cmd.includes('call') || cmd.includes('son') || cmd.includes('daughter') || cmd.includes('اتصل')) {
       const first = contacts[0];
       if (first) {
-        speak(language === 'Arabic' ? `جاري الاتصال بـ ${first.name} على رقم الهاتف الخاص به.`
-          : `Initiating mock phone call to ${first.name} on ${first.phone}`
+        speak( `Initiating mock phone call to ${first.name} on ${first.phone}`
         );
       } else {
-        speak(language === 'Arabic' ? "لم يتم العثور على جهات اتصال مسجلة." : "No trusted contacts registered to call.");
+        speak( "No trusted contacts registered to call.");
       }
     } else {
-      speak(language === 'Arabic' ? "مرحباً أنا رفيق أمان عائلتك من Sussbury. يمكنك أن تسألني: هل أنا آمن؟ أو تقول: ساعدني للاتصال بالطوارئ." : "Hello I am your Sussbury Family Companion. You can ask me: Am I safe?, explain phishing, or trigger emergency alerts.");
+      speak( "Hello I am your Sussbury Family Companion. You can ask me: Am I safe?, explain phishing, or trigger emergency alerts.");
     }
   };
 
@@ -433,10 +429,10 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     if (SpeechRec) {
       try {
         const recognition = new SpeechRec();
-        recognition.lang = language === 'Arabic' ? 'ar-SA' : 'en-US';
+        recognition.lang =  'en-US';
         recognition.onstart = () => {
           setVoiceState('listening');
-          setTranscription(language === 'Arabic' ? 'جاري الاستماع...' : 'Listening to your voice...');
+          setTranscription( 'Listening to your voice...');
         };
         recognition.onresult = (e: any) => {
           const trans = e.results[0][0].transcript;
@@ -462,13 +458,12 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   const runMockSpeechFlow = () => {
     // Elegant voice selection simulation for demo purposes
     setVoiceState('listening');
-    setTranscription(language === 'Arabic' ? 'جاري محاكاة الاستماع لميكروفون كبار السن...' : 'Simulating accessible mic listening...');
+    setTranscription( 'Simulating accessible mic listening...');
     
     setTimeout(() => {
       setVoiceState('idle');
       // Random mock query
-      const commands = language === 'Arabic' ? ["هل أنا آمن؟", "ما هو الاحتيال الإلكتروني؟", "اتصل بابني مايكل"]
-        : ["Am I safe?", "Explain what is a scam", "Call my contact"];
+      const commands =  ["Am I safe?", "Explain what is a scam", "Call my contact"];
       
       const selected = commands[Math.floor(Math.random() * commands.length)];
       handleVoiceCommand(selected);
@@ -477,7 +472,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
   // A report built only from what is recorded: no model, no server round trip.
   const requestGuardianReport = async (seniorName: string, alerts: any[], lang: string): Promise<string> => {
-    const isArabic = lang === 'Arabic';
+    const isArabic = false;
     if (!alerts.length) {
       return isArabic
         ? `لا توجد تنبيهات مسجّلة لـ ${seniorName}.`
@@ -501,7 +496,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     } catch (error) {
       console.error('Report generation failed', error);
       // fallback
-      setAiReport(language === 'Arabic' ? 'تعذّر إنشاء التقرير الآن. التنبيهات المسجّلة معروضة أعلاه.' : 'Could not generate the report right now. The recorded alerts are listed above.');
+      setAiReport( 'Could not generate the report right now. The recorded alerts are listed above.');
     } finally {
       setIsGeneratingReport(false);
     }
@@ -511,8 +506,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   const triggerScamSimulation = () => {
     const scam = {
       id: `scam-${Date.now()}`,
- title: language === 'Arabic' ? "تم اكتشاف رسالة احتيال بنكية عاجلة!" : "Urgent Phishing Bank Warning Detected!",
-      body: language === 'Arabic' ? "تنبيه أمان: تم تجميد حسابك البنكي مؤقتاً. اضغط هنا لتأكيد هويتك وتفادي الإغلاق النهائي: login-chase-update.net" : "Security Alert: Your bank account has been locked. Click here immediately to review unauthorized activity and restore access: http://login-chase-update.net",
+ title:  "Urgent Phishing Bank Warning Detected!",
+      body:  "Security Alert: Your bank account has been locked. Click here immediately to review unauthorized activity and restore access: http://login-chase-update.net",
       score: 96,
       urgency: "Immediate Critical Blocked",
       matchedPattern: "Brand impersonation (Chase Bank) and credential harvesting"};
@@ -547,8 +542,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
     }, 6000);
 
     // Speak alert out loud for senior accessibility
-    speak(language === 'Arabic' ? `تحذير عاجل من Sussbury! تم حظر رسالة احتيال بنكية تدعي تجميد حسابك. لقد قمنا بحماية جهازك وإخطار ابنك مايكل فوراً.`
-      : `High risk scam alert! We blocked an urgent phishing text message claiming your bank account is frozen. Your phone is protected and your family contact has been notified.`
+    speak( `High risk scam alert! We blocked an urgent phishing text message claiming your bank account is frozen. Your phone is protected and your family contact has been notified.`
     );
   };
 
@@ -675,8 +669,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               setSeniorModeEnabled(!seniorModeEnabled);
               if (mode === 'selection') setMode('senior');
               speak(!seniorModeEnabled 
-                ? (language === 'Arabic' ? "تم تفعيل وضع كبار السن الميسّر. أزرار كبيرة ومساعد صوتي ذكي لمساعدتك." : "Accessible Senior mode active. Large buttons, visual high contrast, and voice assistant enabled.")
-                : (language === 'Arabic' ? "تم تعطيل وضع كبار السن الميسّر." : "Accessible Senior mode disabled.")
+                ? ( "Accessible Senior mode active. Large buttons, visual high contrast, and voice assistant enabled.")
+                : ( "Accessible Senior mode disabled.")
               );
             }}
             className={`px-4 py-2 rounded-xl text-xs font-normal transition-all border flex items-center gap-2 ${
@@ -739,7 +733,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <span className="text-[10px] font-mono text-[var(--sussbury-accent)] font-normal block mb-1">Circle Monitoring</span>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.guardianView}</h3>
                 <p className="text-slate-400 text-xs mt-2 leading-relaxed">
-                  {language === 'Arabic' ? 'قم بحماية والديّك وأقاربك. راقب حالة الأجهزة المتصلة مباشرة، وتلقى تنبيهات حقيقية عند حظر رسائل التصيد والاحتيال.' : 'Monitor and coordinate security policies for your parents and seniors. View active block logs, trace alerts, and build AI security digests.'}
+                  { 'Monitor and coordinate security policies for your parents and seniors. View active block logs, trace alerts, and build AI security digests.'}
                 </p>
               </div>
             </div>
@@ -753,7 +747,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           <button
             onClick={() => {
               setMode('senior');
-              speak(language === 'Arabic' ? "مرحباً بك في جناح حماية كبار السن. أنا رفيقك الآمن لحمايتك من رسائل الاحتيال البنكي." : "Your phone is protected. Use the large buttons or the voice assistant for help.");
+              speak( "Your phone is protected. Use the large buttons or the voice assistant for help.");
             }}
             className="group relative bg-[#0D0F12] border-2 border-white/5 hover:border-[var(--sussbury-safe)]/30 rounded-[32px] p-10 text-left transition-all hover:translate-y-[-4px] shadow-2xl overflow-hidden flex flex-col justify-between">
             <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
@@ -767,7 +761,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <span className="text-[10px] font-mono text-[var(--sussbury-safe)] font-normal block mb-1">Accessible Circle</span>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.seniorView}</h3>
                 <p className="text-slate-400 text-xs mt-2 leading-relaxed">
-                  {language === 'Arabic' ? 'واجهة ميسرة مصممة خصيصاً لتناسب كبار السن. تشتمل على خطوط وصور كبيرة، وزر استغلال مباشر للطوارئ، ومساعد صوتي متكامل.' : 'Simplified high-contrast protection center with massive fonts, tactile large-target action buttons, 1-tap SOS alarm, and interactive spoken assistant.'}
+                  { 'Simplified high-contrast protection center with massive fonts, tactile large-target action buttons, 1-tap SOS alarm, and interactive spoken assistant.'}
                 </p>
               </div>
             </div>
@@ -803,8 +797,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             {/* Guardian Sub-Tabs */}
             <div className="flex items-center bg-white/5 border border-white/5 p-1 rounded-xl">
               {[
-                { id: 'dashboard', label: language === 'Arabic' ? 'لوحة التحكم' : 'Family Status'},
-                { id: 'contacts', label: language === 'Arabic' ? 'دائرة الطوارئ' : 'Trusted Contacts'}
+                { id: 'dashboard', label:  'Family Status'},
+                { id: 'contacts', label:  'Trusted Contacts'}
               ].map(tab => (
                 <button
                   key={tab.id}
@@ -868,7 +862,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               {/* Active Seniors List and Alerts */}
               <div className="space-y-6">
                 <h3 className="text-sm font-normal text-[var(--sussbury-accent)]">
-                  {language === 'Arabic' ? 'الأعضاء المتصلون حالياً' : 'Connected Family Members'}
+                  { 'Connected Family Members'}
                 </h3>
 
                 {isLoadingSeniors ? (
@@ -880,10 +874,10 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   <div className="p-12 bg-[#0D0F12] border border-white/5 rounded-3xl text-center space-y-2">
                     <Users className="w-8 h-8 mx-auto text-slate-500"/>
                     <p className="text-sm font-normal text-[var(--sussbury-text)]">
-                      {language === 'Arabic' ? 'لا يوجد أحد مرتبط بحسابك بعد' : 'Nobody is linked to your account yet'}
+                      { 'Nobody is linked to your account yet'}
                     </p>
                     <p className="text-xs text-slate-400">
-                      {language === 'Arabic' ? 'اربط حساب قريب من العائلة ليظهر هنا مع تنبيهاته.' : 'Link a family member and their alerts will appear here.'}
+                      { 'Link a family member and their alerts will appear here.'}
                     </p>
                   </div>
                 ) : (
@@ -1122,7 +1116,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               className={`px-5 py-3 bg-white/5 hover:bg-white/10 text-[var(--sussbury-text)] rounded-xl transition-all ${
  seniorModeEnabled ? 'text-lg font-normal border-2 border-white/15 px-6 py-4 rounded-2xl' : 'text-xs font-normal'}`}
             >
-              ← {language === 'Arabic' ? 'الرجوع للرئيسية' : 'Back'}
+              ← { 'Back'}
             </button>
             <div className="flex items-center gap-3">
               <span className={`p-2 bg-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)] border border-[var(--sussbury-safe)]/20 rounded-xl ${
@@ -1147,10 +1141,10 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               </div>
               <div>
                 <h3 className={`${seniorModeEnabled ? 'text-4xl font-normal text-[var(--sussbury-text)]' : 'text-xl font-normal text-[var(--sussbury-text)]'}`}>
- {language === 'Arabic' ? 'جهازك آمن بالكامل يا جدي' : 'Your phone is fully protected'}
+ { 'Your phone is fully protected'}
                 </h3>
                 <p className={`text-slate-400 mt-2 ${seniorModeEnabled ? 'text-xl font-normal leading-relaxed' : 'text-xs'}`}>
-                  {language === 'Arabic' ? 'يقوم حارس عائلتك بمراقبة رسائل الاحتيال لمنع أي هجمات مريبة. لست بحاجة لفعل أي شيء.' : 'Your family circle is connected. Incoming text messages are screened in the background.'}
+                  { 'Your family circle is connected. Incoming text messages are screened in the background.'}
                 </p>
               </div>
             </div>
@@ -1158,7 +1152,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             {/* Emergency SOS trigger (Large buttons requirement) */}
             <div className="space-y-4 text-center">
               <span className={`font-mono text-[#888] block ${seniorModeEnabled ? 'text-lg font-normal' : 'text-[10px]'}`}>
- {language === 'Arabic' ? 'اضغط هنا في حال الخطر أو الشك' : 'Tap below if you feel unsafe or in danger'}
+ { 'Tap below if you feel unsafe or in danger'}
               </span>
 
               {sosCountdown !== null ? (
@@ -1215,7 +1209,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   {tLocal.talkToSussbury}
                 </h4>
                 <p className={`text-slate-400 ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
-                  {language === 'Arabic' ? 'اضغط على الميكروفون وتحدث إليّ مباشرة لتأكيد سلامتك، أو اطلب المساعدة في أي وقت.' : 'Tap the mic and speak aloud. Try asking "Am I safe?", "Explain scams", or "Trigger SOS alert".'}
+                  { 'Tap the mic and speak aloud. Try asking "Am I safe?", "Explain scams", or "Trigger SOS alert".'}
                 </p>
               </div>
 
@@ -1231,9 +1225,9 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               {/* Predefined tap trigger chips for senior convenience */}
               <div className="flex flex-wrap justify-center gap-2.5 mt-2">
                 {[
-                  { text: language === 'Arabic' ? "هل جهازي آمن؟" : "Am I Safe?", action: () => handleVoiceCommand("Am I safe?") },
-                  { text: language === 'Arabic' ? "اتصل بجهة اتصال" : "Call a contact", action: () => handleVoiceCommand("Call my contact") },
-                  { text: language === 'Arabic' ? "شرح التصيد الإلكتروني" : "Explain scams", action: () => handleVoiceCommand("Explain scams") }
+                  { text:  "Am I Safe?", action: () => handleVoiceCommand("Am I safe?") },
+                  { text:  "Call a contact", action: () => handleVoiceCommand("Call my contact") },
+                  { text:  "Explain scams", action: () => handleVoiceCommand("Explain scams") }
                 ].map((chip, idx) => (
                   <button
                     key={idx}

@@ -7,7 +7,7 @@
 // the same as safe.
 // ---------------------------------------------------------------------------
 
-export type MoneyLang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
+export type MoneyLang = 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 export interface MoneyCopy {
   tab: string;
@@ -75,41 +75,6 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     invalid: 'Enter a Moroccan phone number or a 24-digit account number.',
     failed: 'The check could not run. Try again in a moment.',
     reasons_: REASON_EN,
-  },
-  ar: {
-    phoneLabel: 'رقم هاتف',
-    accountLabel: 'حساب بنكي',
-    checkPhone: 'افحص الرقم',
-    checkAccount: 'افحص الحساب',
-    checkNeutral: 'افحص',
-    tab: 'هاتف أو حساب',
-    placeholder: '06 12 34 56 78 أو رقم حساب من 24 رقماً',
-    check: 'افحص الرقم',
-    checking: 'جارٍ الفحص…',
-    reports: '{n} تقريراً',
-    oneReport: 'تقرير واحد',
-    noReports: 'لا توجد تقارير',
-    noReportsNote: 'لم يُبلّغ أحد عن هذا الرقم أو الحساب بعد. هذا لا يعني أنه سليم.',
-    noReportsNotePhone: 'لم يُبلّغ أحد عن هذا الرقم بعد. هذا لا يعني أنه سليم.',
-    noReportsNoteAccount: 'لم يُبلّغ أحد عن هذا الحساب بعد. هذا لا يعني أنه سليم.',
-    disputePhone: 'إذا كان هذا رقمك، تواصل معنا وسنراجعه.',
-    disputeAccount: 'إذا كان هذا حسابك، تواصل معنا وسنراجعه.',
-    dates: 'الأول {first} · الأخير {last}',
-    reasons: 'الأكثر تكراراً: {list}',
-    reportButton: 'أضف تقريراً',
-    reasonPrompt: 'ماذا حدث؟',
-    thanks: 'تم حفظ تقريرك. إنه مجهول الهوية.',
-    dispute: 'إذا كان هذا رقمك أو حسابك، تواصل معنا وسنراجعه.',
-    invalid: 'أدخل رقم هاتف مغربي أو رقم حساب من 24 رقماً.',
-    failed: 'تعذّر إجراء الفحص. حاول بعد قليل.',
-    reasons_: {
-      asked_money: 'طلب مني المال',
-      fake_seller: 'أخذ المال ولم يرسل شيئاً',
-      fake_buyer: 'مشترٍ وهمي',
-      fake_job: 'عرض عمل وهمي',
-      family_emergency: 'حالة عائلية وهمية',
-      other: 'شيء آخر',
-    },
   },
   fr: {
     phoneLabel: 'NUMÉRO DE TÉLÉPHONE',
@@ -255,7 +220,6 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
 
 export function moneyCopy(language: string): MoneyCopy {
   const key = (language || '').toLowerCase();
-  if (key.startsWith('ar') || key === 'arabic') return MONEY_COPY.ar;
   if (key.startsWith('fr') || key === 'french') return MONEY_COPY.fr;
   if (key.startsWith('es') || key === 'spanish') return MONEY_COPY.es;
   if (key.startsWith('de') || key === 'german') return MONEY_COPY.de;

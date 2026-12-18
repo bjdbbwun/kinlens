@@ -394,7 +394,7 @@ interface ScannerProps {
 }
 
 function Scanner({ copy, language, theme, history, onChecked, profile }: ScannerProps) {
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const [url, setUrl] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -580,11 +580,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
       let reasons: string[];
       let notes: string[] = [];
-      if (language === 'Arabic') {
-        // Arabic gets the three-line layer: what is wrong, why it matters, and
-        // the one thing to do first, all built from the codes above.
-        reasons = explainScanWithTemplates({ verdict, signals, language }).lines;
-      } else if (verdict === 'unknown') {
+      if (verdict === 'unknown') {
         // Nothing was verified, so the informational lines ARE the explanation.
         reasons = renderReasons(
           signals.length > 0 ? signals : [{ code: 'PAGE_UNREACHABLE', severity: 'info' }],
@@ -892,7 +888,7 @@ function HistoryView({
   onClear: () => void;
   onExport: () => void;
 }) {
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const dark = theme === 'dark';
 
   return (
@@ -976,7 +972,7 @@ interface DashboardProps {
 function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: DashboardProps) {
   const uiLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
   const copy = COPY[uiLanguage];
-  const isRtl = uiLanguage === 'Arabic';
+  const isRtl = false;
   const dark = theme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabId>('scanner');
@@ -1312,7 +1308,7 @@ export default function App() {
       <PendingShareRedirect userId={user?.id} />
       <Routes>
         <Route path="/share" element={<ShareTargetPage user={user} language={currentLanguage} />} />
-        <Route path="/reset-password" element={<ResetPasswordPage isRtl={currentLanguage === 'Arabic'} dark={theme === 'dark'} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage isRtl={false} dark={theme === 'dark'} />} />
         <Route
           path="/"
           element={

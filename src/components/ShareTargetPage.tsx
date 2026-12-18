@@ -17,11 +17,10 @@ import { explainScanWithTemplates } from '../lib/explanations';
 import { PENDING_SHARE_KEY, extractUrl, readSharePayload, shareTargetUnsupported } from '../lib/share';
 
 type Verdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
-type Lang = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'nl';
+type Lang = 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 const LANG_BY_NAME: Record<string, Lang> = {
   English: 'en',
-  Arabic: 'ar',
   French: 'fr',
   Spanish: 'es',
   German: 'de',
@@ -75,29 +74,6 @@ const COPY: Record<Lang, Copy> = {
     iosBody: 'Safari does not let a website appear in the share sheet. Copy the link, open Sussbury and paste it: same check, one extra tap.',
     iosCta: 'Paste the link in Sussbury',
     failed: 'The check could not run. Try again in a moment.',
-  },
-  ar: {
-    title: 'نتحقق مما شاركته',
-    checking: 'جارٍ فحص الرابط…',
-    checkingBody: 'لا حاجة لكتابة أي شيء. النتيجة تظهر أسفله.',
-    score: 'درجة الخطر',
-    why: 'السبب',
-    next: 'ما تفعله الآن',
-    safe: 'سليم',
-    suspicious: 'مريب',
-    dangerous: 'خطير',
-    unknown: 'تعذّر التحقق',
-    openApp: 'افتح سوسبري',
-    noLinkTitle: 'لا يوجد رابط في ما شاركته',
-    noLinkBody: 'سوسبري يفحص الروابط. وصلت الرسالة، لكنها لا تحتوي على عنوان ويب لفحصه.',
-    sharedText: 'ما شاركته',
-    signInTitle: 'سجّل الدخول مرة واحدة، وسيُفحص تلقائياً',
-    signInBody: 'تم حفظ ما شاركته على هذا الجهاز. بعد تسجيل الدخول يبدأ الفحص وتظهر النتيجة هنا.',
-    signInCta: 'سجّل الدخول وافحصه',
-    iosTitle: 'الآيفون لا يسمح بالمشاركة إلى تطبيق ويب',
-    iosBody: 'سفاري لا يسمح لموقع بالظهور في قائمة المشاركة. انسخ الرابط، افتح سوسبري والصقه: نفس الفحص مع لمسة إضافية.',
-    iosCta: 'الصق الرابط في سوسبري',
-    failed: 'تعذّر إجراء الفحص. حاول بعد قليل.',
   },
   fr: {
     title: 'Vérification de ce que vous avez partagé',
@@ -208,7 +184,7 @@ interface Props {
 export function ShareTargetPage({ user, language }: Props) {
   const lang = LANG_BY_NAME[language] ?? 'en';
   const copy = COPY[lang];
-  const rtl = lang === 'ar';
+  const rtl = false;
 
   const payload = useRef(readSharePayload(window.location.search));
   const sharedUrl = extractUrl(payload.current);
@@ -268,9 +244,7 @@ export function ShareTargetPage({ user, language }: Props) {
       const supporting = signals.filter((signal) => signal.severity !== 'info');
 
       let lines: string[];
-      if (lang === 'ar') {
-        lines = explainScanWithTemplates({ verdict: nextVerdict, signals, language: 'Arabic' }).lines;
-      } else if (supporting.length > 0) {
+      if (supporting.length > 0) {
         lines = renderReasons(supporting, language);
       } else {
         lines = renderReasons(

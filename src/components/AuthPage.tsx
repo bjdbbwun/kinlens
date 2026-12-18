@@ -53,7 +53,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
   const [passwordStrength, setPasswordStrength] = useState(0); // 0-3
   const [showForgotModal, setShowForgotModal] = useState(false);
 
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const t = translations[language];
 
   useEffect(() => {
@@ -424,7 +424,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
 
         {/* The footer carries the language switcher and nothing else. */}
         <footer className="mt-8 grid grid-cols-3 items-center justify-items-center gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
-          {(['English', 'Arabic', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
+          {(['English', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
             <button
               key={name}
               type="button" onClick={() => onLanguageChange?.(name)}

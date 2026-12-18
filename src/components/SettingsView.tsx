@@ -17,13 +17,12 @@ interface SettingsViewProps {
 export const SettingsView = ({ language, setLanguage, theme, setTheme, user, profile, onLogout, onOpenHelp }: SettingsViewProps) => {
   const uiLanguage = language === 'Auto' ? 'English' : language;
   const t = translations[uiLanguage];
-  const isRtl = language === 'Arabic';
+  const isRtl = false;
   const initial = profile?.full_name?.[0] || user?.email?.[0] || 'U';
 
   const languages: { code: string, name: AppLanguage }[] = [
     { code: 'AUTO', name: 'Auto' },
     { code: 'EN', name: 'English' },
-    { code: 'AR', name: 'Arabic' },
     { code: 'FR', name: 'French' },
     { code: 'ES', name: 'Spanish' },
     { code: 'DE', name: 'German' },
@@ -34,7 +33,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
     <div className={`space-y-8 max-w-2xl mx-auto py-8 ${isRtl ? 'font-cairo' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="mb-12">
         <h2 className="text-3xl font-normal text-slate-900 dark:text-[var(--sussbury-text)]">
-          {language === 'Arabic' ? 'الإعدادات' : 'Settings'}
+          { 'Settings'}
         </h2>
       </header>
 
@@ -42,7 +41,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
         <div className="p-6 border-b border-slate-100 dark:border-white/5">
           <h3 className="text-sm font-normal text-slate-400 flex items-center gap-2">
             <User className="w-4 h-4" />
-            {language === 'Arabic' ? 'الملف الشخصي' : 'Profile'}
+            { 'Profile'}
           </h3>
           <div className="mt-6 flex items-center gap-4">
             <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] text-2xl font-normal">
@@ -60,7 +59,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
           <div className="space-y-4">
             <h3 className="text-xs font-normal text-slate-400 flex items-center gap-2">
               <Languages className="w-4 h-4" />
-              {language === 'Arabic' ? 'اللغة' : 'Language'}
+              { 'Language'}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {languages.map((lang) => (
@@ -83,7 +82,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
           <div className="space-y-4">
             <h3 className="text-xs font-normal text-slate-400 flex items-center gap-2">
               {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-              {language === 'Arabic' ? 'المظهر' : 'Appearance'}
+              { 'Appearance'}
             </h3>
             <div className="flex bg-slate-50 dark:bg-white/5 p-1.5 rounded-[20px] border border-slate-100 dark:border-white/5">
               <button
@@ -93,7 +92,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
  }`}
               >
                 <Sun className="w-4 h-4" />
-                {language === 'Arabic' ? 'فاتح' : 'Light'}
+                { 'Light'}
               </button>
               <button
                 onClick={() => setTheme('dark')}
@@ -102,7 +101,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
  }`}
               >
                 <Moon className="w-4 h-4" />
-                {language === 'Arabic' ? 'داكن' : 'Dark'}
+                { 'Dark'}
               </button>
             </div>
           </div>
@@ -116,7 +115,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
              >
                <div className="flex items-center gap-3">
                  <HelpCircle className="w-5 h-5 text-[var(--sussbury-text-muted)]" />
-                 <span className="font-normal">{language === 'Arabic' ? 'مركز المساعدة' : 'Help Center'}</span>
+                 <span className="font-normal">{ 'Help Center'}</span>
                </div>
                <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
              </button>
@@ -126,7 +125,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
              >
                <div className="flex items-center gap-3">
                  <LogOut className="w-5 h-5 text-[var(--sussbury-danger)]" />
-                 <span className="font-normal">{language === 'Arabic' ? 'تسجيل الخروج' : 'Log Out'}</span>
+                 <span className="font-normal">{ 'Log Out'}</span>
                </div>
              </button>
           </div>
