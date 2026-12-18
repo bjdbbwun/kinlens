@@ -168,7 +168,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
             { 'Check the link. See the reasons.'}
           </h2>
           <p className="mt-5 max-w-[36ch] text-[15px] font-normal leading-relaxed text-[var(--sussbury-text)]/45">
-            { 'A link-safety app for families: scan a suspicious link, read what the scan measured, and see who is linked to whom and which alerts came in.'}
+            { 'Paste a link, a phone number or a bank account. Sussbury tells you what is known about it, why, and what to do next.'}
           </p>
         </aside>
 
@@ -398,12 +398,12 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
         </section>
 
         {/* The footer carries the language switcher and nothing else. */}
-        <footer className="mt-8 grid grid-cols-3 items-center justify-items-center gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
+        <footer className="mt-8 grid grid-cols-5 items-center justify-items-center gap-x-1 sm:flex sm:flex-wrap sm:justify-center lg:col-span-2">
           {(['English', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
             <button
               key={name}
               type="button" onClick={() => onLanguageChange?.(name)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] transition-colors ${
+              className={`rounded-lg px-1.5 py-1 text-[11px] transition-colors ${
                 language === name
                   ? 'text-[var(--sussbury-accent)]' : 'text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)]'}`}
             >

@@ -55,7 +55,7 @@ const COPY: Record<string, Record<string, string>> = {
     tabFamily: 'Family',
     tabSettings: 'Settings',
     title: 'Check before you trust it',
-    subtitle: 'Paste a link, a phone number or a bank account. You get what is known about it and what to do next.',
+    subtitle: 'Paste a link, a phone number or a bank account. Sussbury tells you what is known about it, why, and what to do next.',
     placeholder: 'https://example.com/login',
     button: 'Check link',
     checking: 'Checking…',
