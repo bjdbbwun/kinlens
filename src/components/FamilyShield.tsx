@@ -569,9 +569,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           <button
             onClick={() => setMode('guardian')}
             className="group relative bg-[#0D0F12] border-2 border-white/5 hover:border-[var(--sussbury-accent)]/30 rounded-[32px] p-10 text-left transition-all hover:translate-y-[-4px] shadow-2xl overflow-hidden flex flex-col justify-between">
-            <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-              <Users className="w-36 h-36 text-[var(--sussbury-accent)]"/>
-            </div>
             <div className="space-y-6">
               <div className="w-14 h-14 bg-[var(--sussbury-accent)]/10 rounded-2xl flex items-center justify-center border border-[var(--sussbury-accent)]/20">
                 <Users className="w-7 h-7 text-[var(--sussbury-accent)]"/>
@@ -596,9 +593,6 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               speak( "Your phone is protected. Use the large buttons or the voice assistant for help.");
             }}
             className="group relative bg-[#0D0F12] border-2 border-white/5 hover:border-[var(--sussbury-safe)]/30 rounded-[32px] p-10 text-left transition-all hover:translate-y-[-4px] shadow-2xl overflow-hidden flex flex-col justify-between">
-            <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-              <ShieldCheck className="w-36 h-36 text-[var(--sussbury-safe)]"/>
-            </div>
             <div className="space-y-6">
               <div className="w-14 h-14 bg-[var(--sussbury-safe)]/10 rounded-2xl flex items-center justify-center border border-[var(--sussbury-safe)]/20">
                 <ShieldCheck className="w-7 h-7 text-[var(--sussbury-safe)]"/>
@@ -606,7 +600,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               <div>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.seniorView}</h3>
                 <p className="text-slate-400 text-xs mt-2 leading-relaxed">
-                  { 'Simplified high-contrast protection center with massive fonts, tactile large-target action buttons, 1-tap SOS alarm, and interactive spoken assistant.'}
+                  { 'Large buttons, a one-tap SOS, and a spoken assistant, for someone who finds small text hard.'}
                 </p>
               </div>
             </div>
