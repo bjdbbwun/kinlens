@@ -6,11 +6,17 @@
 -- returns a zero, so the chart has a real baseline), and the brand list comes
 -- from the signals actually recorded against each scan.
 --
+-- p_brand narrows every series to the scans that recorded that brand, so the
+-- filter changes the chart and the counts together, not just a label.
+--
 -- Service role only: the API checks the owner before calling it.
 -- Safe to re-run.
 -- ---------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION public.dashboard_owner(p_days INT DEFAULT 14)
+DROP FUNCTION IF EXISTS public.dashboard_owner(INT);
+DROP FUNCTION IF EXISTS public.dashboard_owner(INT, TEXT);
+
+CREATE OR REPLACE FUNCTION public.dashboard_owner(p_days INT DEFAULT 14, p_brand TEXT DEFAULT NULL)
 RETURNS JSONB
 LANGUAGE sql
 SECURITY DEFINER
@@ -19,6 +25,19 @@ AS $$
   WITH span AS (
     SELECT (CURRENT_DATE - (GREATEST(LEAST(p_days, 90), 1) - 1))::date AS start_day
   ),
+  branded AS (
+    SELECT DISTINCT e.scan_id
+    FROM public.scan_evidence e
+    WHERE p_brand IS NOT NULL
+      AND e.title = 'BRAND_IMPERSONATION'
+      AND e.value IS NOT NULL
+      AND e.value::jsonb ->> 'brand' = p_brand
+  ),
+  scoped AS (
+    SELECT s.* FROM public.scan_history s
+    WHERE s.created_at::date >= (SELECT start_day FROM span)
+      AND (p_brand IS NULL OR s.id IN (SELECT scan_id FROM branded))
+  ),
   daily AS (
     SELECT d::date AS day,
            count(s.id) FILTER (WHERE s.verdict = 'dangerous') AS dangerous,
@@ -26,7 +45,7 @@ AS $$
            count(s.id) FILTER (WHERE s.verdict = 'safe') AS safe,
            count(s.id) FILTER (WHERE s.verdict = 'unknown') AS unknown
     FROM generate_series((SELECT start_day FROM span), CURRENT_DATE, '1 day') d
-    LEFT JOIN public.scan_history s ON s.created_at::date = d::date
+    LEFT JOIN scoped s ON s.created_at::date = d::date
     GROUP BY 1
     ORDER BY 1
   ),
@@ -57,6 +76,8 @@ AS $$
   ),
   feeds AS (
     SELECT src.name,
+           src.enabled,
+           src.licence,
            r.finished_at,
            coalesce(r.ok, false) AS ok,
            coalesce(r.written, 0) AS written,
@@ -68,10 +89,11 @@ AS $$
       ORDER BY f.started_at DESC
       LIMIT 1
     ) r ON true
-    ORDER BY src.name
+    ORDER BY src.enabled DESC, src.name
   )
   SELECT jsonb_build_object(
     'days', GREATEST(LEAST(p_days, 90), 1),
+    'brand', p_brand,
     'daily', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'day', day, 'dangerous', dangerous, 'suspicious', suspicious,
         'safe', safe, 'unknown', unknown)) FROM daily), '[]'::jsonb),
@@ -80,26 +102,16 @@ AS $$
         'kind', target_kind, 'value', target_value, 'n', n, 'last', last_at)) FROM targets), '[]'::jsonb),
     'reportsDaily', coalesce((SELECT jsonb_agg(jsonb_build_object('day', day, 'n', n)) FROM reports_daily), '[]'::jsonb),
     'feeds', coalesce((SELECT jsonb_agg(jsonb_build_object(
-        'name', name, 'finishedAt', finished_at, 'ok', ok, 'written', written, 'error', error)) FROM feeds), '[]'::jsonb)
+        'name', name, 'enabled', enabled, 'licence', licence,
+        'finishedAt', finished_at, 'ok', ok, 'written', written, 'error', error)) FROM feeds), '[]'::jsonb),
+    -- Failures a person still has to see. A red row in a list nobody opens is
+    -- not an alert, so these come back at the top of the payload.
+    'alerts', coalesce((SELECT jsonb_agg(jsonb_build_object(
+        'source', source, 'message', message, 'at', created_at) ORDER BY created_at DESC)
+        FROM (SELECT source, message, created_at FROM public.feed_alerts
+              WHERE acknowledged_at IS NULL ORDER BY created_at DESC LIMIT 5) a), '[]'::jsonb)
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.dashboard_owner(INT) FROM public, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.dashboard_owner(INT) TO service_role;
-
--- Admin is not something a signup can grant itself: the signup trigger only
--- accepts the two roles a person can be, and the owner is marked by hand.
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-    INSERT INTO public.profiles (id, email, full_name, role)
-    VALUES (
-        NEW.id,
-        NEW.email,
-        COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', split_part(COALESCE(NEW.email, ''), '@', 1)),
-        CASE WHEN NEW.raw_user_meta_data->>'role' = 'guardian' THEN 'guardian' ELSE 'senior' END
-    )
-    ON CONFLICT (id) DO NOTHING;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+REVOKE ALL ON FUNCTION public.dashboard_owner(INT, TEXT) FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.dashboard_owner(INT, TEXT) TO service_role;

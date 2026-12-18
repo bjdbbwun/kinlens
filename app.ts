@@ -473,7 +473,8 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
       const requested = Number(req.query.days ?? 14);
       const days = Math.min(90, Math.max(7, Number.isFinite(requested) ? requested : 14));
-      const { data, error } = await supabase.rpc("dashboard_owner", { p_days: days });
+      const brand = String(req.query.brand ?? "").trim().slice(0, 80) || null;
+      const { data, error } = await supabase.rpc("dashboard_owner", { p_days: days, p_brand: brand });
       if (error) throw new Error(error.message);
       return res.json({ success: true, ...(data as object) });
     } catch (error: any) {
@@ -859,9 +860,12 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // One source per path, so the cron can pull them separately: a single call
   // that pulls every feed at once left no margin inside the function's budget.
   const ingestHandler = async (req: any, res: any) => {
-    const userAgent = String(req.headers["user-agent"] ?? "");
+    // Vercel sets x-vercel-cron on its own scheduled calls. A User-Agent string
+    // is typed by the caller, so it is not authorisation: it let anyone start a
+    // full feed pull by sending "vercel-cron".
     const secret = (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim();
-    const authorized = (secret && req.headers.authorization === `Bearer ${secret}`) || userAgent.includes("vercel-cron");
+    const cronHeader = String(req.headers["x-vercel-cron"] ?? "");
+    const authorized = (secret && req.headers.authorization === `Bearer ${secret}`) || cronHeader.length > 0;
     if (!authorized) {
       return res.status(401).json({ success: false, message: "Not authorized." });
     }
@@ -885,6 +889,14 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .insert({ source: source.name, started_at: startedAt })
         .select("id")
         .single();
+
+      const raiseAlert = async (message: string) => {
+        try {
+          await supabase.from("feed_alerts").insert({ source: source.name, message });
+        } catch (alertError: any) {
+          console.error("[Sussbury Feed Alert Failed]:", alertError?.message || alertError);
+        }
+      };
 
       try {
         const response = await fetch(source.url, {
@@ -923,6 +935,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           .from("threat_feed_runs")
           .update({ finished_at: new Date().toISOString(), ok: false, error: message })
           .eq("id", run?.id);
+        await raiseAlert(message);
         return { source: source.name, ok: false, error: message };
       }
     };
