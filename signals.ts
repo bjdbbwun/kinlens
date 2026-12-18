@@ -16,7 +16,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
-import { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
+import { detectWalletAddresses, detectWalletDemand, firstWalletAddress } from "./src/lib/wallet.js";
 
 export type SignalSeverity = "high" | "medium" | "low" | "info";
 
@@ -193,28 +193,6 @@ const SCAM_PHRASES: { label: string; pattern: RegExp }[] = [
  * connect a wallet, to send or deposit to the address, promised a return, or
  * hurried along by a countdown. The address is the prop; this is the script.
  */
-export function detectWalletDemand(text: string): string | null {
-  const lowered = text.toLowerCase();
-  if (/connect (your )?wallet|wallet connect|link your wallet/.test(lowered)) return "connect wallet";
-  // The gap allows a decimal point: "send 0.5 ETH" is the shape, and a pattern
-  // that stops at the first full stop misses it.
-  if (/(send|transfer|top ?up|fund)\b[\s\S]{0,60}?\b(wallet|address|btc|eth|usdt|usdc|tron|crypto)\b/.test(lowered)) {
-    return "deposit request";
-  }
-  // "Deposit address: 0x…" is how an exchange labels an address, so the label
-  // alone is not a demand; a deposit asked to go somewhere is.
-  if (/\bdeposit\b(?!\s+(address|wallet))[\s\S]{0,60}?\b(to|into)\b[\s\S]{0,40}?\b(wallet|address|account)\b/.test(lowered)) {
-    return "deposit request";
-  }
-  if (/guaranteed (profit|return|returns|income)|risk[- ]free (profit|return)|\b\d{1,3}% (daily|weekly|monthly) (return|profit)/.test(lowered)) {
-    return "promised return";
-  }
-  if (/(only|last) \d+ (spots?|places?|hours?|slots?) (left|remaining)|offer ends in|countdown/.test(lowered)) {
-    return "countdown";
-  }
-  return null;
-}
-
 // The remote-access products used to take over a machine, and the words that
 // make a phone number on a page into a support scam rather than a shop's
 // helpline.
@@ -1166,6 +1144,6 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
 }
 
-export { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
+export { detectWalletAddresses, detectWalletDemand, firstWalletAddress } from "./src/lib/wallet.js";
 
 export { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";

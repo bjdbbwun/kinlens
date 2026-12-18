@@ -35,7 +35,7 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     NEW_AND_IMITATING: 'It is new and it imitates a brand, which is the shape of a scam rather than a new business.',
     CONTENT_WALLET_DEPOSIT: 'The page asks for crypto to be sent to a wallet address ({chain}), and offers a return or a countdown.',
     CONTENT_TECH_SUPPORT: 'The page pairs a phone number with remote-access software ({tool}), the shape of a tech-support scam.',
-    WALLET_ADDRESS_FORMAT: 'That is a {chain} wallet address.',
+    WALLET_ADDRESS_FORMAT: 'That is a wallet address on {chain}.',
     WALLET_NO_REPUTATION: 'We hold no list of known scam wallets, so we cannot say whether this address has been used in one.',
     MSG_CREDENTIAL_ASK: 'The message asks for a password, a code or your account details.',
     MSG_PAYMENT_ASK: 'The message asks for a payment.',

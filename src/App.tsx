@@ -35,7 +35,7 @@ import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/r
 import { explainScanWithTemplates } from './lib/explanations';
 import { productLine } from './constants/product-line';
 import { matchScam, scamLine } from './lib/scam-taxonomy';
-import { firstWalletAddress } from './lib/wallet';
+import { detectWalletDemand, firstWalletAddress } from './lib/wallet';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
@@ -479,15 +479,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         return;
       }
 
-    // A phone number or an account is not a link, so it is read before the URL
-    // parser ever sees it: the person does not have to say which one they mean.
-    const moneyTarget = readMoneyTarget(submitted);
-    if (moneyTarget) {
-      setIsChecking(true);
-      try {
       // A bare wallet address is not a URL: it has no host to fetch. It gets its
       // own path, which says what is knowable and what is not.
-      const bareWallet = !/[\s/]/.test(submitted) ? firstWalletAddress(submitted) : null;
+      // A bare address, or an address with the language that makes it a scam
+      // around it, both go to the wallet path: the address is the subject either
+      // way, and the demand is what turns it into a finding.
+      const walletHit = firstWalletAddress(submitted);
+      const bareWallet = walletHit && (!/[\s/]/.test(submitted) || detectWalletDemand(submitted)) ? walletHit : null;
       if (bareWallet) {
         const headers = await getAuthHeaders();
         if (!headers.Authorization) { setError(copy.needAuth); return; }
@@ -520,6 +518,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         });
         return;
       }
+
+    // A phone number or an account is not a link, so it is read before the URL
+    // parser ever sees it: the person does not have to say which one they mean.
+    const moneyTarget = readMoneyTarget(submitted);
+    if (moneyTarget) {
+      setIsChecking(true);
+      try {
 
       const headers = await getAuthHeaders();
         if (!headers.Authorization) {
