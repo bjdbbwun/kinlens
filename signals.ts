@@ -674,7 +674,9 @@ export function isBrandOwnedHost(host: string): string | null {
   for (const [brand, owned] of Object.entries(BRAND_HOSTS)) {
     for (const domain of owned) {
       const candidate = hostname === domain || hostname.endsWith("." + domain) || registrable === domain;
-      if (candidate && isVerifiedBrandDomain(registrable)) return brand;
+      // The proof may be on the exact host (login.microsoftonline.com is proven by
+      // its certificate) even when the registrable domain above it is not.
+      if (candidate && (isVerifiedBrandDomain(registrable) || isVerifiedBrandDomain(hostname))) return brand;
     }
   }
   return null;
