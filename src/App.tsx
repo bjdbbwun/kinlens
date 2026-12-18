@@ -417,6 +417,28 @@ const INPUT_COPY: Record<string, { messageLabel: string; messagePlaceholder: str
   },
 };
 
+// The most common "could not verify" there is: a domain that no longer exists.
+// The server answers with a code, and the sentence is written here, so the line
+// under the verdict is in the reader's language rather than the API's.
+const DEAD_DOMAIN: Record<string, string> = {
+  English:
+    'That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.',
+  Arabic:
+    'هاد الدومين ما كيحلش لأي عنوان. موقع تسد ما يمكنش نتحققو فيه، ودومين ديال نصب كيتسنّا هو براسو علامة بلي النصب كان حقيقي.',
+  French:
+    "Ce domaine ne résout vers aucune adresse. Un site retiré ne peut pas être vérifié, et un domaine d'arnaque qui disparaît est en soi un signe que l'arnaque était réelle.",
+  Spanish:
+    'Ese dominio no resuelve a ninguna dirección. Un sitio retirado no se puede verificar, y que un dominio de estafa desaparezca es en sí mismo una señal de que la estafa era real.',
+  German:
+    'Diese Domain löst auf keine Adresse auf. Eine gelöschte Seite lässt sich nicht prüfen, und eine verschwundene Betrugsdomain ist selbst ein Zeichen dafür, dass der Betrug echt war.',
+  Dutch:
+    'Dat domein verwijst naar geen enkel adres. Een verwijderde site kan niet worden gecontroleerd, en een verdwenen scam-domein is op zichzelf een teken dat de scam echt was.',
+};
+
+function deadDomainLine(language: string) {
+  return DEAD_DOMAIN[language] ?? DEAD_DOMAIN.English;
+}
+
 function verdictLine(language: string) {
   return VERDICT_LINE[language] ?? VERDICT_LINE.English;
 }
@@ -799,6 +821,17 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
+        if (payload?.code === 'DNS_NO_RECORD') {
+          setResult({
+            verdict: 'unknown',
+            riskScore: null,
+            reasons: [deadDomainLine(language)],
+            notes: [],
+            checkedAt: new Date(),
+            url: submitted,
+          });
+          return;
+        }
         setError(payload?.message || copy.serviceDown);
         setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
         return;

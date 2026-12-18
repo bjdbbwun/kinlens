@@ -924,6 +924,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       if (message.includes("HOST_NOT_RESOLVING") || dnsAnswer === "no-record") {
         return res.status(400).json({
           success: false,
+          code: "DNS_NO_RECORD",
           message: "That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.",
         });
       }
