@@ -286,7 +286,7 @@ export function ShareTargetPage({ user, language }: Props) {
   );
 
   const linkCard = sharedUrl ? (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
+    <div className="rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-ground)] px-4 py-3 mb-5">
       <p className="text-[11px] text-[var(--sussbury-text)]/40 mb-1 flex items-center gap-1">
         <Link2 className="w-3 h-3" /> {copy.sharedText}
       </p>
@@ -301,7 +301,7 @@ export function ShareTargetPage({ user, language }: Props) {
         <h1 className="text-2xl font-normal mb-3">{copy.noLinkTitle}</h1>
         <p className="text-[var(--sussbury-text)]/60 text-sm leading-relaxed mb-5">{copy.noLinkBody}</p>
         {payload.current?.text || payload.current?.title ? (
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
+          <div className="rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-ground)] px-4 py-3 mb-5">
             <p className="text-[11px] text-[var(--sussbury-text)]/40 mb-1">{copy.sharedText}</p>
             <p className="text-sm text-[var(--sussbury-text)]/80 break-words">
               {(payload.current.text || payload.current.title).slice(0, 400)}
@@ -357,7 +357,7 @@ export function ShareTargetPage({ user, language }: Props) {
     <>
       {linkCard}
       {state === 'checking' || state === 'idle' ? (
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <div className="rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-ground)] p-5">
           <div className="flex items-center gap-3 mb-2">
             <Loader2 className="w-5 h-5 animate-spin text-[var(--sussbury-accent)]" />
             <p className="font-normal">{copy.checking}</p>
@@ -370,14 +370,14 @@ export function ShareTargetPage({ user, language }: Props) {
           <p className="text-sm text-[var(--sussbury-text)]/60">{copy.failed}</p>
           <button
             onClick={() => void runCheck()}
-            className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-normal"
+            className="mt-4 rounded-xl bg-[var(--sussbury-ground)] px-4 py-2 text-sm font-normal"
           >
             {copy.checking.replace('…', '')}
           </button>
         </div>
       ) : (
         <>
-          <div className={`rounded-2xl border ${style.ring} bg-white/5 p-5 mb-4`}>
+          <div className={`rounded-2xl border ${style.ring} bg-[var(--sussbury-ground)] p-5 mb-4`}>
             <div className="flex items-center gap-3 mb-3">
               <Icon className={`w-7 h-7 ${style.text}`} />
               <p className={`text-xl font-normal ${style.text}`}>{verdictLabel}</p>
@@ -402,7 +402,7 @@ export function ShareTargetPage({ user, language }: Props) {
           </div>
           <a
             href="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-normal"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-ground)] px-4 py-3 text-sm font-normal"
           >
             <ArrowLeft className="w-4 h-4" /> {copy.openApp}
           </a>

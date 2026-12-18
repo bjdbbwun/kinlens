@@ -77,8 +77,8 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
 
     if (totalScans === 0) {
       statusText =  'Idle';
-      statusColor = 'text-slate-400';
-      statusBg = theme === 'dark' ? 'bg-slate-500/10 border-slate-500/20' : 'bg-slate-100 border-slate-200 text-slate-700';
+      statusColor = 'text-[var(--sussbury-text-muted)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-ground)]0/10 border-slate-500/20' : 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]';
     } else if (hasCriticalThreats) {
       statusText =  'Action Required';
       statusColor = 'text-[var(--sussbury-danger-ink)]';
@@ -109,16 +109,16 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       return (
         <div className={`p-4 rounded-2xl border ${
  theme === 'dark' 
- ? 'bg-[var(--sussbury-surface)]/95 border-white/10 text-[var(--sussbury-text)]' 
- : 'bg-white border-slate-200 text-slate-800'
+ ? 'bg-[var(--sussbury-surface)]/95 border-[var(--sussbury-border)] text-[var(--sussbury-text)]' 
+ : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]'
  }`}>
-          <p className={`text-xs ${theme === 'dark' ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'} mb-2`}>{label}</p>
+          <p className={`text-xs ${theme === 'dark' ? 'text-[var(--sussbury-text)]/40' : 'text-[var(--sussbury-text-muted)]'} mb-2`}>{label}</p>
           <div className="space-y-1.5 text-xs font-normal">
             {payload.map((entry: any) => (
               <div key={entry.name} className="flex items-center justify-between gap-6">
                 <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                  <span className={theme === 'dark' ? 'text-[var(--sussbury-text)]/70' : 'text-slate-600'}>
+                  <span className={theme === 'dark' ? 'text-[var(--sussbury-text)]/70' : 'text-[var(--sussbury-text-muted)]'}>
                     {entry.name === 'High' && ( 'High Threat')}
                     {entry.name === 'Medium' && ( 'Medium Threat')}
                     {entry.name === 'Low' && ( 'Low / Safe Content')}
@@ -139,19 +139,19 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
   return (
     <div className={`p-6 md:p-8 rounded-3xl border ${
  theme === 'dark' 
- ? 'bg-[var(--sussbury-surface)] border-white/10' 
- : 'bg-white border-slate-200 '
+ ? 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)]' 
+ : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)] '
  } space-y-6`}>
       
       {/* Header Info */}
       <div className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 ${
- theme === 'dark' ? 'border-white/5' : 'border-slate-100'
+ theme === 'dark' ? 'border-[var(--sussbury-border)]' : 'border-[var(--sussbury-border)]'
  }`}>
         <div className="space-y-1">
-          <span className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block`}>
+          <span className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-[var(--sussbury-text-muted)]'} block`}>
             { 'Cyber Monitoring Analytics'}
           </span>
-          <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
+          <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-[var(--sussbury-text)]'}`}>
             { '7-Day Threat Distribution Report'}
           </h3>
         </div>
@@ -171,12 +171,12 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
         {/* KPI Mini Sidebar */}
         <div className="lg:col-span-1 space-y-4">
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
+ theme === 'dark' ? 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)]' : 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)]'
  }`}>
-            <span className={`text-[9px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block mb-1`}>
+            <span className={`text-[9px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-[var(--sussbury-text-muted)]'} block mb-1`}>
               { 'Total Audited Scans'}
             </span>
-            <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'} tracking-tight`}>
+            <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-[var(--sussbury-text)]'} tracking-tight`}>
               {metrics.totalScans}
             </span>
           </div>
@@ -274,16 +274,16 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
             </div>
           ) : (
             <div className={`h-[240px] w-full border-2 border-dashed ${
- theme === 'dark' ? 'border-white/5 bg-white/[0.01]' : 'border-slate-200 bg-slate-50/50'
+ theme === 'dark' ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]'
  } rounded-2xl flex flex-col items-center justify-center text-center p-6 space-y-3`}>
-              <div className={`p-3 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
-                <Shield className={`w-6 h-6 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'}`} />
+              <div className={`p-3 rounded-full ${theme === 'dark' ? 'bg-[var(--sussbury-ground)]' : 'bg-[var(--sussbury-ground)]'}`}>
+                <Shield className={`w-6 h-6 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-[var(--sussbury-text-muted)]'}`} />
               </div>
               <div>
-                <p className={`text-xs font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-slate-700'}`}>
+                <p className={`text-xs font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-[var(--sussbury-text)]'}`}>
                   { 'Pending Threat Analysis Scan'}
                 </p>
-                <p className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} mt-1`}>
+                <p className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-[var(--sussbury-text-muted)]'} mt-1`}>
                   { 'Analyze any suspicious email or SMS to populate daily safety telemetry diagnostics.'}
                 </p>
               </div>

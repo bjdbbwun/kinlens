@@ -362,10 +362,56 @@ export function matchScam(signals: ScamSignal[]): ScamCategory | null {
 }
 
 /**
+ * The same twenty-five categories in Darija, keyed by slug. The English name is
+ * the report's own phrasing; this is what a person would say out loud. Every one
+ * is a feminine noun, because the sentence opens with "هادي" ("this is").
+ */
+const NAME_AR: Record<string, string> = {
+  'phishing': 'صفحة دخول مزيفة',
+  'tech-support': 'مكالمة مزيفة ديال الدعم التقني',
+  'investment': 'فرصة استثمار مزيفة',
+  'personal-data-breach': 'صفقة معلومات مسروقة',
+  'romance': 'قصة حب ولا صداقة مزيفة',
+  'non-delivery': 'سلعة كتخلص وما كتوصلش',
+  'extortion': 'محاولة ابتزاز',
+  'government-impersonation': 'محاولة انتحال صفة الحكومة',
+  'identity-theft': 'سرقة الهوية',
+  'card-fraud': 'عملية نصب بالكارط البنكية',
+  'business-email-compromise': 'عملية اختراق إيميل ديال الشركة',
+  'employment': 'خدمة مزيفة',
+  'prize': 'جائزة ما شاركتيش فيها',
+  'real-estate': 'عملية نصب فالكرا ولا فالعقار',
+  'advanced-fee': 'عملية خلاص مقدّم',
+  'harassment': 'حملة تحرش',
+  'overpayment': 'عملية نصب بالخلاص الزايد',
+  'ransomware': 'هجمة فدية',
+  'data-breach': 'عملية تسريب ديال المعلومات',
+  'violence-threat': 'محاولة تهديد بالعنف',
+  'counterfeit': 'سلعة مقلدة ولا مكركة',
+  'sim-swap': 'سرقة الشريحة ديال التيليفون',
+  'malware': 'هجمة فيروس',
+  'charity': 'جمعية خيرية مزيفة',
+  'botnet': 'شبكة ديال أجهزة مخترقة',
+};
+
+/** The same loss, in the units a Darija sentence uses. The figure does not move. */
+function formatLossAr(usd: number): string {
+  if (usd >= 1_000_000_000) return `$${(usd / 1_000_000_000).toFixed(1)} مليار`;
+  if (usd >= 1_000_000) return `$${Math.round(usd / 1_000_000)} مليون`;
+  if (usd >= 1_000) return `$${Math.round(usd / 1_000)},000`;
+  return `$${usd}`;
+}
+
+/**
  * The one line a dangerous verdict carries, or null when nothing maps. It is
  * written to be read out loud: the category in plain words, then what it cost
- * people over 60, then where the number comes from.
+ * people over 60, then where the number comes from. A Darija reader gets the
+ * whole line in Darija; the report's name stays as it is.
  */
-export function scamLine(category: ScamCategory): string {
+export function scamLine(category: ScamCategory, language = 'English'): string {
+  if (language === 'Arabic') {
+    const name = NAME_AR[category.slug] ?? category.name;
+    return `هادي ${name}. الناس اللي فوق 60 عام خسرو ${formatLossAr(category.losses2025)} فيها فـ2025 (${SCAM_SOURCE}).`;
+  }
   return `This is ${category.name}. People over 60 lost ${formatLoss(category.losses2025)} to it in 2025 (${SCAM_SOURCE}).`;
 }

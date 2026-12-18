@@ -26,6 +26,15 @@ test('a brand impersonation names phishing, and says what it cost', () => {
   assert.match(scamLine(category), /^This is a fake login page\. People over 60 lost \$77 million to it in 2025 \(FBI IC3 2025 Internet Crime Report\)\.$/);
 });
 
+test('a Darija reader gets the whole line in Darija, with the same figure', () => {
+  const category = matchScam([{ code: 'BRAND_IMPERSONATION', severity: 'high', params: { brand: 'paypal' } }]);
+  assert.ok(category);
+  assert.equal(
+    scamLine(category, 'Arabic'),
+    'هادي صفحة دخول مزيفة. الناس اللي فوق 60 عام خسرو $77 مليون فيها فـ2025 (FBI IC3 2025 Internet Crime Report).',
+  );
+});
+
 test('a finding that maps to nothing gets no line', () => {
   assert.equal(matchScam([{ code: 'NO_HTTPS', severity: 'medium' }]), null);
   assert.equal(matchScam([{ code: 'DOMAIN_AGE_UNKNOWN', severity: 'info' }]), null);

@@ -16,13 +16,19 @@
   --sussbury-amber: #DDAA45;
   --sussbury-slate: #687383;
 
-  /* dark ground, which is the default */
-  --sussbury-ground: #101C2C;
-  --sussbury-surface: #16243A;
-  --sussbury-accent: #F6F7F4;          /* the primary action on navy */
-  --sussbury-text: #F6F7F4;            /* 15.95:1 on the ground */
-  --sussbury-text-muted: #A2A9B2;      /* 7.23:1 on the ground */
-  --sussbury-border: #253246;
+  /* The ivory canvas is the ground. The navy is the ink, the header band and
+     the primary action, which is where a person looking at this product expects
+     a bank or a government page to put it. */
+  --sussbury-ground: #F6F7F4;
+  --sussbury-surface: #FFFFFF;
+  --sussbury-accent: #101C2C;          /* the primary action on ivory */
+  --sussbury-text: #101C2C;            /* 15.95:1 on the ground */
+  --sussbury-text-muted: #5A6473;      /* 5.6:1 on ivory: small print still reads */
+  --sussbury-border: #E2E3DC;
+
+  /* The header is the one navy band, in both themes. */
+  --sussbury-header: #101C2C;
+  --sussbury-on-header: #F6F7F4;
 
   /* the three verdicts: a chip fill and the text inside it */
   --sussbury-safe: #A8D96C;
@@ -31,15 +37,15 @@
   --sussbury-on-verdict: #101C2C;
   /* A fourth state, "suspicious", is not a verdict in the palette: it gets the
      neutral, so that amber keeps meaning "could not verify" and nothing else. */
-  --sussbury-neutral: #253246;
-  --sussbury-on-neutral: #F6F7F4;
+  --sussbury-neutral: #E9EBE6;
+  --sussbury-on-neutral: #101C2C;
 
-  /* The same three hues as text, which only happens off a chip. On navy they
-     are the palette colours themselves; on ivory they are one step darker, so
-     that a red error message is still readable. */
-  --sussbury-safe-ink: #A8D96C;
-  --sussbury-danger-ink: #E98A8A;      /* 6.91:1 on the ground */
-  --sussbury-unknown-ink: #DDAA45;
+  /* The same three hues as text, which only happens off a chip. On ivory they
+     are one step darker than the fills, because the fills measure 1.52/1.97/
+     3.86:1 there and cannot be read. */
+  --sussbury-safe-ink: #3F6B22;        /* 5.85:1 on ivory */
+  --sussbury-danger-ink: #A3332F;      /* 6.36:1 on ivory */
+  --sussbury-unknown-ink: #7A5714;     /* 6.10:1 on ivory */
 
   /* type */
   --sussbury-font-la: 'Inter', system-ui, sans-serif;
@@ -92,22 +98,24 @@ html[dir='rtl'] body {
   font-family: var(--sussbury-font-ar);
 }
 
-/* Light theme: the ivory canvas, the navy ink. The verdict fills do not change,
-   because a chip carries its own navy text in both themes. */
-:root.light, .light {
-  --sussbury-ground: #F6F7F4;
-  --sussbury-surface: #FFFFFF;
-  --sussbury-accent: #101C2C;          /* the primary action on ivory */
-  --sussbury-text: #101C2C;
-  --sussbury-text-muted: #5F6A79;      /* 5.11:1 on ivory */
-  --sussbury-border: #DDE0DA;
+/* Dark theme, kept for the switch: the navy ground, the ivory ink. The verdict
+   fills do not change, because a chip carries its own navy text in both themes.
+   The surface is a full step above the ground: at #16243A on #101C2C a card
+   measured 1.1:1 and its own edge disappeared. */
+.dark {
+  --sussbury-ground: #101C2C;
+  --sussbury-surface: #1B2A3F;
+  --sussbury-accent: #F6F7F4;          /* the primary action on navy */
+  --sussbury-text: #F6F7F4;            /* 15.95:1 on the ground */
+  --sussbury-text-muted: #A2A9B2;      /* 7.23:1 on the ground */
+  --sussbury-border: #2C3B50;
 
-  --sussbury-safe-ink: #3F6B22;        /* 5.85:1 on ivory */
-  --sussbury-danger-ink: #A3332F;      /* 6.36:1 on ivory */
-  --sussbury-unknown-ink: #7A5714;     /* 6.10:1 on ivory */
+  --sussbury-safe-ink: #A8D96C;
+  --sussbury-danger-ink: #E98A8A;      /* 6.91:1 on the ground */
+  --sussbury-unknown-ink: #DDAA45;
 
-  --sussbury-neutral: #E9EBE6;
-  --sussbury-on-neutral: #101C2C;
+  --sussbury-neutral: #2C3B50;
+  --sussbury-on-neutral: #F6F7F4;
 }
 
-html.light body { background: var(--sussbury-ground); color: var(--sussbury-text); }
+html.dark body { background: var(--sussbury-ground); color: var(--sussbury-text); }

@@ -221,7 +221,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={`relative p-2.5 rounded-2xl transition-all ${
- theme === 'dark' ? 'bg-white/5 border-white/10 text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'} border active:scale-95`}
+ theme === 'dark' ? 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)] hover:bg-[var(--sussbury-ground)]'} border active:scale-95`}
       >
         <Bell className="w-5 h-5"/>
         {unreadCount > 0 && (
@@ -234,10 +234,10 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <AnimatePresence>
         {isOpen && (
           <div
-            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[var(--sussbury-surface)] border ${
- theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] z-[100] flex flex-col`}
+            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-[var(--sussbury-surface)] dark:bg-[var(--sussbury-surface)] border ${
+ theme === 'dark' ? 'border-[var(--sussbury-border)]' : 'border-[var(--sussbury-border)]'} rounded-[12px] z-[100] flex flex-col`}
           >
-            <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
+            <div className={`p-4 border-b ${theme === 'dark' ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]'} flex items-center justify-between`}>
               <h4 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{ 'Notifications'}</h4>
               <div className="flex items-center gap-3">
                 <button 
@@ -246,7 +246,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                     setIsSoundEnabled(newValue);
                     localStorage.setItem('sentry_sound_enabled', String(newValue));
                   }}
-                  className="p-1 hover:bg-white/5 rounded-lg text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)] transition-colors">
+                  className="p-1 hover:bg-[var(--sussbury-ground)] rounded-lg text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)] transition-colors">
                   {isSoundEnabled ? <Volume2 className="w-4 h-4"/> : <VolumeX className="w-4 h-4"/>}
                 </button>
                 <button 
@@ -262,25 +262,25 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 alerts.map(alert => (
                   <div 
                     key={alert.id}
-                    className={`p-4 border-b ${theme === 'dark' ? 'border-white/5' : 'border-slate-100'} hover:bg-white/[0.04] transition-colors relative group`}
+                    className={`p-4 border-b ${theme === 'dark' ? 'border-[var(--sussbury-border)]' : 'border-[var(--sussbury-border)]'} hover:bg-[var(--sussbury-ground)] transition-colors relative group`}
                   >
                     {!alert.is_read && (
                       <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--sussbury-accent)]"/>
                     )}
                     <div className="flex gap-3">
-                      <div className={`p-2 rounded-lg shrink-0 ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
+                      <div className={`p-2 rounded-lg shrink-0 ${theme === 'dark' ? 'bg-[var(--sussbury-ground)]' : 'bg-[var(--sussbury-ground)]'}`}>
                         {getAlertIcon(alert.alert_type)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-xs font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
+                          <span className={`text-xs font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-[var(--sussbury-text)]'}`}>
                             {alert.senior_name}
                           </span>
                           <span className="text-[9px] text-[var(--sussbury-text-muted)]">
                             {getTimeAgo(alert.created_at)}
                           </span>
                         </div>
-                        <p className={`text-[11px] leading-snug mb-3 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-slate-500'}`}>
+                        <p className={`text-[11px] leading-snug mb-3 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-[var(--sussbury-text-muted)]'}`}>
                           {alert.message || (alert.alert_type === 'critical_threat' ? 'Critical threat detected' : alert.alert_type)}
                         </p>
                         <div className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 ))
               ) : (
                 <div className="py-12 text-center flex flex-col items-center gap-3">
-                  <div className={`p-4 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
+                  <div className={`p-4 rounded-full ${theme === 'dark' ? 'bg-[var(--sussbury-ground)]' : 'bg-[var(--sussbury-ground)]'}`}>
                     <Bell className="w-8 h-8 text-[var(--sussbury-text-muted)]"/>
                   </div>
                   <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">
@@ -311,7 +311,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               )}
             </div>
 
-            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[var(--sussbury-text-muted)]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
+            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-ground)] text-[var(--sussbury-text-muted)]' : 'bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-ground)] text-[var(--sussbury-text-muted)]'}`}>
               { 'View all alerts'}
             </button>
           </div>

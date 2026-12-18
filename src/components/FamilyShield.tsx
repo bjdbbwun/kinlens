@@ -511,7 +511,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <h2 className="text-3xl md:text-5xl font-normal text-[var(--sussbury-text)]">
                   {tLocal.emergencyActive}
                 </h2>
-                <p className="text-lg text-slate-300 leading-relaxed font-normal">
+                <p className="text-lg text-[var(--sussbury-text-muted)] leading-relaxed font-normal">
                   {tLocal.activeSiren}
                 </p>
               </div>
@@ -519,7 +519,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               {/* Siren Alert Log list */}
               <div className="bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/30 p-5 rounded-2xl max-w-sm mx-auto">
                 <span className="text-[10px] text-[var(--sussbury-danger-ink)] block mb-2">Dispatched Circular Logs</span>
-                <div className="space-y-2 text-xs text-slate-300">
+                <div className="space-y-2 text-xs text-[var(--sussbury-text-muted)]">
                   {contacts.map((c, i) => (
                     <div key={i} className="flex items-center justify-between border-b border-[var(--sussbury-danger)]/10 pb-1.5 last:border-0 last:pb-0">
  <span> Alerted {c.name}</span>
@@ -540,9 +540,9 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       </AnimatePresence>
 
       {/* Mode selection & Accessibility bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-6 mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--sussbury-border)] dark:border-[var(--sussbury-border)] pb-6 mb-8">
         <div>
-          <h1 className="text-2xl font-normal text-slate-900 dark:text-[var(--sussbury-text)] tracking-tight">
+          <h1 className="text-2xl font-normal text-[var(--sussbury-text)] dark:text-[var(--sussbury-text)] tracking-tight">
             {tLocal.title}
           </h1>
         </div>
@@ -558,7 +558,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             }}
             className={`p-2 rounded-xl border transition-all ${
  isSoundOn 
- ? 'bg-[var(--sussbury-accent)]/10 border-[var(--sussbury-accent)]/20 text-[var(--sussbury-accent)]' : 'bg-white/5 border-white/5 text-[var(--sussbury-text)]/40'}`}
+ ? 'bg-[var(--sussbury-accent)]/10 border-[var(--sussbury-accent)]/20 text-[var(--sussbury-accent)]' : 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]/40'}`}
             title="Toggle Alert Sounds & Speech Output">
             {isSoundOn ? <Volume2 className="w-5 h-5"/> : <VolumeX className="w-5 h-5"/>}
           </button>
@@ -575,7 +575,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             }}
             className={`px-4 py-2 rounded-xl text-xs font-normal transition-all border flex items-center gap-2 ${
  seniorModeEnabled 
- ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/30 text-[var(--sussbury-safe-ink)] ' : 'bg-white/5 border-white/5 text-[var(--sussbury-text)]/50 hover:text-[var(--sussbury-text)]'}`}
+ ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/30 text-[var(--sussbury-safe-ink)] ' : 'bg-[var(--sussbury-ground)] border-[var(--sussbury-border)] text-[var(--sussbury-text)]/50 hover:text-[var(--sussbury-text)]'}`}
           >
             <Power className={`w-4 h-4 ${seniorModeEnabled ? 'animate-pulse text-[var(--sussbury-safe-ink)]' : ''}`} />
             <span>{tLocal.seniorModeToggle}</span>
@@ -595,7 +595,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             <div className="p-1.5 bg-[var(--sussbury-accent)]/10 rounded-lg shrink-0">
               <Volume2 className="w-4 h-4 animate-bounce"/>
             </div>
-            <p className="text-xs font-normal text-slate-300">
+            <p className="text-xs font-normal text-[var(--sussbury-text-muted)]">
               <span className="font-normal text-[var(--sussbury-accent)] text-[9px] block">Sussbury Assistant Spoken Voice</span>
               {voiceText}
             </p>
@@ -615,14 +615,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           {/* Guardian entry */}
           <button
             onClick={() => setMode('guardian')}
-            className="group relative bg-[var(--sussbury-surface)] border-2 border-white/5 hover:border-[var(--sussbury-accent)]/30 rounded-[32px] p-10 text-left transition-all overflow-hidden flex flex-col justify-between">
+            className="group relative bg-[var(--sussbury-surface)] border-2 border-[var(--sussbury-border)] hover:border-[var(--sussbury-accent)]/30 rounded-[32px] p-10 text-left transition-all overflow-hidden flex flex-col justify-between">
             <div className="space-y-6">
               <div className="w-14 h-14 bg-[var(--sussbury-accent)]/10 rounded-2xl flex items-center justify-center border border-[var(--sussbury-accent)]/20">
                 <Users className="w-7 h-7 text-[var(--sussbury-accent)]"/>
               </div>
               <div>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.guardianView}</h3>
-                <p className="text-slate-400 text-xs mt-2 leading-relaxed">
+                <p className="text-[var(--sussbury-text-muted)] text-xs mt-2 leading-relaxed">
                   { 'See what the people you look after have checked, and what the scan found.'}
                 </p>
               </div>
@@ -639,14 +639,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               setMode('senior');
               speak( "Your phone is protected. Use the large buttons or the voice assistant for help.");
             }}
-            className="group relative bg-[var(--sussbury-surface)] border-2 border-white/5 hover:border-[var(--sussbury-safe)]/30 rounded-[32px] p-10 text-left transition-all overflow-hidden flex flex-col justify-between">
+            className="group relative bg-[var(--sussbury-surface)] border-2 border-[var(--sussbury-border)] hover:border-[var(--sussbury-safe)]/30 rounded-[32px] p-10 text-left transition-all overflow-hidden flex flex-col justify-between">
             <div className="space-y-6">
               <div className="w-14 h-14 bg-[var(--sussbury-safe)]/10 rounded-2xl flex items-center justify-center border border-[var(--sussbury-safe)]/20">
                 <ShieldCheck className="w-7 h-7 text-[var(--sussbury-safe-ink)]"/>
               </div>
               <div>
                 <h3 className="text-xl font-normal text-[var(--sussbury-text)] tracking-tight">{tLocal.seniorView}</h3>
-                <p className="text-slate-400 text-xs mt-2 leading-relaxed">
+                <p className="text-[var(--sussbury-text-muted)] text-xs mt-2 leading-relaxed">
                   { 'Large buttons, a one-tap SOS, and a spoken assistant, for someone who finds small text hard.'}
                 </p>
               </div>
@@ -667,11 +667,11 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           animate={{ opacity: 1 }}
           className="space-y-8">
           {/* Dashboard Header Bar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-white/5 pb-4 gap-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--sussbury-border)] pb-4 gap-4">
             <div className="flex items-center gap-4">
               <button 
                 onClick={() => setMode('selection')}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-normal rounded-xl transition-all">
+                className="px-4 py-2 bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-border)] border border-[var(--sussbury-border)] text-xs font-normal rounded-xl transition-all">
                 ← {tLocal.guardianBack}
               </button>
               <h2 className="text-lg font-normal text-[var(--sussbury-text)] tracking-tight flex items-center gap-2">
@@ -681,7 +681,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             </div>
 
             {/* Guardian Sub-Tabs */}
-            <div className="flex items-center bg-white/5 border border-white/5 p-1 rounded-xl">
+            <div className="flex items-center bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] p-1 rounded-xl">
               {[
                 { id: 'dashboard', label:  'Family Status'},
                 { id: 'contacts', label:  'Trusted Contacts'}
@@ -705,40 +705,40 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               
               {/* Dynamic Family Safety Metrics Grid */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="p-5 bg-[var(--sussbury-surface)] border border-white/5 rounded-2xl relative overflow-hidden">
+                <div className="p-5 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-2xl relative overflow-hidden">
                   <span className="text-[9px] text-[var(--sussbury-text-muted)] block">Overall Safety Score</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-4xl font-normal text-[var(--sussbury-text)]">96%</span>
                     <span className="text-[var(--sussbury-safe-ink)] text-xs font-normal">↑ 2.5%</span>
                   </div>
-                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden mt-3">
+                  <div className="w-full h-1 bg-[var(--sussbury-ground)] rounded-full overflow-hidden mt-3">
                     <div className="h-full bg-[var(--sussbury-accent)]" style={{ width: '96%'}} />
                   </div>
                 </div>
 
-                <div className="p-5 bg-[var(--sussbury-surface)] border border-white/5 rounded-2xl">
+                <div className="p-5 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-2xl">
                   <span className="text-[9px] text-[var(--sussbury-text-muted)] block">Seniors Monitored</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-4xl font-normal text-[var(--sussbury-text)]">{seniors.length}</span>
-                    <span className="text-slate-400 text-xs">Active Guardian link</span>
+                    <span className="text-[var(--sussbury-text-muted)] text-xs">Active Guardian link</span>
                   </div>
                   <p className="text-[10px] text-[var(--sussbury-text)]/40 mt-3 ">SUPABASE DB CONFIGURED</p>
                 </div>
 
-                <div className="p-5 bg-[var(--sussbury-surface)] border border-white/5 rounded-2xl">
+                <div className="p-5 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-2xl">
                   <span className="text-[9px] text-[var(--sussbury-text-muted)] block">Trusted Circle Members</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-4xl font-normal text-[var(--sussbury-text)]">{contacts.length}</span>
-                    <span className="text-slate-400 text-xs">Ready in circle</span>
+                    <span className="text-[var(--sussbury-text-muted)] text-xs">Ready in circle</span>
                   </div>
                   
                 </div>
 
-                <div className="p-5 bg-[var(--sussbury-surface)] border border-white/5 rounded-2xl">
+                <div className="p-5 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-2xl">
                   <span className="text-[9px] text-[var(--sussbury-text-muted)] block">Scam Messages Intercepted</span>
                   <div className="flex items-baseline gap-2 mt-2">
                     <span className="text-4xl font-normal text-[var(--sussbury-safe-ink)]">24</span>
-                    <span className="text-slate-400 text-xs">All-time count</span>
+                    <span className="text-[var(--sussbury-text-muted)] text-xs">All-time count</span>
                   </div>
                   <p className="text-[10px] text-[var(--sussbury-text-muted)] mt-3">100% BLOCKED RATE</p>
                 </div>
@@ -751,29 +751,29 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 </h3>
 
                 {isLoadingSeniors ? (
-                  <div className="p-12 bg-[var(--sussbury-surface)] border border-white/5 rounded-3xl text-center">
+                  <div className="p-12 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-3xl text-center">
                     <Loader2 className="w-8 h-8 animate-spin mx-auto text-[var(--sussbury-accent)]"/>
-                    <p className="text-xs text-slate-400 mt-2">Loading connected members...</p>
+                    <p className="text-xs text-[var(--sussbury-text-muted)] mt-2">Loading connected members...</p>
                   </div>
                 ) : seniors.length === 0 ? (
-                  <div className="p-12 bg-[var(--sussbury-surface)] border border-white/5 rounded-3xl text-center space-y-2">
-                    <Users className="w-8 h-8 mx-auto text-slate-500"/>
+                  <div className="p-12 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-3xl text-center space-y-2">
+                    <Users className="w-8 h-8 mx-auto text-[var(--sussbury-text-muted)]"/>
                     <p className="text-sm font-normal text-[var(--sussbury-text)]">
                       { 'Nobody is linked to your account yet'}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[var(--sussbury-text-muted)]">
                       { 'Link a family member and their alerts will appear here.'}
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-6">
                     {seniors.map(senior => (
-                      <div key={senior.id} className="bg-[var(--sussbury-surface)] border border-white/5 rounded-3xl p-6 relative overflow-hidden ">
+                      <div key={senior.id} className="bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-3xl p-6 relative overflow-hidden ">
                         
                         {/* Profile Header Block */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4 mb-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--sussbury-border)] pb-4 mb-4">
                           <div className="flex items-center gap-4">
-                            <span className="text-4xl p-3 bg-white/5 rounded-2xl border border-white/5">{senior.avatar}</span>
+                            <span className="text-4xl p-3 bg-[var(--sussbury-ground)] rounded-2xl border border-[var(--sussbury-border)]">{senior.avatar}</span>
                             <div>
                               <h4 className="text-lg font-normal text-[var(--sussbury-text)] leading-tight">{senior.name}</h4>
                               <p className="text-xs text-[var(--sussbury-text-muted)] ">Last Scan: {senior.lastScan}</p>
@@ -781,7 +781,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <span className="text-xs font-normal text-slate-400 ">
+                            <span className="text-xs font-normal text-[var(--sussbury-text-muted)] ">
                               Device Security Score: 
                             </span>
                             <span className={`text-md font-normal px-3 py-1 rounded-xl ${
@@ -801,7 +801,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                           {senior.alerts.length > 0 ? (
                             <div className="space-y-2">
                               {senior.alerts.map((alert: any) => (
-                                <div key={alert.id} className="p-4 bg-white/[0.01] border border-white/5 rounded-xl flex items-center justify-between gap-4">
+                                <div key={alert.id} className="p-4 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-xl flex items-center justify-between gap-4">
                                   <div className="flex items-start gap-3">
                                     <div className="p-2 bg-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger-ink)] rounded-lg shrink-0 mt-0.5">
                                       <ShieldAlert className="w-4 h-4"/>
@@ -811,7 +811,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                                         {alert.title}
                                         <span className="bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/20 text-[var(--sussbury-danger-ink)] text-[8px] px-1.5 py-0.5 rounded">High Risk</span>
                                       </h6>
-                                      <p className="text-[11px] text-slate-400 leading-relaxed mt-1 ">{alert.desc}</p>
+                                      <p className="text-[11px] text-[var(--sussbury-text-muted)] leading-relaxed mt-1 ">{alert.desc}</p>
                                     </div>
                                   </div>
                                   <span className="text-[10px] text-[var(--sussbury-text-muted)] shrink-0">{alert.time}</span>
@@ -819,14 +819,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                               ))}
                             </div>
                           ) : (
-                            <div className="p-4 bg-white/[0.01] border border-dashed border-white/5 rounded-xl text-center text-xs text-[var(--sussbury-text)]/40">
+                            <div className="p-4 bg-[var(--sussbury-ground)] border border-dashed border-[var(--sussbury-border)] rounded-xl text-center text-xs text-[var(--sussbury-text)]/40">
                               No threat vectors or suspicious signals intercepted. Device is fully clear.
                             </div>
                           )}
                         </div>
 
                         {/* The one action on a family member */}
-                        <div className="flex flex-wrap gap-2.5 mt-6 pt-5 border-t border-white/5">
+                        <div className="flex flex-wrap gap-2.5 mt-6 pt-5 border-t border-[var(--sussbury-border)]">
                           <button
                             onClick={() => handleGenerateReport(senior)}
                             disabled={isGeneratingReport}
@@ -851,11 +851,11 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                       className="absolute top-4 right-4 text-[var(--sussbury-text)]/40 hover:text-[var(--sussbury-text)]">
                       <X className="w-5 h-5"/>
                     </button>
-                    <div className="flex items-center gap-2.5 text-[var(--sussbury-accent)] mb-4 pb-2 border-b border-white/5">
+                    <div className="flex items-center gap-2.5 text-[var(--sussbury-accent)] mb-4 pb-2 border-b border-[var(--sussbury-border)]">
                       <Sparkles className="w-5 h-5"/>
                       <span className="text-[10px] font-normal">Sussbury Guardian Protection Summary</span>
                     </div>
-                    <div className="prose prose-invert max-w-none text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-normal">
+                    <div className="prose prose-invert max-w-none text-xs text-[var(--sussbury-text-muted)] whitespace-pre-wrap leading-relaxed font-normal">
                       {aiReport}
                     </div>
                   </div>
@@ -869,49 +869,49 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               
               {/* Add contact Form */}
-              <div className="p-6 bg-[var(--sussbury-surface)] border border-white/5 rounded-3xl space-y-6">
+              <div className="p-6 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-3xl space-y-6">
                 <div>
                   <h3 className="text-md font-normal text-[var(--sussbury-text)] tracking-tight">
                     {tLocal.addContact}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-xs text-[var(--sussbury-text-muted)] mt-1 leading-relaxed">
                     Someone the senior view can call in one tap. Nothing is sent to them automatically.
                   </p>
                 </div>
 
                 <form onSubmit={handleAddContact} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-400">Full Name</label>
+                    <label className="text-[10px] text-[var(--sussbury-text-muted)]">Full Name</label>
                     <input
                       type="text" value={newContactName}
                       onChange={(e) => setNewContactName(e.target.value)}
-                      placeholder="e.g. John Doe" className="w-full px-4 py-3 bg-white/5 border border-white/5 rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] font-normal"required
+                      placeholder="e.g. John Doe" className="w-full px-4 py-3 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] font-normal"required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-400">Relationship</label>
+                    <label className="text-[10px] text-[var(--sussbury-text-muted)]">Relationship</label>
                     <input
                       type="text" value={newContactRel}
                       onChange={(e) => setNewContactRel(e.target.value)}
-                      placeholder="e.g. Son, Daughter, Doctor" className="w-full px-4 py-3 bg-white/5 border border-white/5 rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] font-normal"/>
+                      placeholder="e.g. Son, Daughter, Doctor" className="w-full px-4 py-3 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] font-normal"/>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-400">Phone Number</label>
+                    <label className="text-[10px] text-[var(--sussbury-text-muted)]">Phone Number</label>
                     <input
                       type="tel" value={newContactPhone}
                       onChange={(e) => setNewContactPhone(e.target.value)}
-                      placeholder="e.g. +1 (555) 321-4400" className="w-full px-4 py-3 bg-white/5 border border-white/5 rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] "required
+                      placeholder="e.g. +1 (555) 321-4400" className="w-full px-4 py-3 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)] "required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-400">Email Address (Optional)</label>
+                    <label className="text-[10px] text-[var(--sussbury-text-muted)]">Email Address (Optional)</label>
                     <input
                       type="email" value={newContactEmail}
                       onChange={(e) => setNewContactEmail(e.target.value)}
-                      placeholder="e.g. john@family.com" className="w-full px-4 py-3 bg-white/5 border border-white/5 rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)]"/>
+                      placeholder="e.g. john@family.com" className="w-full px-4 py-3 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-xl text-xs focus:outline-none focus:border-[var(--sussbury-accent)]/50 transition-all text-[var(--sussbury-text)]"/>
                   </div>
 
                   <button
@@ -930,8 +930,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {contacts.map(contact => (
-                    <div key={contact.id} className="p-5 bg-[var(--sussbury-surface)] border border-white/5 rounded-2xl relative overflow-hidden flex flex-col justify-between h-48 ">
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-white/[0.01] rounded-full pointer-events-none"/>
+                    <div key={contact.id} className="p-5 bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-2xl relative overflow-hidden flex flex-col justify-between h-48 ">
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--sussbury-ground)] rounded-full pointer-events-none"/>
                       
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
@@ -942,12 +942,12 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                         
                         <div>
                           <h4 className="text-md font-normal text-[var(--sussbury-text)]">{contact.name}</h4>
-                          <p className="text-xs text-slate-400 mt-1">{contact.phone}</p>
+                          <p className="text-xs text-[var(--sussbury-text-muted)] mt-1">{contact.phone}</p>
                           {contact.email && <p className="text-[10px] text-[var(--sussbury-text-muted)] ">{contact.email}</p>}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-white/5 pt-3">
+                      <div className="flex items-center justify-between border-t border-[var(--sussbury-border)] pt-3">
                         <a 
                           href={`tel:${contact.phone}`}
                           className="text-[10px] text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)] flex items-center gap-1">
@@ -977,7 +977,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   )}
 
                   {contactsState === 'ready' && contacts.length === 0 && (
-                    <div className="col-span-2 p-12 bg-[var(--sussbury-surface)] border border-dashed border-white/5 rounded-2xl text-center text-xs text-[var(--sussbury-text)]/40">
+                    <div className="col-span-2 p-12 bg-[var(--sussbury-surface)] border border-dashed border-[var(--sussbury-border)] rounded-2xl text-center text-xs text-[var(--sussbury-text)]/40">
                       {tLocal.noContacts}
                     </div>
                   )}
@@ -999,11 +999,11 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           className={`max-w-3xl mx-auto py-4 ${seniorModeEnabled ? 'space-y-12' : 'space-y-8'}`}
         >
           {/* Senior Suite header */}
-          <div className="flex items-center justify-between border-b border-white/5 pb-4">
+          <div className="flex items-center justify-between border-b border-[var(--sussbury-border)] pb-4">
             <button
               onClick={() => setMode('selection')}
-              className={`px-5 py-3 bg-white/5 hover:bg-white/10 text-[var(--sussbury-text)] rounded-xl transition-all ${
- seniorModeEnabled ? 'text-lg font-normal border-2 border-white/15 px-6 py-4 rounded-2xl' : 'text-xs font-normal'}`}
+              className={`px-5 py-3 bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-border)] text-[var(--sussbury-text)] rounded-xl transition-all ${
+ seniorModeEnabled ? 'text-lg font-normal border-2 border-[var(--sussbury-border)] px-6 py-4 rounded-2xl' : 'text-xs font-normal'}`}
             >
               ← { 'Back'}
             </button>
@@ -1019,7 +1019,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
           </div>
 
           {/* Main Container */}
-          <div className={`bg-[var(--sussbury-surface)] border border-white/5 rounded-[40px] overflow-hidden ${
+          <div className={`bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] rounded-[40px] overflow-hidden ${
  seniorModeEnabled ? 'p-12 space-y-12 border-2 border-[var(--sussbury-safe)]/20' : 'p-8 space-y-8'}`}>
             
             {/* Status Indicator */}
@@ -1032,7 +1032,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <h3 className={`${seniorModeEnabled ? 'text-4xl font-normal text-[var(--sussbury-text)]' : 'text-xl font-normal text-[var(--sussbury-text)]'}`}>
  { 'Your phone is fully protected'}
                 </h3>
-                <p className={`text-slate-400 mt-2 ${seniorModeEnabled ? 'text-xl font-normal leading-relaxed' : 'text-xs'}`}>
+                <p className={`text-[var(--sussbury-text-muted)] mt-2 ${seniorModeEnabled ? 'text-xl font-normal leading-relaxed' : 'text-xs'}`}>
                   { 'Your family circle is connected. Incoming text messages are screened in the background.'}
                 </p>
               </div>
@@ -1097,14 +1097,14 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <h4 className={`${seniorModeEnabled ? 'text-2xl font-normal text-[var(--sussbury-text)]' : 'text-sm font-normal text-[var(--sussbury-text)]'}`}>
                   {tLocal.talkToSussbury}
                 </h4>
-                <p className={`text-slate-400 ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
+                <p className={`text-[var(--sussbury-text-muted)] ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
                   { 'Tap the mic and speak aloud. Try asking "Am I safe?", "Explain scams", or "Trigger SOS alert".'}
                 </p>
               </div>
 
               {/* Transcription subtitle bubble */}
               {transcription && (
-                <div className="bg-[var(--sussbury-ground)] border border-white/5 py-3.5 px-6 rounded-2xl w-full max-w-md">
+                <div className="bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] py-3.5 px-6 rounded-2xl w-full max-w-md">
                   <span className="text-[9px] text-[var(--sussbury-text-muted)] block mb-1">Your Voice Heard</span>
                   <p className={`text-[var(--sussbury-accent)] ${seniorModeEnabled ? 'text-xl font-normal' : 'text-xs'}`}>
                     "{transcription}"</p>
@@ -1121,7 +1121,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   <button
                     key={idx}
                     onClick={chip.action}
-                    className={`bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 rounded-full transition-all ${
+                    className={`bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-border)] border border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)] rounded-full transition-all ${
  seniorModeEnabled ? 'px-6 py-3 text-lg font-normal' : 'px-3.5 py-1.5 text-[11px]'}`}
                   >
  {chip.text}
@@ -1131,13 +1131,13 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             </div>
 
             {/* Quick Informational Guide Widget */}
-            <div className="p-6 bg-white/[0.01] border border-white/5 rounded-3xl flex items-start gap-4">
+            <div className="p-6 bg-[var(--sussbury-ground)] border border-[var(--sussbury-border)] rounded-3xl flex items-start gap-4">
               <HelpCircle className={`text-[var(--sussbury-text-muted)] shrink-0 ${seniorModeEnabled ? 'w-8 h-8 mt-1' : 'w-5 h-5 mt-0.5'}`} />
               <div className="space-y-1.5">
                 <h5 className={`${seniorModeEnabled ? 'text-xl font-normal text-[var(--sussbury-text)]' : 'text-xs font-normal text-[var(--sussbury-text)]'}`}>
                   Sussbury Security Advice
                 </h5>
-                <p className={`text-slate-400 ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
+                <p className={`text-[var(--sussbury-text-muted)] ${seniorModeEnabled ? 'text-lg leading-relaxed' : 'text-xs'}`}>
                   {tLocal.safetyTip}
                 </p>
               </div>
