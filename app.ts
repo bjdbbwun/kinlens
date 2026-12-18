@@ -1186,5 +1186,78 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     return res.json({ success: true, ...result });
   });
 
+
+  /**
+   * Deleting an account means deleting it.
+   *
+   * The rows go first, from the leaves upward, and the auth user goes last. That
+   * order is the one that cannot half-fail in a way that hurts: if the auth delete
+   * fails, the person's data is already gone and what is left is an empty account
+   * they can try again on; if any row delete fails, we stop before touching auth,
+   * so the person keeps a working login and nothing is orphaned behind it.
+   *
+   * Nothing here is a soft delete, an anonymised copy or an analytics record.
+   */
+  app.post("/api/v1/account/delete", async (req, res) => {
+    const user = await authenticateUser(req, res);
+    if (!user) return;
+
+    const supabase = getSupabaseAdmin();
+    const userId = user.id;
+
+    const fail = async (step: string, message?: string) => {
+      console.error(`[Sussbury Account Delete] ${step} failed:`, message || "unknown");
+      return res.status(500).json({
+        success: false,
+        message: "Nothing more was deleted. Try again, or write to us and we will finish it by hand.",
+      });
+    };
+
+    try {
+      const { data: scans } = await supabase.from("scan_history").select("id").eq("user_id", userId);
+      const scanIds = (scans ?? []).map((row: any) => row.id);
+      if (scanIds.length > 0) {
+        const { error } = await supabase.from("scan_evidence").delete().in("scan_id", scanIds);
+        if (error) return fail("scan_evidence", error.message);
+      }
+
+      for (const [table, column] of [
+        ["incident_cases", "user_id"],
+        ["notifications", "user_id"],
+        ["family_alerts", "senior_id"],
+        ["family_alerts", "guardian_id"],
+        ["trusted_contacts", "owner_id"],
+        ["blocked_senders", "senior_id"],
+        ["blocked_senders", "guardian_id"],
+        ["app_settings", "user_id"],
+        ["money_reports", "user_id"],
+        ["scan_history", "user_id"],
+      ] as const) {
+        const { error } = await supabase.from(table).delete().eq(column, userId);
+        // A table this user has nothing in is not a failure.
+        if (error && !/does not exist|schema cache/i.test(error.message)) {
+          return fail(table, error.message);
+        }
+      }
+
+      // Anyone this person was the guardian of loses the link, not their account.
+      const { error: unlinkError } = await supabase
+        .from("profiles")
+        .update({ guardian_id: null })
+        .eq("guardian_id", userId);
+      if (unlinkError) return fail("unlink guardians", unlinkError.message);
+
+      const { error: profileError } = await supabase.from("profiles").delete().eq("id", userId);
+      if (profileError) return fail("profiles", profileError.message);
+
+      const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+      if (authError) return fail("auth user", authError.message);
+
+      return res.json({ success: true });
+    } catch (error: any) {
+      return fail("unexpected", error?.message);
+    }
+  });
+
   return app;
 }
