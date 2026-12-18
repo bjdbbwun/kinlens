@@ -28,7 +28,7 @@ import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
 import { productLine } from './constants/product-line';
-import { matchScam, scamLine } from './lib/scam-taxonomy';
+import { matchScam, scamLine, SCAM_SOURCE } from './lib/scam-taxonomy';
 import { detectWalletDemand, firstWalletAddress } from './lib/wallet';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
@@ -444,6 +444,65 @@ function inputCopy(language: string) {
   return INPUT_COPY[language] ?? INPUT_COPY.English;
 }
 
+// What a person sends to the parent they are protecting. Written to the parent,
+// not to the user, and never sent by the app: the WhatsApp box opens with the
+// words in it, and the person edits or sends them. The app has no way to send
+// a message on its own.
+const PARENT_SHARE: Record<string, { dangerous: string; suspicious: string; button: string; hint: string }> = {
+  Arabic: {
+    dangerous: 'بابا، هاد الرابط نصب. ما تخلّصش وما تعطي حتى حد الكود. عيّط ليا إلا وصلك شي حاجة أخرى. من سوسبري',
+    suspicious: 'بابا، هاد الرابط مشبوه. ما تخلّصش وما تعطي حتى حد الكود. عيّط ليا إلا وصلك شي حاجة أخرى. من سوسبري',
+    button: 'صيفطها لبابا',
+    hint: 'واتساب كيتحل بالنص، وتقدر تبدلو قبل ما تصيفط.',
+  },
+  English: {
+    dangerous: 'Dad, this link is a scam. Do not pay anything and do not give anyone a code. Call me if anything else arrives. From Sussbury',
+    suspicious: 'Dad, this link looks suspicious. Do not pay anything and do not give anyone a code. Call me if anything else arrives. From Sussbury',
+    button: 'Send it to Dad',
+    hint: 'WhatsApp opens with the text in it. You can change it before sending.',
+  },
+  French: {
+    dangerous: "Papa, ce lien est une arnaque. Ne paie rien et ne donne aucun code à personne. Appelle-moi si autre chose arrive. De la part de Sussbury",
+    suspicious: "Papa, ce lien est suspect. Ne paie rien et ne donne aucun code à personne. Appelle-moi si autre chose arrive. De la part de Sussbury",
+    button: 'Envoyer à Papa',
+    hint: 'WhatsApp s\'ouvre avec le texte. Vous pouvez le modifier avant d\'envoyer.',
+  },
+};
+
+function parentShare(language: string) {
+  return PARENT_SHARE[language] ?? PARENT_SHARE.English;
+}
+
+// The chain, in one sentence: where the link starts and where it lands. Only
+// shown when the two are not the same host, because a site redirecting to
+// itself is not news.
+const REDIRECT_LINE: Record<string, { line: string; unread: string }> = {
+  Arabic: {
+    line: 'الرابط كيدوز من {from}، وكيوصل لـ{to}.',
+    unread: 'الرابط كيدوز من {from}، وكيوصل لـ{to}، ولكن الصفحة ما تحلاتش.',
+  },
+  English: {
+    line: 'The link goes through {from} and arrives at {to}.',
+    unread: 'The link goes through {from} to {to}, and that page did not open.',
+  },
+  French: {
+    line: 'Le lien passe par {from} et arrive sur {to}.',
+    unread: "Le lien passe par {from} vers {to}, et cette page ne s'est pas ouverte.",
+  },
+};
+
+function redirectCopy(language: string) {
+  return REDIRECT_LINE[language] ?? REDIRECT_LINE.English;
+}
+
+function hostOfUrl(value: string): string {
+  try {
+    return new URL(value).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // Types
@@ -482,6 +541,8 @@ interface CheckResult {
    * never a reason for the verdict.
    */
   phone?: { code: string; params: Record<string, string> } | null;
+  /** Every address the link was sent to, when the scan followed it. */
+  redirects?: string[];
 }
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
@@ -886,6 +947,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         notes,
         checkedAt: new Date(),
         url: submitted,
+        redirects: Array.isArray(evidence.redirects) ? (evidence.redirects as string[]) : [],
       });
 
       if (profile?.role === 'senior' && profile.guardian_id && (verdict === 'dangerous' || scan.riskLevel === 'high' || scan.riskLevel === 'critical')) {
@@ -921,6 +983,28 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   const phoneLine = result?.phone
     ? renderReasons([{ code: result.phone.code, severity: 'info', params: result.phone.params }], language, 1)[0]
     : null;
+
+  // Where a link lands, when it went somewhere else first. The engine already
+  // follows the chain; this is the one sentence that shows it.
+  const redirectLine = (() => {
+    const hops = result?.redirects ?? [];
+    if (!result || hops.length === 0) return null;
+    const from = hostOfUrl(result.url);
+    const to = hostOfUrl(hops[hops.length - 1]);
+    if (!from || !to || from === to) return null;
+    const words = redirectCopy(language);
+    return (result.verdict === 'unknown' ? words.unread : words.line)
+      .replace('{from}', from)
+      .replace('{to}', to);
+  })();
+
+  // The message to the parent, and the WhatsApp box that carries it. The app
+  // never sends it: the person reads it, edits it if they want, and sends it.
+  const share = parentShare(language);
+  const waHref =
+    result && (result.verdict === 'dangerous' || result.verdict === 'suspicious')
+      ? `https://wa.me/?text=${encodeURIComponent(result.verdict === 'dangerous' ? share.dangerous : share.suspicious)}`
+      : null;
 
   return (
     <div className="space-y-8" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
@@ -1118,6 +1202,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <p className="text-[15px] font-medium leading-relaxed text-[var(--sussbury-text)]">{meta.line}</p>
               )}
 
+              {redirectLine && (
+                <p className="text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">{redirectLine}</p>
+              )}
+
               <p className="text-[11px] break-all text-[var(--sussbury-text-muted)]">{result.url}</p>
 
               {result.reasons.length > 0 && (
@@ -1138,9 +1226,17 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               )}
 
               {scam && (
-                <p className="text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">
-                  {scamLine(scam, language)}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">
+                    {scamLine(scam, language)}
+                  </p>
+                  {/* The citation is Latin. On its own line, left to right, it
+                      cannot break across the brackets inside an Arabic
+                      sentence. */}
+                  <p dir="ltr" className="text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]">
+                    {SCAM_SOURCE}
+                  </p>
+                </div>
               )}
 
               {result.notes.length > 0 && (
@@ -1154,6 +1250,20 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <p className="text-[10px] font-normal uppercase tracking-wide text-[var(--sussbury-text-muted)]">{copy.nextSteps}</p>
                 <p className="text-sm font-normal leading-relaxed">{meta.next}</p>
               </div>
+
+              {waHref && (
+                <div className="space-y-1 border-t border-[var(--sussbury-border)] pt-4">
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-xl border border-[var(--sussbury-border)] px-4 py-2 text-sm font-normal text-[var(--sussbury-text)] hover:bg-[var(--sussbury-ground)]"
+                  >
+                    {share.button}
+                  </a>
+                  <p className="text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]">{share.hint}</p>
+                </div>
+              )}
             </div>
           )}
       </section>

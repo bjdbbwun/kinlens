@@ -23,7 +23,7 @@ test('an official number inside a scam message does not lower the risk', () => {
 });
 
 test('a number the registry does not hold is reported as not held, nothing more', () => {
-  const report = checkMessage('مرحبا، عيّط ليا على 0661234567 من بعد.', 'ar');
+  const report = checkMessage('البنك: عيّط ليا على 0661234567 من بعد.', 'ar');
 
   assert.equal(report.phone?.code, 'PHONE_NOT_IN_REGISTRY');
   assert.equal(report.phone?.params.number, '0661234567');
@@ -31,6 +31,14 @@ test('a number the registry does not hold is reported as not held, nothing more'
   // A mobile number is not a verdict: the message is ordinary, so it stays ordinary.
   assert.equal(report.verdict, 'clean');
   assert.equal(report.phone?.kind, 'mobile');
+});
+
+test('a mobile number in an ordinary message says nothing at all', () => {
+  // Someone's cousin's number is not a finding. The sentence only appears when
+  // the message is about an institution.
+  const report = checkMessage('مرحبا، عيّط ليا على 0661234567 من بعد.', 'ar');
+  assert.equal(report.phone, null);
+  assert.equal(report.verdict, 'clean');
 });
 
 test('the sentence names the institution and says a match is not a sender', () => {

@@ -39,6 +39,8 @@ export interface SignalReport {
   riskScore: number | null;
   /** Which blocklist sources answered, and which did not. */
   sourcesChecked: string[];
+  /** Every address the link was sent to, in order, when the scan followed it. */
+  redirects?: string[];
   sourcesFailed: string[];
 }
 
@@ -1547,7 +1549,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     riskScore = null;
   }
 
-  return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
+  return { signals, verdict, riskScore, sourcesChecked, sourcesFailed, redirects: page.redirects };
 }
 
 export { detectWalletAddresses, detectWalletDemand, firstWalletAddress } from "./src/lib/wallet.js";

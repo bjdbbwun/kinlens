@@ -1126,6 +1126,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         sourcesChecked: report.sourcesChecked,
         sourcesFailed: report.sourcesFailed,
         domainAge,
+        redirects: report.redirects ?? [],
       },
       incidentId,
       notificationId,

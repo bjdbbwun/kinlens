@@ -15,7 +15,7 @@
 import { extractUrl } from './share.js';
 import { detectProofAsk } from './proof-asks.js';
 import { parseMoroccanNumbers, type MoroccanNumberKind } from './moroccan-numbers.js';
-import { findOfficialSender } from './official-senders.js';
+import { OFFICIAL_SENDERS, findOfficialSender } from './official-senders.js';
 
 export type MessageLanguage = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
 
@@ -359,6 +359,20 @@ function hostOf(link: string | null): string | null {
   }
 }
 
+// The words that make a number the subject of the message: the message is
+// pretending to be an institution, so the number it gives is worth a sentence.
+const INSTITUTION_CLAIM =
+  /(بنك|بنكي|حساب|حسابك|رصيد|بطاقة|بطاقتك|كارط|تسديد|سدد|خلص|خلّص|دفع|أداء|تحويل|شركة|مؤسسة|اتصالات|تأمين|ضمان|جمارك|ضرائب|بريد|كوليس|طرد|شحنة|توصيل|compte|banque|carte|paiement|impôt|douane|assurance|livraison|colis|bank|account|payment)/i;
+
+/** True when the message names an institution, or talks like one. */
+function claimsInstitution(text: string): boolean {
+  if (INSTITUTION_CLAIM.test(text)) return true;
+  const lower = text.toLowerCase();
+  return OFFICIAL_SENDERS.some(
+    (sender) => lower.includes(sender.institution.toLowerCase()) || text.includes(sender.institutionAr),
+  );
+}
+
 /**
  * The first number in the message, and what the registry says about it.
  *
@@ -372,9 +386,15 @@ function hostOf(link: string | null): string | null {
  * of a sender, and a number we do not hold is not proof against one.
  */
 function findPhoneFinding(text: string, lang: MessageLanguage): PhoneFinding | null {
+  // A number is only worth a sentence when the message is about an institution:
+  // it names one, it talks like one, or the number is a short code. A mobile
+  // number in an ordinary message is not a finding, and saying "we hold nothing
+  // on this number" there would frighten someone about their cousin's phone.
+  const institutional = claimsInstitution(text);
   for (const number of parseMoroccanNumbers(text)) {
     const sender = findOfficialSender(number);
     if (!sender && number.kind === 'short' && !number.called) continue;
+    if (!sender && number.kind !== 'short' && !institutional) continue;
     if (sender) {
       return {
         code: 'PHONE_OFFICIAL_CHANNEL',

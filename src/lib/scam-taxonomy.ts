@@ -411,7 +411,10 @@ function formatLossAr(usd: number): string {
 export function scamLine(category: ScamCategory, language = 'English'): string {
   if (language === 'Arabic') {
     const name = NAME_AR[category.slug] ?? category.name;
-    return `هادي ${name}. الناس اللي فوق 60 عام خسرو ${formatLossAr(category.losses2025)} فيها فـ2025 (${SCAM_SOURCE}).`;
+    // The source is Latin, and a Latin run inside an Arabic sentence breaks
+    // across the brackets when the line wraps. The sentence stops at the
+    // figure; the citation is its own left-to-right line in the card.
+    return `هادي ${name}. الناس اللي فوق 60 عام خسرو ${formatLossAr(category.losses2025)} فيها فـ2025.`;
   }
-  return `This is ${category.name}. People over 60 lost ${formatLoss(category.losses2025)} to it in 2025 (${SCAM_SOURCE}).`;
+  return `This is ${category.name}. People over 60 lost ${formatLoss(category.losses2025)} to it in 2025.`;
 }
