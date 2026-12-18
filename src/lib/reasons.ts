@@ -241,11 +241,20 @@ export function renderReasons(signals: ScanSignal[] | undefined, language: strin
   if (!Array.isArray(signals) || signals.length === 0) return [];
   const lang = resolveLanguage(language);
   const templates = TEMPLATES[lang];
-  return [...signals]
-    .sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 4) - (SEVERITY_ORDER[b.severity] ?? 4))
-    .filter((signal) => templates[signal.code])
-    .map((signal) => fill(templates[signal.code], signal.params))
-    .slice(0, limit);
+  // Two checks can report the same fact (a page fetched twice without HTTPS
+  // says so twice). The reader gets each sentence once.
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const signal of [...signals].sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 4) - (SEVERITY_ORDER[b.severity] ?? 4))) {
+    const template = templates[signal.code];
+    if (!template) continue;
+    const line = fill(template, signal.params);
+    if (seen.has(line)) continue;
+    seen.add(line);
+    lines.push(line);
+    if (lines.length === limit) break;
+  }
+  return lines;
 }
 
 // scan_history stores the codes from the scan as text, e.g.
