@@ -206,10 +206,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-[var(--sussbury-accent)]/5 border-[var(--sussbury-accent)]/10 text-[var(--sussbury-accent)]' : 'bg-[var(--sussbury-accent)]/50 border-[var(--sussbury-accent)] text-[var(--sussbury-accent)]'
+ theme === 'dark' ? 'bg-[var(--sussbury-safe)]/5 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe-ink)]' : 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe-ink)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-accent)]/50' : 'text-[var(--sussbury-accent)]/60'}`}>
+              <span className={`text-[9px] block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-safe-ink)]' : 'text-[var(--sussbury-safe-ink)]'}`}>
                 { 'Safe / Low Risk'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.lowCount}</span>
