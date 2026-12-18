@@ -16,6 +16,8 @@
 // given a loose one: a category that matches everything argues nothing.
 // ---------------------------------------------------------------------------
 
+import { isGovernmentBrand } from './government-brands';
+
 export interface ScamSignal {
   code: string;
   severity?: string;
@@ -34,6 +36,12 @@ export interface ScamCategory {
   signals: string[];
   complaints2025: number;
   losses2025: number;
+  /**
+   * For a category matched by BRAND_IMPERSONATION: whether the brand copied is a
+   * government body or a business. Without it, every copied bank would be filed
+   * as government impersonation, because that category carries the larger loss.
+   */
+  brandKind?: 'government' | 'business';
 }
 
 export const SCAM_TAXONOMY: ScamCategory[] = [
@@ -44,6 +52,7 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     mechanism:
       "They pretend to be a bank, a delivery company or a shop you already use, and send a link to a page that copies its login form. What they ask for is the password, or the card details. The money moves when they sign in as you, or sell the card on.",
     signals: ['LISTED_BLOCKLIST', 'BRAND_IMPERSONATION', 'CONTENT_BRAND_TITLE', 'MSG_IMPERSONATION', 'MSG_LINK'],
+    brandKind: 'business',
     complaints2025: 48064,
     losses2025: 77020936,
   },
@@ -53,7 +62,7 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     ic3Category: 'Tech/Customer Support',
     mechanism:
       "A call or a pop-up says your computer is infected and offers to fix it. What they ask for is remote access to the machine, then payment for the \"fix\". The money moves as a card payment or a gift card code, and the access stays.",
-    signals: [],
+    signals: ['CONTENT_TECH_SUPPORT'],
     complaints2025: 21334,
     losses2025: 1040879243,
   },
@@ -63,7 +72,7 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     ic3Category: 'Investment',
     mechanism:
       "They pretend to be a broker, a trading app or someone you met online with a tip. What they ask for is a deposit into a trading account, or crypto sent to a wallet. The money moves to them, and the balance you see is a number on their page.",
-    signals: [],
+    signals: ['CONTENT_WALLET_DEPOSIT'],
     complaints2025: 16926,
     losses2025: 3519296354,
   },
@@ -113,7 +122,8 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     ic3Category: 'Government Impersonation',
     mechanism:
       "They pretend to be a tax office, a police force or a benefits agency. What they ask for is a payment to avoid arrest, a fine or a lost benefit, or your details to \"confirm\" your identity. The money moves by gift card, transfer or crypto, never to a government account.",
-    signals: [],
+    signals: ['BRAND_IMPERSONATION'],
+    brandKind: 'government',
     complaints2025: 8628,
     losses2025: 413206251,
   },
@@ -183,7 +193,7 @@ export const SCAM_TAXONOMY: ScamCategory[] = [
     ic3Category: 'Advanced Fee',
     mechanism:
       "They pretend a large sum is waiting for you and only a fee stands between you and it. What they ask for is that fee, then another. The money moves to them and the large sum never existed.",
-    signals: [],
+    signals: ['MSG_ADVANCED_FEE'],
     complaints2025: 2020,
     losses2025: 65877660,
   },
@@ -311,9 +321,24 @@ export function formatLoss(usd: number): string {
  * the most expensive honest match is the one that argues hardest.
  */
 export function matchScam(signals: ScamSignal[]): ScamCategory | null {
-  const codes = new Set(signals.filter((s) => s.severity !== 'info').map((s) => s.code));
+  const live = signals.filter((s) => s.severity !== 'info');
+  const codes = new Set(live.map((s) => s.code));
   if (codes.size === 0) return null;
-  const matched = SCAM_TAXONOMY.filter((c) => c.signals.some((code) => codes.has(code)));
+
+  // A copied brand is filed by what was copied: a bank is phishing, a tax office
+  // is government impersonation. Same finding, different category.
+  const brands = live
+    .filter((s) => s.code === 'BRAND_IMPERSONATION')
+    .map((s) => String(s.params?.brand ?? '').toLowerCase())
+    .filter(Boolean);
+  const copiedGovernment = brands.some((brand) => isGovernmentBrand(brand));
+
+  const matched = SCAM_TAXONOMY.filter((category) => {
+    if (!category.signals.some((code) => codes.has(code))) return false;
+    if (!category.brandKind) return true;
+    if (brands.length === 0) return false;
+    return category.brandKind === (copiedGovernment ? 'government' : 'business');
+  });
   if (matched.length === 0) return null;
   return matched.reduce((best, c) => (c.losses2025 > best.losses2025 ? c : best), matched[0]);
 }

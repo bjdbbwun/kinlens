@@ -42,7 +42,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
-import { analyzeUrlSignals, assertPublicHost, threatLookupKeys, type SignalReport } from "./signals.js";
+import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
 import { whoisCreationDate } from "./domain-age.js";
@@ -661,8 +661,71 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
     const { contentType, content, language = "en" } = req.body ?? {};
 
+    if (contentType === "wallet") {
+      // A wallet address is not a page. There is no host to fetch, no title to
+      // read and no registration date to look up, so the honest answer is a
+      // short one: what the address is, what can be known about it, and what
+      // cannot. Saying "safe" or "dangerous" here would be a guess dressed as a
+      // measurement.
+      const pasted = String(content ?? "").trim();
+      const wallet = firstWalletAddress(pasted);
+      if (!wallet) {
+        return res.status(400).json({ success: false, message: "That does not look like a wallet address." });
+      }
+      const demand = detectWalletDemand(pasted);
+      const signals: Signal[] = [{ code: "WALLET_ADDRESS_FORMAT", severity: "info", params: { chain: wallet.chain } }];
+      if (demand) signals.push({ code: "CONTENT_WALLET_DEPOSIT", severity: "high", params: { chain: wallet.chain, demand } });
+      else signals.push({ code: "WALLET_NO_REPUTATION", severity: "info" });
+      const verdict = demand ? "suspicious" : "unknown";
+
+      const supabase = getSupabaseAdmin();
+      let scanId = "";
+      try {
+        const { data } = await supabase
+          .from("scan_history")
+          .insert({
+            user_id: user?.id ?? null,
+            source: scanSource,
+            content_type: "crypto_wallet",
+            content_preview: wallet.address.slice(0, 2000),
+            verdict,
+            threat_type: "none",
+            risk_level: verdict === "unknown" ? "medium" : "medium",
+            explanation: signals.map((signal) => signal.code).join("; "),
+            language_detected: "en",
+            risk_score: demand ? 40 : 0,
+            confidence_score: 0,
+            processing_status: "completed",
+            processed_at: new Date().toISOString(),
+            processing_error: null,
+          })
+          .select("id")
+          .single();
+        scanId = data?.id ?? "";
+      } catch (dbErr: any) {
+        console.error("[Sussbury Scan Record Failed]:", dbErr?.message || dbErr);
+      }
+
+      return res.json({
+        success: true,
+        scan: {
+          id: scanId,
+          contentType: "wallet",
+          verdict,
+          threatType: "none",
+          riskLevel: "medium",
+          riskScore: demand ? 40 : null,
+          explanation: signals.map((signal) => signal.code).join("; "),
+          processingStatus: "completed",
+          processedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        },
+        evidence: { signals, sourcesChecked: ["format"], sourcesFailed: [], wallet },
+      });
+    }
+
     if (contentType !== "url") {
-      return res.status(400).json({ success: false, message: "Content type must be 'url'." });
+      return res.status(400).json({ success: false, message: "Content type must be 'url' or 'wallet'." });
     }
     if (!content || typeof content !== "string" || !content.trim()) {
       return res.status(400).json({ success: false, message: "Content must be a non-empty string." });

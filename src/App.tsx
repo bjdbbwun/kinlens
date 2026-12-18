@@ -35,6 +35,7 @@ import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/r
 import { explainScanWithTemplates } from './lib/explanations';
 import { productLine } from './constants/product-line';
 import { matchScam, scamLine } from './lib/scam-taxonomy';
+import { firstWalletAddress } from './lib/wallet';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
@@ -408,7 +409,42 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     if (moneyTarget) {
       setIsChecking(true);
       try {
+        // A bare wallet address is not a URL: it has no host to fetch. It gets its
+      // own path, which says what is knowable and what is not.
+      const bareWallet = !/[\s/]/.test(submitted) ? firstWalletAddress(submitted) : null;
+      if (bareWallet) {
         const headers = await getAuthHeaders();
+        if (!headers.Authorization) { setError(copy.needAuth); return; }
+        const response = await fetch('/api/v1/scans/analyze', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            contentType: 'wallet',
+            content: submitted,
+            language: { English: 'en', French: 'fr', Spanish: 'es', German: 'de', Dutch: 'nl' }[language] || 'en',
+          }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setError(payload?.message || copy.serviceDown);
+          setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
+          return;
+        }
+        const ev = payload?.evidence ?? {};
+        const walletSignals: ScanSignal[] = Array.isArray(ev.signals) ? ev.signals : [];
+        setResult({
+          verdict: payload?.scan?.verdict === 'suspicious' ? 'suspicious' : 'unknown',
+          riskScore: typeof payload?.scan?.riskScore === 'number' ? payload.scan.riskScore : null,
+          reasons: renderReasons(walletSignals, language),
+          notes: [],
+          checkedAt: new Date(),
+          url: submitted,
+          signals: walletSignals,
+        });
+        return;
+      }
+
+      const headers = await getAuthHeaders();
         if (!headers.Authorization) {
           setError(copy.needAuth);
           return;

@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { detectWalletAddresses, firstWalletAddress } from '../src/lib/wallet.ts';
+import { detectRemoteAccessSupport, detectWalletDemand } from '../signals.ts';
+import { isGovernmentBrand } from '../src/lib/government-brands.ts';
+import { matchScam } from '../src/lib/scam-taxonomy.ts';
+
+test('the five address shapes are recognised', () => {
+  const cases: [string, string][] = [
+    ['0x742d35Cc6634C0532925a3b844Bc454e4438f44e', 'ethereum'],
+    ['bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', 'bitcoin'],
+    ['1BoatSLRHtKNngkdXEeobR76b53LETtpyT', 'bitcoin'],
+    ['TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE', 'tron'],
+    ['rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh', 'xrp'],
+  ];
+  for (const [address, chain] of cases) {
+    const hits = detectWalletAddresses(`send to ${address} today`);
+    assert.ok(hits.length >= 1, address);
+    assert.equal(hits[0].chain, chain, address);
+  }
+});
+
+test('a bare address is found without the sentence around it', () => {
+  const hit = firstWalletAddress('0x742d35Cc6634C0532925a3b844Bc454e4438f44e');
+  assert.ok(hit);
+  assert.equal(hit.chain, 'ethereum');
+});
+
+test('an address alone is not a demand', () => {
+  assert.equal(detectWalletDemand('Deposit address: 0x742d35Cc6634C0532925a3b844Bc454e4438f44e'), null);
+  assert.equal(detectWalletDemand('Our exchange lists BTC, ETH and USDT pairs.'), null);
+});
+
+test('the behaviour that makes it a scam is caught', () => {
+  assert.equal(detectWalletDemand('Connect your wallet to claim your allocation.'), 'connect wallet');
+  assert.equal(detectWalletDemand('Send 0.5 ETH to the address below to activate your account.'), 'deposit request');
+  assert.equal(detectWalletDemand('Guaranteed returns of 12% monthly, no risk.'), 'promised return');
+  assert.equal(detectWalletDemand('Only 3 spots left in this round.'), 'countdown');
+});
+
+test('tech support needs the number and the tool together', () => {
+  assert.equal(detectRemoteAccessSupport('Call support on +1 888 555 0100 and install AnyDesk so we can help.'), 'anydesk');
+  assert.equal(detectRemoteAccessSupport('AnyDesk is a remote desktop application for teams.'), null);
+  assert.equal(detectRemoteAccessSupport('Call our shop on +1 888 555 0100 for opening hours.'), null);
+});
+
+test('government bodies are recognised as government', () => {
+  assert.equal(isGovernmentBrand('irs'), true);
+  assert.equal(isGovernmentBrand('paypal'), false);
+});
+
+test('a copied bank is phishing and a copied tax office is government impersonation', () => {
+  const bank = matchScam([{ code: 'BRAND_IMPERSONATION', severity: 'high', params: { brand: 'paypal' } }]);
+  const gov = matchScam([{ code: 'BRAND_IMPERSONATION', severity: 'high', params: { brand: 'irs' } }]);
+  assert.equal(bank?.slug, 'phishing');
+  assert.equal(gov?.slug, 'government-impersonation');
+});
+
+test('the new findings claim their categories', () => {
+  assert.equal(matchScam([{ code: 'CONTENT_WALLET_DEPOSIT', severity: 'high', params: { chain: 'ethereum' } }])?.slug, 'investment');
+  assert.equal(matchScam([{ code: 'CONTENT_TECH_SUPPORT', severity: 'high', params: { tool: 'anydesk' } }])?.slug, 'tech-support');
+  assert.equal(matchScam([{ code: 'MSG_ADVANCED_FEE', severity: 'high' }])?.slug, 'advanced-fee');
+});

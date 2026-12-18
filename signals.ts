@@ -12,6 +12,8 @@
 
 import { lookup } from "node:dns/promises";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
+import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
+import { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
 
 export type SignalSeverity = "high" | "medium" | "low" | "info";
 
@@ -177,6 +179,54 @@ const SCAM_PHRASES: { label: string; pattern: RegExp }[] = [
   { label: "free streaming", pattern: /\bwatch\b[^.!?]{0,20}\b(free|without registration)\b[^.!?]{0,20}\b(movies?|series|live)\b/ },
 ];
 
+/**
+ * The behaviour that turns an address into a scam page: someone asked to
+ * connect a wallet, to send or deposit to the address, promised a return, or
+ * hurried along by a countdown. The address is the prop; this is the script.
+ */
+export function detectWalletDemand(text: string): string | null {
+  const lowered = text.toLowerCase();
+  if (/connect (your )?wallet|wallet connect|link your wallet/.test(lowered)) return "connect wallet";
+  // The gap allows a decimal point: "send 0.5 ETH" is the shape, and a pattern
+  // that stops at the first full stop misses it.
+  if (/(send|transfer|top ?up|fund)\b[\s\S]{0,60}?\b(wallet|address|btc|eth|usdt|usdc|tron|crypto)\b/.test(lowered)) {
+    return "deposit request";
+  }
+  // "Deposit address: 0x…" is how an exchange labels an address, so the label
+  // alone is not a demand; a deposit asked to go somewhere is.
+  if (/\bdeposit\b(?!\s+(address|wallet))[\s\S]{0,60}?\b(to|into)\b[\s\S]{0,40}?\b(wallet|address|account)\b/.test(lowered)) {
+    return "deposit request";
+  }
+  if (/guaranteed (profit|return|returns|income)|risk[- ]free (profit|return)|\b\d{1,3}% (daily|weekly|monthly) (return|profit)/.test(lowered)) {
+    return "promised return";
+  }
+  if (/(only|last) \d+ (spots?|places?|hours?|slots?) (left|remaining)|offer ends in|countdown/.test(lowered)) {
+    return "countdown";
+  }
+  return null;
+}
+
+// The remote-access products used to take over a machine, and the words that
+// make a phone number on a page into a support scam rather than a shop's
+// helpline.
+const REMOTE_ACCESS_TOOLS = ["anydesk", "teamviewer", "logmein", "supremo", "rustdesk", "screenconnect", "gotoassist"];
+const SUPPORT_PHRASES = /call (our |the )?(support|help ?desk|technician)|technical support|your (computer|device|pc) (is|may be) (infected|at risk)|microsoft support|apple support|virus detected/i;
+
+/**
+ * The tech-support shape: a phone number and a remote-access product named on
+ * the same page, or a number next to support wording. Either half alone is
+ * ordinary — shops publish numbers, and AnyDesk's own site names AnyDesk.
+ */
+export function detectRemoteAccessSupport(text: string): string | null {
+  const lowered = text.toLowerCase();
+  const tool = REMOTE_ACCESS_TOOLS.find((name) => lowered.includes(name));
+  const phone = /(\+?\d[\d\s().-]{8,}\d)/.test(text);
+  if (tool && phone) return tool;
+  const support = SUPPORT_PHRASES.test(text);
+  if (support && phone) return "support wording";
+  return null;
+}
+
 export function detectScamPhrases(text: string): string[] {
   const hits: string[] = [];
   for (const { label, pattern } of SCAM_PHRASES) {
@@ -278,6 +328,8 @@ export const CONTENT_SIGNAL_CODES = new Set([
   "CONTENT_OFFSITE_PAYMENT",
   "CONTENT_FREE_HOST",
   "CONTENT_FREE_HOST_CREDENTIALS",
+  "CONTENT_WALLET_DEPOSIT",
+  "CONTENT_TECH_SUPPORT",
 ]);
 
 interface Feed {
@@ -423,9 +475,15 @@ async function checkUrlhaus(url: string): Promise<{ listed: boolean; checked: bo
 
 // A small brand list is enough to catch the impersonation that matters here;
 // a match only fires when the brand appears in the host of a different domain.
-const BRANDS = ["paypal", "amazon", "apple", "microsoft", "netflix", "google", "facebook",
+const COMMERCIAL_BRANDS = ["paypal", "amazon", "apple", "microsoft", "netflix", "google", "facebook",
   "whatsapp", "instagram", "chase", "bankofamerica", "wellsfargo", "dhl", "fedex", "ups",
   "coinbase", "binance", "outlook", "icloud", "dropbox", "linkedin", "stripe", "revolut"];
+
+// Government bodies impersonated in the IC3 report's Government Impersonation
+// category, with the domains that are actually theirs. The same imitation test
+// applies: a host that carries the name but is not on the official list is
+// copying it. The markets the product serves are represented, not only the US.
+const BRANDS = [...COMMERCIAL_BRANDS, ...Object.keys(GOVERNMENT_BRANDS)];
 
 const BRAND_HOSTS: Record<string, string[]> = {
   paypal: ["paypal.com"], amazon: ["amazon.com"], apple: ["apple.com"], microsoft: ["microsoft.com"],
@@ -434,7 +492,10 @@ const BRAND_HOSTS: Record<string, string[]> = {
   wellsfargo: ["wellsfargo.com"], dhl: ["dhl.com"], fedex: ["fedex.com"], ups: ["ups.com"],
   coinbase: ["coinbase.com"], binance: ["binance.com"], outlook: ["outlook.com"], icloud: ["icloud.com"],
   dropbox: ["dropbox.com"], linkedin: ["linkedin.com"], stripe: ["stripe.com"], revolut: ["revolut.com"],
+  ...GOVERNMENT_BRANDS,
 };
+
+
 
 /**
  * Brand impersonation, judged on whole labels and tokens rather than on any
@@ -813,6 +874,26 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     if (page.offsitePayment) {
       signals.push({ code: "CONTENT_OFFSITE_PAYMENT", severity: "low" });
     }
+    // An address on its own is context and weighs nothing: exchange pages and
+    // block explorers are full of them. It becomes a finding only with the
+    // behaviour that asks someone to send money to it.
+    const wallets = detectWalletAddresses(page.text);
+    if (wallets.length > 0) {
+      const demand = detectWalletDemand(page.text);
+      if (demand) {
+        signals.push({
+          code: "CONTENT_WALLET_DEPOSIT",
+          severity: "high",
+          params: { chain: wallets[0].chain, demand },
+        });
+      } else {
+        signals.push({ code: "CONTENT_WALLET_ADDRESS", severity: "info", params: { chain: wallets[0].chain } });
+      }
+    }
+    const support = detectRemoteAccessSupport(page.text);
+    if (support) {
+      signals.push({ code: "CONTENT_TECH_SUPPORT", severity: "high", params: { tool: support } });
+    }
     if (isFreeHost(host)) {
       signals.push({ code: "CONTENT_FREE_HOST", severity: "low" });
       // A free-hosted page asking for a password is a known phishing shape: a
@@ -830,3 +911,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   const { verdict, riskScore } = decideVerdict(signals, page.reached, sourcesFailed);
   return { signals, verdict, riskScore, sourcesChecked, sourcesFailed };
 }
+
+export { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
+
+export { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";

@@ -30,6 +30,7 @@ export type MessageSignalCode =
   | 'MSG_PAYMENT_ASK'
   | 'MSG_ACCOUNT_THREAT'
   | 'MSG_PRIZE'
+  | 'MSG_ADVANCED_FEE'
   | 'MSG_URGENCY'
   | 'MSG_IMPERSONATION'
   | 'MSG_SHORTENER'
@@ -355,6 +356,11 @@ export function checkMessage(text: string, language: string | null | undefined =
       if (!existing || WEIGHT[rule.severity] > WEIGHT[existing]) found.set(rule.code, rule.severity);
     }
   }
+
+  // A prize or an inheritance, plus a payment wanted before it is released, is
+  // the advanced-fee shape the IC3 report files 2,020 complaints and $65.9m
+  // under. Both halves are already detected; the pair is the finding.
+  if (found.has('MSG_PRIZE') && found.has('MSG_PAYMENT_ASK')) found.set('MSG_ADVANCED_FEE', 'high');
 
   if (link) found.set('MSG_LINK', 'low');
   const host = hostOf(link);
