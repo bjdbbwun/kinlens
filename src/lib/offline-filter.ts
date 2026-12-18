@@ -47,11 +47,14 @@ function writeMeta(meta: OfflineCopy): void {
 }
 
 /** The copy's label for the screen: "18 Dec", from the version it carries. */
-export function copyDateLabel(meta: OfflineCopy | null): string {
+export function copyDateLabel(meta: OfflineCopy | null, language = 'English'): string {
   if (!meta) return '';
   const stamp = meta.version.length >= 10 ? meta.version : new Date(meta.fetchedAt).toISOString();
   const date = new Date(stamp);
   if (Number.isNaN(date.getTime())) return '';
+  if (language === 'Arabic') {
+    return date.toLocaleDateString('ar-MA-u-nu-latn', { day: 'numeric', month: 'long' });
+  }
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 

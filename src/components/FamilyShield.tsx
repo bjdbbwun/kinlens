@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Phone, Trash2, Plus, ShieldAlert, Loader2, Users, AlertTriangle } from 'lucide-react';
 import { AppLanguage } from '../constants/translations';
 import supabase from '../lib/supabase';
+import { formatWhen } from '../lib/when';
 
 // The family screen does three things, and only three: it holds the numbers the
 // person would call in an emergency, it records an SOS when they press it, and
@@ -160,7 +161,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
               id: a.id,
               title: a.alert_type === 'sos_manual' ? c.sosAlert : c.threatAlert,
               desc: a.message || '',
-              time: new Date(a.created_at).toLocaleString(),
+              time: formatWhen(a.created_at, language),
             })),
           };
         }),
@@ -386,7 +387,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                       <div className="min-w-0">
                         <p className="text-[var(--sussbury-text)]">{alert.title}</p>
                         {alert.desc && <p className="text-[var(--sussbury-text-muted)]">{alert.desc}</p>}
-                        <p dir="ltr" className="mt-0.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">{alert.time}</p>
+                        <p dir="auto" className="mt-0.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">{alert.time}</p>
                       </div>
                     </li>
                   ))}

@@ -3,6 +3,7 @@ import { Bell, AlertCircle, AlertTriangle, ShieldCheck, FileText, CheckCircle2, 
 import { motion, AnimatePresence } from 'motion/react';
 import supabase, { FamilyAlert } from '../lib/supabase';
 import { translations, AppLanguage } from '../constants/translations';
+import { formatDay } from '../lib/when';
 
 interface NotificationSystemProps {
   language: Exclude<AppLanguage, 'Auto'>;
@@ -245,7 +246,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     if (diffMins < 60) return `${diffMins}${c.minutes} ${c.ago}`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}${c.hours} ${c.ago}`;
-    return date.toLocaleDateString();
+    return formatDay(date, language);
   };
 
   return (

@@ -36,6 +36,7 @@ import { PENDING_SHARE_KEY } from './lib/share';
 import { checkOffline, copyDateLabel, refreshOfflineCopy, storedCopy, type OfflineCopy } from './lib/offline-filter';
 import { REPORT_REASONS, formatMoneyTarget, looksLikeMoneyTarget, readMoneyTarget, type MoneyTarget } from './lib/money-target';
 import { moneyCopy } from './lib/money-copy';
+import { formatDay, formatWhen } from './lib/when';
 
 // ---------------------------------------------------------------------------
 // Copy for the two surfaces. Six languages, same keys, no fallbacks needed.
@@ -317,7 +318,7 @@ const COPY: Record<string, Record<string, string>> = {
     deletedTitle: 'تم حذف الحساب',
     deletedBody: 'ذهب كل ما كان هنا. أُغلق حسابك. إذا سجلت من جديد تبدأ من الصفر.',
     nextUnknown: 'تعامل مع هذا الرابط بحذر حتى تتمكن من التحقق منه مرة أخرى.',
-    recent: 'آخر الفحوصات',
+    recent: 'آخر التحققات',
     recentEmpty: 'لم يُفحص أي رابط بعد.',
     invalidUrl: 'هذا لا يبدو عنوان موقع. جرّب شيئاً مثل example.com، أو الصق الرابط كاملاً.',
     needAuth: 'سجّل الدخول من جديد لفحص الروابط.',
@@ -827,7 +828,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         const host = parsed.hostname.toLowerCase();
         const local = await checkOffline(host);
-        const when = copyDateLabel(local.state === 'no-copy' ? null : local.copy);
+        const when = copyDateLabel(local.state === 'no-copy' ? null : local.copy, language);
         if (local.state === 'hit') {
           setResult({
             verdict: 'dangerous',
@@ -1078,7 +1079,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           <p className="flex items-center gap-2 text-[11px] font-normal text-[var(--sussbury-unknown-ink)]">
             <WifiOff className="w-3.5 h-3.5" />
             {offlineCopy
-              ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy))
+              ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy, language))
               : copy.offlineNoCopy}
           </p>
         )}
@@ -1113,8 +1114,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               <>
                 <p className={`text-xs ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-[var(--sussbury-text-muted)]'}`}>
                   {mc.dates
-                    .replace('{first}', money.firstAt ? new Date(money.firstAt).toLocaleDateString() : '—')
-                    .replace('{last}', money.lastAt ? new Date(money.lastAt).toLocaleDateString() : '—')}
+                    .replace('{first}', money.firstAt ? formatDay(money.firstAt, language) : '—')
+                    .replace('{last}', money.lastAt ? formatDay(money.lastAt, language) : '—')}
                 </p>
                 <p className={`text-xs ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-[var(--sussbury-text-muted)]'}`}>
                   {mc.reasons.replace(
@@ -1289,8 +1290,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                     {rowMeta.label}
                   </span>
                   <span dir="auto" className="min-w-0 flex-1 truncate">{row.content_preview || '—'}</span>
-                  <span dir="ltr" className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
-                    {row.timestamp.toLocaleString()}
+                  <span dir="auto" className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
+                    {formatWhen(row.timestamp, language)}
                   </span>
                 </li>
               );
@@ -1374,7 +1375,7 @@ function HistoryView({
                   <p className="mt-1.5 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{reason}</p>
                 )}
                 <p className="mt-1.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">
-                  <span dir="ltr">{row.timestamp.toLocaleString()}</span>
+                  <span dir="auto">{formatWhen(row.timestamp, language)}</span>
                 </p>
               </li>
             );
@@ -1696,7 +1697,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-1 flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[10px] leading-none ${
+                className={`relative flex flex-1 flex-col items-center gap-1 px-1 pb-3 pt-2.5 text-[10px] leading-4 ${
                   isActive ? 'font-semibold text-[var(--sussbury-navy)]' : 'text-[var(--sussbury-text-muted)]'
                 }`}
               >
