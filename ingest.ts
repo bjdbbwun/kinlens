@@ -42,10 +42,11 @@ function parseUrlLine(line: string): ThreatEntry | null {
     const path = url.pathname.replace(/\/+$/, '');
     const entry = `${url.protocol}//${host}${path}${url.search}`.toLowerCase();
     // The unique key on (source, kind, entry) is a btree, which refuses a row
-    // wider than 2704 bytes. A handful of feeds carry absurdly long urls; the
-    // host is what the scanner matches on, so those are keyed by host instead
-    // of being dropped or blowing up the whole pull.
-    if (entry.length > MAX_ENTRY_LENGTH) return { entry: host, host };
+    // wider than 2704 bytes. A handful of feeds carry absurdly long urls. Those
+    // are dropped: keying them by host made one reported page condemn the whole
+    // host, which is how a phishtank entry for a google.com/amp link turned
+    // google.com itself into a known-bad domain.
+    if (entry.length > MAX_ENTRY_LENGTH) return null;
     return { entry, host };
   } catch {
     return null;

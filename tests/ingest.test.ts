@@ -95,9 +95,13 @@ test('a csv feed without a url column yields nothing rather than guessing', () =
   assert.deepEqual(parseFeed('csv', body), []);
 });
 
-test('an over-long url is keyed by host, because the index cannot hold it', () => {
+test('an over-long url is dropped, not widened to its whole host', () => {
+  // Keying it by host made one reported page condemn everything the host
+  // serves: a phishtank entry for a google.com/amp link made google.com a
+  // known-bad domain. A url feed may only report the address it reported.
   const long = `https://evil.example/${'a'.repeat(MAX_ENTRY_LENGTH + 50)}`;
-  const entries = parseFeed('urls', long);
-  assert.equal(entries.length, 1);
-  assert.deepEqual(entries[0], { entry: 'evil.example', host: 'evil.example' });
+  assert.equal(parseFeed('urls', long).length, 0);
+  // A domain feed still keys by host, which is the whole domain by definition.
+  const domain = parseFeed('domains', 'bad.example');
+  assert.deepEqual(domain[0], { entry: 'bad.example', host: 'bad.example' });
 });
