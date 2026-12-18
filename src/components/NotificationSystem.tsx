@@ -222,12 +222,12 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={`relative p-2.5 rounded-2xl transition-all ${
-          theme === 'dark' ? 'bg-white/5 border-white/10 text-white/60 hover:text-white' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
-        } border shadow-sm active:scale-95`}
+ theme === 'dark' ? 'bg-white/5 border-white/10 text-white/60 hover:text-white' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+ } border shadow-sm active:scale-95`}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -240,11 +240,11 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
-              theme === 'dark' ? 'border-white/10' : 'border-slate-200'
-            } rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
+ theme === 'dark' ? 'border-white/10' : 'border-slate-200'
+ } rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
           >
             <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>
-              <h4 className="text-xs font-black uppercase tracking-widest text-[#888]">{language === 'Arabic' ? 'التنبيهات' : 'Notifications'}</h4>
+              <h4 className="text-xs font-normal text-[#888]">{language === 'Arabic' ? 'التنبيهات' : 'Notifications'}</h4>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => {
@@ -258,7 +258,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 </button>
                 <button 
                   onClick={markAllAsRead}
-                  className="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 uppercase underline decoration-cyan-400/30 underline-offset-4"
+                  className="text-[10px] font-normal text-cyan-400 hover:text-cyan-300 underline decoration-cyan-400/30 underline-offset-4"
                 >
                   {language === 'Arabic' ? 'تحديد الكل كمقروء' : 'Mark all as read'}
                 </button>
@@ -281,7 +281,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-xs font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                          <span className={`text-xs font-normal tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
                             {alert.senior_name}
                           </span>
                           <span className="text-[9px] font-mono text-[#888]">
@@ -294,13 +294,13 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={() => markAsRead(alert.id)}
-                            className="text-[9px] font-bold text-cyan-400 uppercase tracking-widest bg-cyan-400/10 px-2 py-1 rounded-lg"
+                            className="text-[9px] font-normal text-cyan-400 bg-cyan-400/10 px-2 py-1 rounded-lg"
                           >
                             {language === 'Arabic' ? 'عرض التفاصيل' : 'View Details'}
                           </button>
                           <button 
                             onClick={() => markAsRead(alert.id)}
-                            className="opacity-0 group-hover:opacity-100 text-[9px] font-bold text-[#888] uppercase tracking-widest transition-opacity"
+                            className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[#888] transition-opacity"
                           >
                             {language === 'Arabic' ? 'إخفاء' : 'Dismiss'}
                           </button>
@@ -314,14 +314,14 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                   <div className={`p-4 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
                     <Bell className="w-8 h-8 text-[#444]" />
                   </div>
-                  <p className="text-[10px] font-bold text-[#888] uppercase tracking-widest">
+                  <p className="text-[10px] font-normal text-[#888]">
                     {language === 'Arabic' ? 'لا توجد تنبيهات جديدة' : 'No new notifications'}
                   </p>
                 </div>
               )}
             </div>
 
-            <button className={`p-4 text-center text-[10px] font-black uppercase tracking-[0.2em] ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
+            <button className={`p-4 text-center text-[10px] font-normal tracking-[0.2em] ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
               {language === 'Arabic' ? 'عرض كل التنبيهات' : 'View all alerts'}
             </button>
           </motion.div>

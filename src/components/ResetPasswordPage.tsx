@@ -46,10 +46,10 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
           <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
             <Lock className="w-8 h-8 text-[#0070f3]" />
           </div>
-          <h1 className="text-3xl font-black text-[#121417] tracking-tight mb-3">
+          <h1 className="text-3xl font-normal text-[#121417] tracking-tight mb-3">
             {isRtl ? 'تعيين كلمة مرور جديدة' : 'Set New Password'}
           </h1>
-          <p className="text-slate-500 font-medium">
+          <p className="text-slate-500 font-normal">
             {isRtl ? 'يرجى إدخال كلمة المرور الجديدة وتأكيدها' : 'Please enter and confirm your new password'}
           </p>
         </div>
@@ -63,7 +63,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="w-10 h-10 text-emerald-500" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">
+            <h2 className="text-xl font-normal text-slate-900 mb-2">
               {isRtl ? 'تم التحديث بنجاح!' : 'Update Successful!'}
             </h2>
             <p className="text-slate-500">
@@ -75,7 +75,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             <div className="relative group">
               <input
                 type={showPassword ? 'text' : 'password'}
-                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-medium focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
+                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
                 placeholder={isRtl ? 'كلمة المرور الجديدة' : 'New Password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -95,7 +95,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             <div className="relative group">
               <input
                 type={showPassword ? 'text' : 'password'}
-                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-medium focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
+                className={`w-full h-[52px] rounded-[26px] border ${error ? 'border-red-300' : 'border-[#e0e0e0]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal focus:outline-none focus:border-[#0070f3] focus:ring-[3px] focus:ring-[#0070f3]/10 transition-all`}
                 placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm Password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -106,7 +106,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             </div>
 
             {error && (
-              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl text-red-500 text-xs font-bold uppercase tracking-wider text-center">
+              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl text-red-500 text-xs font-normal text-center">
                 {error}
               </div>
             )}
@@ -114,7 +114,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0060d1] text-white font-bold text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
+              className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0060d1] text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
             >
               {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'تحديث كلمة المرور' : 'Update Password')}
             </button>

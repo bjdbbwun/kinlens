@@ -24,11 +24,11 @@ export default function AuthCallbackPage() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-[#06080A] flex flex-col items-center justify-center font-sans tracking-widest text-[#0070f3] uppercase font-black gap-6">
+    <div className="min-h-screen bg-[#06080A] flex flex-col items-center justify-center font-sans text-[#0070f3] font-normal gap-6">
       <Loader2 className="w-16 h-16 animate-spin" />
       <div className="flex flex-col items-center gap-2">
         <span>Authenticating...</span>
-        <span className="text-xs text-white/40 font-bold">Verifying Neural Credentials</span>
+        <span className="text-xs text-white/40 font-normal">Verifying Neural Credentials</span>
       </div>
     </div>
   );

@@ -314,7 +314,7 @@ export function ShareTargetPage({ user, language }: Props) {
 
   const linkCard = sharedUrl ? (
     <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
-      <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1 flex items-center gap-1">
+      <p className="text-[11px] text-white/40 mb-1 flex items-center gap-1">
         <Link2 className="w-3 h-3" /> {copy.sharedText}
       </p>
       <p className="text-sm text-white/80 break-all">{sharedUrl}</p>
@@ -325,11 +325,11 @@ export function ShareTargetPage({ user, language }: Props) {
   if (!sharedUrl) {
     return shell(
       <>
-        <h1 className="text-2xl font-semibold mb-3">{copy.noLinkTitle}</h1>
+        <h1 className="text-2xl font-normal mb-3">{copy.noLinkTitle}</h1>
         <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.noLinkBody}</p>
         {payload.current?.text || payload.current?.title ? (
           <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
-            <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1">{copy.sharedText}</p>
+            <p className="text-[11px] text-white/40 mb-1">{copy.sharedText}</p>
             <p className="text-sm text-white/80 break-words">
               {(payload.current.text || payload.current.title).slice(0, 400)}
             </p>
@@ -337,7 +337,7 @@ export function ShareTargetPage({ user, language }: Props) {
         ) : null}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.openApp}
         </a>
@@ -349,12 +349,12 @@ export function ShareTargetPage({ user, language }: Props) {
   if (unsupported && !user) {
     return shell(
       <>
-        <h1 className="text-2xl font-semibold mb-3">{copy.iosTitle}</h1>
+        <h1 className="text-2xl font-normal mb-3">{copy.iosTitle}</h1>
         <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.iosBody}</p>
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.iosCta}
         </a>
@@ -365,12 +365,12 @@ export function ShareTargetPage({ user, language }: Props) {
   if (!user) {
     return shell(
       <>
-        <h1 className="text-2xl font-semibold mb-3">{copy.signInTitle}</h1>
+        <h1 className="text-2xl font-normal mb-3">{copy.signInTitle}</h1>
         <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.signInBody}</p>
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-semibold px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
         >
           <LogIn className="w-4 h-4" /> {copy.signInCta}
         </a>
@@ -387,17 +387,17 @@ export function ShareTargetPage({ user, language }: Props) {
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="flex items-center gap-3 mb-2">
             <Loader2 className="w-5 h-5 animate-spin text-cyan-300" />
-            <p className="font-medium">{copy.checking}</p>
+            <p className="font-normal">{copy.checking}</p>
           </div>
           <p className="text-sm text-white/50">{copy.checkingBody}</p>
         </div>
       ) : state === 'error' ? (
         <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-5">
-          <p className="font-medium text-amber-300 mb-1">{copy.unknown}</p>
+          <p className="font-normal text-amber-300 mb-1">{copy.unknown}</p>
           <p className="text-sm text-white/60">{copy.failed}</p>
           <button
             onClick={() => void runCheck()}
-            className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium"
+            className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-normal"
           >
             {copy.checking.replace('…', '')}
           </button>
@@ -407,7 +407,7 @@ export function ShareTargetPage({ user, language }: Props) {
           <div className={`rounded-2xl border ${style.ring} bg-white/5 p-5 mb-4`}>
             <div className="flex items-center gap-3 mb-3">
               <Icon className={`w-7 h-7 ${style.text}`} />
-              <p className={`text-xl font-semibold ${style.text}`}>{verdictLabel}</p>
+              <p className={`text-xl font-normal ${style.text}`}>{verdictLabel}</p>
               {score !== null ? (
                 <span className={`ml-auto text-xs px-2 py-1 rounded-full ${style.chip}`}>
                   {copy.score} {score}
@@ -416,7 +416,7 @@ export function ShareTargetPage({ user, language }: Props) {
             </div>
             {reasons.length > 0 ? (
               <>
-                <p className="text-[11px] uppercase tracking-wider text-white/40 mb-2">{copy.why}</p>
+                <p className="text-[11px] text-white/40 mb-2">{copy.why}</p>
                 <ul className="space-y-2">
                   {reasons.map((line, index) => (
                     <li key={index} className="text-sm text-white/75 leading-relaxed">
@@ -429,7 +429,7 @@ export function ShareTargetPage({ user, language }: Props) {
           </div>
           <a
             href="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-normal"
           >
             <ArrowLeft className="w-4 h-4" /> {copy.openApp}
           </a>

@@ -110,12 +110,12 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
     if (active && payload && payload.length) {
       return (
         <div className={`p-4 rounded-2xl border shadow-xl ${
-          theme === 'dark' 
-            ? 'bg-[#121417]/95 border-white/10 text-white' 
-            : 'bg-white border-slate-200 text-slate-800'
-        }`}>
-          <p className={`text-xs font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} uppercase tracking-widest mb-2`}>{label}</p>
-          <div className="space-y-1.5 text-xs font-bold">
+ theme === 'dark' 
+ ? 'bg-[#121417]/95 border-white/10 text-white' 
+ : 'bg-white border-slate-200 text-slate-800'
+ }`}>
+          <p className={`text-xs font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} mb-2`}>{label}</p>
+          <div className="space-y-1.5 text-xs font-normal">
             {payload.map((entry: any) => (
               <div key={entry.name} className="flex items-center justify-between gap-6">
                 <span className="flex items-center gap-2">
@@ -126,7 +126,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
                     {entry.name === 'Low' && (isRTL ? 'محتوى آمن / خطورة منخفضة' : 'Low / Safe Content')}
                   </span>
                 </span>
-                <span className="font-mono text-cyan-400 font-extrabold">{entry.value}</span>
+                <span className="font-mono text-cyan-400 font-normal">{entry.value}</span>
               </div>
             ))}
           </div>
@@ -140,28 +140,28 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
 
   return (
     <div className={`p-6 md:p-8 rounded-3xl border ${
-      theme === 'dark' 
-        ? 'bg-[#0E1012] border-white/10' 
-        : 'bg-white border-slate-200 shadow-sm'
-    } space-y-6`}>
+ theme === 'dark' 
+ ? 'bg-[#0E1012] border-white/10' 
+ : 'bg-white border-slate-200 shadow-sm'
+ } space-y-6`}>
       
       {/* Header Info */}
       <div className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 ${
-        theme === 'dark' ? 'border-white/5' : 'border-slate-100'
-      }`}>
+ theme === 'dark' ? 'border-white/5' : 'border-slate-100'
+ }`}>
         <div className="space-y-1">
-          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} uppercase tracking-[0.2em] block`}>
+          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} tracking-[0.2em] block`}>
             {isRTL ? 'إحصائيات المراقبة السيبرانية' : 'Cyber Monitoring Analytics'}
           </span>
-          <h3 className={`text-lg font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+          <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
             {isRTL ? 'تقرير توزيع مستويات الخطورة (7 أيام)' : '7-Day Threat Distribution Report'}
           </h3>
         </div>
 
-        <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border font-black text-xs uppercase tracking-wider ${metrics.statusBg}`}>
+        <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border font-normal text-xs ${metrics.statusBg}`}>
           <div className={`w-2 h-2 rounded-full animate-pulse ${
-            metrics.highCount > 0 ? 'bg-red-500' : metrics.mediumCount > 0 ? 'bg-amber-500' : metrics.totalScans > 0 ? 'bg-emerald-500' : 'bg-slate-400'
-          }`} />
+ metrics.highCount > 0 ? 'bg-red-500' : metrics.mediumCount > 0 ? 'bg-amber-500' : metrics.totalScans > 0 ? 'bg-emerald-500' : 'bg-slate-400'
+ }`} />
           <span>{isRTL ? 'حالة الأمان: ' : 'Security Status: '}</span>
           <span className={metrics.statusColor}>{metrics.statusText}</span>
         </div>
@@ -173,48 +173,48 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
         {/* KPI Mini Sidebar */}
         <div className="lg:col-span-1 space-y-4">
           <div className={`p-4 rounded-2xl border ${
-            theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
-          }`}>
-            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} uppercase tracking-widest block mb-1`}>
+ theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
+ }`}>
+            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} block mb-1`}>
               {isRTL ? 'إجمالي الفحوصات' : 'Total Audited Scans'}
             </span>
-            <span className={`text-2xl font-black ${theme === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
+            <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
               {metrics.totalScans}
             </span>
           </div>
 
           <div className={`p-4 rounded-2xl border ${
-            theme === 'dark' ? 'bg-red-500/5 border-red-500/10 text-red-400' : 'bg-red-50/50 border-red-100 text-red-700'
-          } flex items-center justify-between`}>
+ theme === 'dark' ? 'bg-red-500/5 border-red-500/10 text-red-400' : 'bg-red-50/50 border-red-100 text-red-700'
+ } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono uppercase tracking-widest block mb-1 ${theme === 'dark' ? 'text-red-400/50' : 'text-red-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-red-400/50' : 'text-red-500/60'}`}>
                 {isRTL ? 'تهديدات عالية' : 'High Threats'}
               </span>
-              <span className="text-xl font-black tracking-tight">{metrics.highCount}</span>
+              <span className="text-xl font-normal tracking-tight">{metrics.highCount}</span>
             </div>
             <ShieldAlert className="w-5 h-5 opacity-40 shrink-0" />
           </div>
 
           <div className={`p-4 rounded-2xl border ${
-            theme === 'dark' ? 'bg-amber-500/5 border-amber-500/10 text-amber-400' : 'bg-amber-50/50 border-amber-100 text-amber-700'
-          } flex items-center justify-between`}>
+ theme === 'dark' ? 'bg-amber-500/5 border-amber-500/10 text-amber-400' : 'bg-amber-50/50 border-amber-100 text-amber-700'
+ } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono uppercase tracking-widest block mb-1 ${theme === 'dark' ? 'text-amber-400/50' : 'text-amber-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-amber-400/50' : 'text-amber-500/60'}`}>
                 {isRTL ? 'تهديدات متوسطة' : 'Medium Alerts'}
               </span>
-              <span className="text-xl font-black tracking-tight">{metrics.mediumCount}</span>
+              <span className="text-xl font-normal tracking-tight">{metrics.mediumCount}</span>
             </div>
             <Info className="w-5 h-5 opacity-40 shrink-0" />
           </div>
 
           <div className={`p-4 rounded-2xl border ${
-            theme === 'dark' ? 'bg-cyan-500/5 border-cyan-500/10 text-cyan-400' : 'bg-cyan-50/50 border-cyan-100 text-cyan-700'
-          } flex items-center justify-between`}>
+ theme === 'dark' ? 'bg-cyan-500/5 border-cyan-500/10 text-cyan-400' : 'bg-cyan-50/50 border-cyan-100 text-cyan-700'
+ } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono uppercase tracking-widest block mb-1 ${theme === 'dark' ? 'text-cyan-400/50' : 'text-cyan-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-cyan-400/50' : 'text-cyan-500/60'}`}>
                 {isRTL ? 'آمن / منخفض' : 'Safe / Low Risk'}
               </span>
-              <span className="text-xl font-black tracking-tight">{metrics.lowCount}</span>
+              <span className="text-xl font-normal tracking-tight">{metrics.lowCount}</span>
             </div>
             <ShieldCheck className="w-5 h-5 opacity-40 shrink-0" />
           </div>
@@ -276,13 +276,13 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
             </div>
           ) : (
             <div className={`h-[240px] w-full border-2 border-dashed ${
-              theme === 'dark' ? 'border-white/5 bg-white/[0.01]' : 'border-slate-200 bg-slate-50/50'
-            } rounded-2xl flex flex-col items-center justify-center text-center p-6 space-y-3`}>
+ theme === 'dark' ? 'border-white/5 bg-white/[0.01]' : 'border-slate-200 bg-slate-50/50'
+ } rounded-2xl flex flex-col items-center justify-center text-center p-6 space-y-3`}>
               <div className={`p-3 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
                 <Shield className={`w-6 h-6 ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'}`} />
               </div>
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-white/60' : 'text-slate-700'}`}>
+                <p className={`text-xs font-normal ${theme === 'dark' ? 'text-white/60' : 'text-slate-700'}`}>
                   {isRTL ? 'بانتظار تشغيل عمليات الفحص' : 'Pending Threat Analysis Scan'}
                 </p>
                 <p className={`text-[10px] ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} mt-1`}>

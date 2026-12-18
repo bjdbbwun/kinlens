@@ -111,11 +111,11 @@ export const ScamStatsPanel = ({ language, theme = 'light' }: ScamStatsPanelProp
       }}
       aria-label={heading}
     >
-      <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>{heading}</h2>
+      <h2 className="text-xs font-normal" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>{heading}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {STATS.map((stat) => (
           <li key={stat.id} className="text-sm">
-            <p className="text-2xl font-bold" style={{ color: dark ? '#ffffff' : '#0f172a' }}>{stat.figure}</p>
+            <p className="text-2xl font-normal" style={{ color: dark ? '#ffffff' : '#0f172a' }}>{stat.figure}</p>
             <p className="mt-1 leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#334155' }}>{stat.reading[lang]}</p>
             <p className="mt-2 text-xs leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>
               <a

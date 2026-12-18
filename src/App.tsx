@@ -623,11 +623,11 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     <div className="space-y-8" dir={isRtl ? 'rtl' : 'ltr'}>
       <section
         className={`rounded-[28px] border p-6 md:p-8 space-y-6 ${
-          dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
-        }`}
+ dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+ }`}
       >
         <header className="space-y-2">
-          <h1 className={`text-2xl md:text-3xl font-black tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
+          <h1 className={`text-2xl md:text-3xl font-normal tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
             {copy.title}
           </h1>
           <p className={`text-sm leading-relaxed ${dark ? 'text-white/60' : 'text-slate-600'}`}>{copy.subtitle}</p>
@@ -643,15 +643,15 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               onChange={(event) => setUrl(event.target.value)}
               placeholder={copy.placeholder}
               aria-label={copy.title}
-              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-medium outline-none focus:border-cyan-400 ${
-                dark ? 'bg-[#07090A] border-white/10 text-white placeholder:text-white/30' : 'bg-slate-50 border-slate-200 text-slate-900'
-              }`}
+              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-cyan-400 ${
+ dark ? 'bg-[#07090A] border-white/10 text-white placeholder:text-white/30' : 'bg-slate-50 border-slate-200 text-slate-900'
+ }`}
             />
           </div>
           <button
             type="submit"
             disabled={isChecking || !url.trim()}
-            className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-black uppercase tracking-widest text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
+            className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-normal text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             {isChecking
@@ -667,7 +667,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         </form>
 
         {!online && (
-          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-400">
+          <p className="flex items-center gap-2 text-[11px] font-normal text-amber-400">
             <WifiOff className="w-3.5 h-3.5" />
             {offlineCopy
               ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy))
@@ -676,13 +676,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-bold text-rose-400">
+          <p role="alert" className="text-xs font-normal text-rose-400">
             {error}
           </p>
         )}
 
         {moneyError && (
-          <p role="alert" className="text-xs font-bold text-rose-400">
+          <p role="alert" className="text-xs font-normal text-rose-400">
             {moneyError}
           </p>
         )}
@@ -692,10 +692,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         {money && (
           <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className={`text-xl font-black ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-white' : 'text-slate-900')}`}>
+              <p className={`text-xl font-bold ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-white' : 'text-slate-900')}`}>
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
-              <span className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-400'}`}>
+              <span className={`text-[11px] font-normal ${dark ? 'text-white/40' : 'text-slate-400'}`}>
                 {money.target.kind === 'phone' ? mc.phoneLabel : mc.accountLabel}
               </span>
             </div>
@@ -726,10 +726,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             )}
 
             {reported ? (
-              <p className={`text-xs font-bold ${dark ? 'text-emerald-300' : 'text-emerald-600'}`}>{mc.thanks}</p>
+              <p className={`text-xs font-normal ${dark ? 'text-emerald-300' : 'text-emerald-600'}`}>{mc.thanks}</p>
             ) : pickingReason ? (
               <div className="space-y-2">
-                <p className={`text-[11px] font-bold uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
+                <p className={`text-[11px] font-normal ${dark ? 'text-white/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
                 <div className="flex flex-wrap gap-2">
                   {REPORT_REASONS.map((reason) => (
                     <button
@@ -749,7 +749,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                         }
                         setPickingReason(false);
                       }}
-                      className={`rounded-xl px-3 py-2 text-xs font-bold ${dark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
+                      className={`rounded-xl px-3 py-2 text-xs font-normal ${dark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
                     >
                       {mc.reasons_[reason] ?? reason}
                     </button>
@@ -759,7 +759,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             ) : (
               <button
                 onClick={() => setPickingReason(true)}
-                className={`rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest ${dark ? 'bg-white/10 text-white' : 'bg-slate-900 text-white'}`}
+                className={`rounded-xl px-4 py-2 text-xs font-normal ${dark ? 'bg-white/10 text-white' : 'bg-slate-900 text-white'}`}
               >
                 {mc.reportButton}
               </button>
@@ -782,21 +782,21 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               <div className="flex items-center gap-4">
                 {meta.icon}
                 <div className="space-y-1">
-                  <p className="text-xl font-black uppercase tracking-tight">{meta.label}</p>
+                  <p className="text-xl font-bold tracking-tight">{meta.label}</p>
                   <p className="text-xs font-mono opacity-70 break-all">{result.url}</p>
                 </div>
                 {result.riskScore !== null && (
                   <div className="ms-auto text-end">
-                    <p className="text-[10px] uppercase tracking-widest opacity-70">{copy.score}</p>
-                    <p className="text-2xl font-black">{result.riskScore}</p>
+                    <p className="text-[10px] opacity-70 whitespace-nowrap text-right">{copy.score}</p>
+                    <p className="text-2xl font-normal">{result.riskScore}</p>
                   </div>
                 )}
               </div>
 
               {result.reasons.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest opacity-70">{copy.reasons}</p>
-                  <ul className="space-y-1 text-sm font-medium">
+                  <p className="text-[10px] font-normal opacity-70">{copy.reasons}</p>
+                  <ul className="space-y-1 text-sm font-normal">
                     {result.reasons.map((reason, index) => (
                       <li key={index} className="flex gap-2">
                         <ChevronRight className="w-4 h-4 shrink-0 mt-0.5 opacity-60" />
@@ -809,14 +809,14 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
               {result.notes.length > 0 && (
                 <p className="text-[11px] leading-relaxed opacity-60">
-                  <span className="font-black uppercase tracking-widest">{copy.noteLabel}: </span>
+                  <span className="font-normal">{copy.noteLabel}: </span>
                   {result.notes.join(' ')}
                 </p>
               )}
 
               <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest opacity-70">{copy.nextSteps}</p>
-                <p className="text-sm font-semibold leading-relaxed">{meta.next}</p>
+                <p className="text-[10px] font-normal opacity-70">{copy.nextSteps}</p>
+                <p className="text-sm font-normal leading-relaxed">{meta.next}</p>
               </div>
             </motion.div>
           )}
@@ -826,7 +826,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       <ScamStatsPanel language={language} theme={dark ? 'dark' : 'light'} />
 
       <section className="space-y-3">
-        <h2 className={`text-xs font-black uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
+        <h2 className={`text-xs font-normal ${dark ? 'text-white/40' : 'text-slate-500'}`}>
           {copy.recent}
         </h2>
         {history.length === 0 ? (
@@ -839,14 +839,14 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <li
                   key={row.id}
                   className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs ${
-                    dark ? 'bg-[#0E1012] border-white/5 text-white/70' : 'bg-white border-slate-200 text-slate-700'
-                  }`}
+ dark ? 'bg-[#0E1012] border-white/5 text-white/70' : 'bg-white border-slate-200 text-slate-700'
+ }`}
                 >
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${rowMeta.tone}`}>
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${rowMeta.tone}`}>
                     {rowMeta.label}
                   </span>
                   <span className="truncate font-mono">{row.content_preview || '—'}</span>
-                  <span className="ms-auto shrink-0 text-[10px] uppercase tracking-wider opacity-50">
+                  <span className="ms-auto shrink-0 text-[10px] opacity-50">
                     {row.timestamp.toLocaleString()}
                   </span>
                 </li>
@@ -884,14 +884,14 @@ function HistoryView({
   return (
     <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className={`text-2xl font-black tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
+        <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
           <button
             onClick={onExport}
             disabled={history.length === 0}
-            className={`rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 ${
-              dark ? 'border-white/10 text-white/70 hover:text-white' : 'border-slate-200 text-slate-600'
-            }`}
+            className={`rounded-xl border px-4 py-2 text-[10px] font-normal disabled:opacity-40 ${
+ dark ? 'border-white/10 text-white/70 hover:text-white' : 'border-slate-200 text-slate-600'
+ }`}
           >
             <Download className="w-3 h-3 inline me-1" />
             {copy.exportCsv}
@@ -899,7 +899,7 @@ function HistoryView({
           <button
             onClick={onClear}
             disabled={history.length === 0}
-            className="rounded-xl border border-rose-400/30 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-rose-400 disabled:opacity-40"
+            className="rounded-xl border border-rose-400/30 px-4 py-2 text-[10px] font-normal text-rose-400 disabled:opacity-40"
           >
             <Trash2 className="w-3 h-3 inline me-1" />
             {copy.clearHistory}
@@ -920,17 +920,17 @@ function HistoryView({
               <li
                 key={row.id}
                 className={`rounded-xl border px-4 py-3 space-y-1 ${
-                  dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
-                }`}
+ dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+ }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${rowMeta.tone}`}>
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${rowMeta.tone}`}>
                     {rowMeta.label}
                   </span>
                   <span className={`truncate font-mono text-xs ${dark ? 'text-white/70' : 'text-slate-700'}`}>
                     {row.content_preview || '—'}
                   </span>
-                  <span className="ms-auto shrink-0 text-[10px] uppercase tracking-wider opacity-50">
+                  <span className="ms-auto shrink-0 text-[10px] opacity-50">
                     {row.timestamp.toLocaleString()}
                   </span>
                 </div>
@@ -1106,13 +1106,13 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-black uppercase tracking-widest transition ${
-                  isActive
-                    ? 'bg-cyan-400 text-black'
-                    : dark
-                      ? 'text-white/50 hover:text-white'
-                      : 'text-slate-500 hover:text-slate-900'
-                }`}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-normal transition ${
+ isActive
+ ? 'bg-cyan-400 text-black'
+ : dark
+ ? 'text-white/50 hover:text-white'
+ : 'text-slate-500 hover:text-slate-900'
+ }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 {tab.label}
@@ -1176,12 +1176,12 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               exit={{ scale: 0.96 }}
               onClick={(event) => event.stopPropagation()}
               className={`w-full max-w-lg rounded-3xl border p-6 space-y-4 ${
-                dark ? 'bg-[#0E1012] border-white/10' : 'bg-white border-slate-200'
-              }`}
+ dark ? 'bg-[#0E1012] border-white/10' : 'bg-white border-slate-200'
+ }`}
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-cyan-400" />
-                <h2 className="text-lg font-black">{copy.help}</h2>
+                <h2 className="text-lg font-normal">{copy.help}</h2>
                 <button onClick={() => setShowHelp(false)} className="ms-auto opacity-60 hover:opacity-100" aria-label="Close">
                   <X className="w-4 h-4" />
                 </button>

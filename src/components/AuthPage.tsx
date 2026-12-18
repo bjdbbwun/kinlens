@@ -28,7 +28,7 @@ const SussburyLogo = ({ className = "" }: { className?: string }) => (
   <div className={`flex items-center gap-3 ${className}`}>
     {/* The scaffold pointed this at /image_0.png, which was never in the repo. */}
     <ShieldCheck className="w-8 h-8 text-cyan-400" />
-    <h1 className="text-[28px] font-bold tracking-[-0.5px] bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-transparent select-none">
+    <h1 className="text-[28px] font-normal tracking-[-0.5px] bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-transparent select-none">
       Sussbury
     </h1>
   </div>
@@ -164,7 +164,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         {/* Phones: the mark and the name sit small above the form */}
         <div className="mb-5 flex items-center gap-2.5 lg:hidden">
           <ShieldCheck className="h-5 w-5 text-cyan-400" />
-          <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[19px] font-bold tracking-[-0.3px] text-transparent">
+          <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[19px] font-normal tracking-[-0.3px] text-transparent">
             Sussbury
           </span>
         </div>
@@ -173,14 +173,14 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         <aside className="hidden lg:block">
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-8 w-8 text-cyan-400" />
-            <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[28px] font-bold tracking-[-0.5px] text-transparent">
+            <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[28px] font-normal tracking-[-0.5px] text-transparent">
               Sussbury
             </span>
           </div>
-          <h2 className="mt-11 max-w-[13ch] text-[42px] font-black leading-[1.06] tracking-tight text-white">
+          <h2 className="mt-11 max-w-[13ch] text-[42px] font-normal leading-[1.06] tracking-tight text-white">
             {isRtl ? 'افحص الرابط، واعرف الأسباب.' : 'Check the link. See the reasons.'}
           </h2>
-          <p className="mt-5 max-w-[36ch] text-[15px] font-medium leading-relaxed text-white/45">
+          <p className="mt-5 max-w-[36ch] text-[15px] font-normal leading-relaxed text-white/45">
             {isRtl
               ? 'تطبيق أمان الروابط للعائلات: افحص رابطًا مشبوهًا، واقرأ ما قاسه الفحص، وشاهد من يرتبط بمن وأي تنبيهات وصلت.'
               : 'A link-safety app for families: scan a suspicious link, read what the scan measured, and see who is linked to whom and which alerts came in.'}
@@ -190,10 +190,10 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         <section className="w-full">
           <div className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7">
             <div className="mb-5">
-              <h1 className="text-[23px] font-black leading-tight tracking-tight text-white">
+              <h1 className="text-[23px] font-normal leading-tight tracking-tight text-white">
                 {isLogin ? (isRtl ? 'تسجيل الدخول' : 'Sign in') : (isRtl ? 'إنشاء حساب' : 'Create account')}
               </h1>
-              <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[#5a5f7a]">
+              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[#5a5f7a]">
                 {isLogin
                   ? (isRtl ? 'ببريدك الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'With your email, or continue with Google or Apple.')
                   : (isRtl ? 'أنشئ حسابك بالبريد الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'Create your account with email, or continue with Google or Apple.')}
@@ -213,7 +213,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   <div className="relative group">
                     <input
                       type="text"
-                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !fullName ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-medium text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !fullName ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
                       placeholder={isRtl ? 'الاسم الكامل' : 'Full Name'}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -232,7 +232,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[#0070f3] text-white shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
                         <Shield className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-black uppercase tracking-widest text-[#e0e0e0]">{isRtl ? 'حارس' : 'Guardian'}</span>
+                      <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'حارس' : 'Guardian'}</span>
                     </button>
                     <button
                       type="button"
@@ -242,7 +242,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[#0070f3] text-white shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
                         <User className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-black uppercase tracking-widest text-[#e0e0e0]">{isRtl ? 'أحد كبار السن' : 'Senior'}</span>
+                      <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'أحد كبار السن' : 'Senior'}</span>
                     </button>
                   </div>
                 </motion.div>
@@ -252,7 +252,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             <div className="relative group">
               <input
                 type="email"
-                className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !email ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-medium text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !email ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
                 placeholder={isRtl ? 'البريد الإلكتروني' : 'Email address'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -266,7 +266,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               <div className="relative group">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !password ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-medium text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !password ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
                   placeholder={isRtl ? 'كلمة المرور' : 'Password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -303,7 +303,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   <div className="relative group">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !confirmPassword ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-medium text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !confirmPassword ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
                       placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm Password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -323,9 +323,9 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     </button>
                     <span className="text-[14px] text-[#5a5f7a] leading-snug">
                       {isRtl ? 'أوافق على ' : 'I agree to the '}
-                      <a href="#" className="text-[#00d4ff] font-bold hover:underline" target="_blank">{isRtl ? 'الشروط والأحكام' : 'Terms of Service'}</a>
+                      <a href="#" className="text-[#00d4ff] font-normal hover:underline" target="_blank">{isRtl ? 'الشروط والأحكام' : 'Terms of Service'}</a>
                       {isRtl ? ' و ' : ' and '}
-                      <a href="#" className="text-[#00d4ff] font-bold hover:underline" target="_blank">{isRtl ? 'سياسة الخصوصية' : 'Privacy Policy'}</a>
+                      <a href="#" className="text-[#00d4ff] font-normal hover:underline" target="_blank">{isRtl ? 'سياسة الخصوصية' : 'Privacy Policy'}</a>
                     </span>
                   </div>
                 </motion.div>
@@ -337,7 +337,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                 <button 
                   type="button"
                   onClick={() => setShowForgotModal(true)}
-                  className="text-sm font-bold text-[#00d4ff] hover:underline"
+                  className="text-sm font-normal text-[#00d4ff] hover:underline"
                 >
                   {isRtl ? 'نسيت كلمة المرور؟' : 'Forgot Password?'}
                 </button>
@@ -345,7 +345,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             )}
 
             {error && (
-              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl flex flex-col gap-2 text-red-500 text-xs font-bold uppercase tracking-wider">
+              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl flex flex-col gap-2 text-red-500 text-xs font-normal">
                 <div className="flex items-center gap-3">
                   <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
                   {error}
@@ -361,7 +361,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             <button
               type="submit"
               disabled={isLoading || (!isLogin && !agreedToTerms)}
-              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[#2a2f4a] text-[#5a5f7a] cursor-not-allowed' : 'bg-[#0070f3] hover:bg-[#0056b3] active:scale-95'} text-white font-bold text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center uppercase tracking-widest`}
+              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[#2a2f4a] text-[#5a5f7a] cursor-not-allowed' : 'bg-[#0070f3] hover:bg-[#0056b3] active:scale-95'} text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center `}
               onClick={(e) => {
                 if (!isLogin && !agreedToTerms) {
                   e.preventDefault();
@@ -381,7 +381,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-[#2a2f4a]" />
               </div>
-              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5a5f7a]">
+              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-normal tracking-[0.18em] text-[#5a5f7a]">
                 {isRtl ? 'أو تابع باستخدام' : 'Or continue with'}
               </span>
             </div>
@@ -399,7 +399,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     <GoogleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Google</span>
+                <span className="text-[11px] font-normal tracking-tight text-[#e0e0e0]">Google</span>
               </div>
               <div className="flex flex-col items-center gap-1.5">
                 <button
@@ -412,7 +412,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     <AppleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-bold tracking-tight text-[#e0e0e0]">Apple</span>
+                <span className="text-[11px] font-normal tracking-tight text-[#e0e0e0]">Apple</span>
               </div>
             </div>
             <div className="mt-6 text-center">
@@ -422,17 +422,17 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   setIsLogin(!isLogin);
                   setError(null);
                 }}
-                className="text-[13px] font-medium text-[#5a5f7a]"
+                className="text-[13px] font-normal text-[#5a5f7a]"
               >
                 {isLogin ? (
                   <>
                     {isRtl ? 'ليس لديك حساب؟ ' : "Don't have an account? "}
-                    <span className="font-bold text-[#00d4ff] hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
+                    <span className="font-normal text-[#00d4ff] hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
                   </>
                 ) : (
                   <>
                     {isRtl ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
-                    <span className="font-bold text-[#00d4ff] hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
+                    <span className="font-normal text-[#00d4ff] hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
                   </>
                 )}
               </button>
@@ -440,7 +440,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
           </div>
 
           {/* Phones only: one short line under the form */}
-          <p className="mt-6 text-center text-[13px] font-medium leading-relaxed text-white/35 lg:hidden">
+          <p className="mt-6 text-center text-[13px] font-normal leading-relaxed text-white/35 lg:hidden">
             {isRtl ? 'افحص رابطًا مشبوهًا واعرف أسباب النتيجة.' : 'Check a suspicious link and see why it got its verdict.'}
           </p>
         </section>
@@ -467,10 +467,10 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                 <div className="w-16 h-16 bg-[#0070f3]/10 rounded-full flex items-center justify-center mx-auto">
                   <Lock className="w-8 h-8 text-[#0070f3]" />
                 </div>
-                <h3 className="text-2xl font-black text-white">
+                <h3 className="text-2xl font-normal text-white">
                   {isRtl ? 'استعادة كلمة المرور' : 'Reset Password'}
                 </h3>
-                <p className="text-[#5a5f7a] text-sm font-medium">
+                <p className="text-[#5a5f7a] text-sm font-normal">
                   {isRtl ? 'أدخل بريدك الإلكتروني وسنرسل لك رابط استعادة كلمة المرور' : "Enter your email and we'll send you a reset link"}
                 </p>
               </div>
@@ -478,7 +478,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               <div className="relative group mb-6">
                 <input
                   type="email"
-                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border border-[#2a2f4a] ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-medium text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border border-[#2a2f4a] ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
                   placeholder={isRtl ? 'البريد الإلكتروني' : 'Email address'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -504,14 +504,14 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     setIsLoading(false);
                   }
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0056b3] text-white font-bold text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center uppercase tracking-widest"
+                className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0056b3] text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
               >
                 {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'إرسال رابط الاستعادة' : 'Send Reset Link')}
               </button>
               
               <button 
                 onClick={() => setShowForgotModal(false)}
-                className="w-full mt-4 text-sm font-bold text-[#5a5f7a] hover:text-[#00d4ff]"
+                className="w-full mt-4 text-sm font-normal text-[#5a5f7a] hover:text-[#00d4ff]"
               >
                 {isRtl ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
               </button>
