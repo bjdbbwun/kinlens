@@ -1387,10 +1387,10 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${ ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[var(--sussbury-ground)] text-[var(--sussbury-text-on-light)]'}`}
+      className={`min-h-screen ${ ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]'}`}
       dir={language === 'Arabic' ? 'rtl' : 'ltr'}
     >
-      <header className={`sticky top-0 z-30 border-b ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
+      <header className={`sticky top-0 z-30 border-b bg-[var(--sussbury-ground)] ${dark ? 'border-white/5' : 'border-[var(--sussbury-border)]'}`}>
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <AppLogo dark={dark} />
 
