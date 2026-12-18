@@ -76,32 +76,6 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
     noContacts: "No emergency contacts listed yet.",
     activeSiren: "Siren active. Trusted contacts are dialing you.",
     safetyTip: "Phishing is when fraudsters try to trick you into typing your password or banking info. Always call your trusted family circle first if you feel unsure!"},
-  Arabic: {
-    title: "مركز حماية العائلة",
-    tagline: "دائرة الأمان الذكية من Sussbury لحماية كبار السن",
-    familyDashboard: "لوحة أمان العائلة",
-    guardianView: "لوحة تحكم الحارس",
-    seniorView: "جناح حماية ومساعدة كبار السن",
-    seniorModeActive: "وضع حماية كبار السن",
-    seniorModeToggle: "تفعيل وضع كبار السن المُيسّر",
-    trustedContacts: "دائرة الطوارئ الموثوقة",
-    addContact: "إضافة جهة اتصال موثوقة",
-    emergencySos: "تنبيه الطوارئ SOS",
-    voiceAssistant: "مساعد الأمان الصوتي الذكي من Sussbury",
-    voiceAssistantActive: "مساعد الأمان الصوتي: نشط",
- emergencyActive: "نداء الطوارئ SOS نشط حالياً",
-    emergencyCountdown: "جاري إرسال تنبيهات الطوارئ خلال...",
-    pressSos: "اضغط هنا لطلب المساعدة الفورية",
-    cancelAlert: "إلغاء تنبيه الطوارئ",
-    familyScore: "مؤشر أمان العائلة",
-    scamDetected: "تم حظر محاولة احتيال عالية الخطورة",
-    readAloud: "مساعد أوبتريكس الصوتي: اقرأ بصوت عالٍ",
-    simText: "محاكاة هجوم تصيد عاجل على جهاز كبير السن",
- talkToSussbury: "اضغط للتحدث مع المساعد الشخصي",
-    guardianBack: "العودة لاختيار الوضع",
-    noContacts: "لا توجد جهات اتصال طوارئ مضافة حتى الآن.",
-    activeSiren: "صافرة الإنذار تعمل. جهات الاتصال الموثوقة تتصل بك الآن.",
-    safetyTip: "التصيد هو عندما يحاول المخترقون خداعك لكتابة كلمة المرور أو بيانات البنك. اتصل دائماً بعائلتك أولاً إذا شعرت بعدم الأمان!"}
 };
 
 export const FamilyShield = ({ language }: FamilyShieldProps) => {
@@ -471,15 +445,10 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
   // A report built only from what is recorded: no model, no server round trip.
   const requestGuardianReport = async (seniorName: string, alerts: any[], lang: string): Promise<string> => {
-    const isArabic = false;
     if (!alerts.length) {
-      return isArabic
-        ? `لا توجد تنبيهات مسجّلة لـ ${seniorName}.`
-        : `No alerts recorded for ${seniorName}.`;
+      return  `No alerts recorded for ${seniorName}.`;
     }
-    const head = isArabic
-      ? `التنبيهات المسجّلة لـ ${seniorName}:`
-      : `Alerts recorded for ${seniorName}:`;
+    const head =  `Alerts recorded for ${seniorName}:`;
     const body = alerts.map((alert) => `- ${alert.title}: ${alert.desc}`).join('\n');
     return `${head}\n${body}`;
   };

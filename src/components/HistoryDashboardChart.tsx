@@ -9,7 +9,6 @@ interface HistoryDashboardChartProps {
 }
 
 export function HistoryDashboardChart({ history, language, theme }: HistoryDashboardChartProps) {
-  const isRTL = language === 'Arabic';
 
   // Group history items by the last 7 days
   const chartData = useMemo(() => {
@@ -17,7 +16,6 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
     const now = new Date();
     
     const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const daysAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
     // Generate the last 7 days from 6 days ago up to today
     for (let i = 6; i >= 0; i--) {
@@ -26,8 +24,8 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       d.setHours(0, 0, 0, 0);
       
       const dayIdx = d.getDay();
-      const label = isRTL ? daysAr[dayIdx] : daysEn[dayIdx];
-      const dateStr = d.toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', { month: 'numeric', day: 'numeric' });
+      const label =  daysEn[dayIdx];
+      const dateStr = d.toLocaleDateString( 'en-US', { month: 'numeric', day: 'numeric' });
       
       data.push({
         date: d,
@@ -56,7 +54,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
     });
     
     return data;
-  }, [history, isRTL]);
+  }, [history]);
 
   // Calculate high-level summary metrics
   const metrics = useMemo(() => {
@@ -78,19 +76,19 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
     let statusBg = '';
 
     if (totalScans === 0) {
-      statusText = isRTL ? 'خامل' : 'Idle';
+      statusText =  'Idle';
       statusColor = 'text-slate-400';
       statusBg = theme === 'dark' ? 'bg-slate-500/10 border-slate-500/20' : 'bg-slate-100 border-slate-200 text-slate-700';
     } else if (hasCriticalThreats) {
-      statusText = isRTL ? 'يتطلب اتخاذ إجراء' : 'Action Required';
+      statusText =  'Action Required';
       statusColor = 'text-[var(--sussbury-danger)]';
       statusBg = theme === 'dark' ? 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/20' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]';
     } else if (mediumCount > 0) {
-      statusText = isRTL ? 'تحذير نشط' : 'Active Warning';
+      statusText =  'Active Warning';
       statusColor = 'text-[var(--sussbury-unknown)]';
       statusBg = theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/20' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]';
     } else {
-      statusText = isRTL ? 'محمي تماماً' : 'Fully Protected';
+      statusText =  'Fully Protected';
       statusColor = 'text-[var(--sussbury-safe)]';
       statusBg = theme === 'dark' ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/20' : 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)]';
     }
@@ -104,7 +102,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       statusColor,
       statusBg,
     };
-  }, [history, isRTL, theme]);
+  }, [history, theme]);
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -121,9 +119,9 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
                 <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
                   <span className={theme === 'dark' ? 'text-[var(--sussbury-text)]/70' : 'text-slate-600'}>
-                    {entry.name === 'High' && (isRTL ? 'تهديدات عالية الخطورة' : 'High Threat')}
-                    {entry.name === 'Medium' && (isRTL ? 'تهديدات متوسطة الخطورة' : 'Medium Threat')}
-                    {entry.name === 'Low' && (isRTL ? 'محتوى آمن / خطورة منخفضة' : 'Low / Safe Content')}
+                    {entry.name === 'High' && ( 'High Threat')}
+                    {entry.name === 'Medium' && ( 'Medium Threat')}
+                    {entry.name === 'Low' && ( 'Low / Safe Content')}
                   </span>
                 </span>
                 <span className="font-mono text-[var(--sussbury-accent)] font-normal">{entry.value}</span>
@@ -151,10 +149,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  }`}>
         <div className="space-y-1">
           <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block`}>
-            {isRTL ? 'إحصائيات المراقبة السيبرانية' : 'Cyber Monitoring Analytics'}
+            { 'Cyber Monitoring Analytics'}
           </span>
           <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
-            {isRTL ? 'تقرير توزيع مستويات الخطورة (7 أيام)' : '7-Day Threat Distribution Report'}
+            { '7-Day Threat Distribution Report'}
           </h3>
         </div>
 
@@ -162,7 +160,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           <div className={`w-2 h-2 rounded-full animate-pulse ${
  metrics.highCount > 0 ? 'bg-[var(--sussbury-danger)]' : metrics.mediumCount > 0 ? 'bg-[var(--sussbury-unknown)]' : metrics.totalScans > 0 ? 'bg-[var(--sussbury-safe)]' : 'bg-slate-400'
  }`} />
-          <span>{isRTL ? 'حالة الأمان: ' : 'Security Status: '}</span>
+          <span>{ 'Security Status: '}</span>
           <span className={metrics.statusColor}>{metrics.statusText}</span>
         </div>
       </div>
@@ -176,7 +174,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
  }`}>
             <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block mb-1`}>
-              {isRTL ? 'إجمالي الفحوصات' : 'Total Audited Scans'}
+              { 'Total Audited Scans'}
             </span>
             <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'} tracking-tight`}>
               {metrics.totalScans}
@@ -188,7 +186,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  } flex items-center justify-between`}>
             <div>
               <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-danger)]' : 'text-[var(--sussbury-danger)]'}`}>
-                {isRTL ? 'تهديدات عالية' : 'High Threats'}
+                { 'High Threats'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.highCount}</span>
             </div>
@@ -200,7 +198,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  } flex items-center justify-between`}>
             <div>
               <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-unknown)]' : 'text-[var(--sussbury-unknown)]'}`}>
-                {isRTL ? 'تهديدات متوسطة' : 'Medium Alerts'}
+                { 'Medium Alerts'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.mediumCount}</span>
             </div>
@@ -212,7 +210,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  } flex items-center justify-between`}>
             <div>
               <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-accent)]/50' : 'text-[var(--sussbury-accent)]/60'}`}>
-                {isRTL ? 'آمن / منخفض' : 'Safe / Low Risk'}
+                { 'Safe / Low Risk'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.lowCount}</span>
             </div>
@@ -283,12 +281,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
               </div>
               <div>
                 <p className={`text-xs font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-slate-700'}`}>
-                  {isRTL ? 'بانتظار تشغيل عمليات الفحص' : 'Pending Threat Analysis Scan'}
+                  { 'Pending Threat Analysis Scan'}
                 </p>
                 <p className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} mt-1`}>
-                  {isRTL 
-                    ? 'ستظهر هنا إحصاءات الخطورة بمجرد البدء في فحص الرسائل والنصوص.' 
-                    : 'Analyze any suspicious email or SMS to populate daily safety telemetry diagnostics.'}
+                  { 'Analyze any suspicious email or SMS to populate daily safety telemetry diagnostics.'}
                 </p>
               </div>
             </div>
