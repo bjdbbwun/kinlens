@@ -241,13 +241,13 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
       {/* The SOS: one button, a countdown you can stop, and an honest result. */}
       <section className="rounded-2xl border border-[var(--sussbury-danger)]/30 bg-[var(--sussbury-danger)]/5 p-5">
-        <h2 className="text-sm font-medium text-[var(--sussbury-danger-ink)]">{c.sosTitle}</h2>
+        <h2 className="text-sm font-medium text-[var(--sussbury-text)]">{c.sosTitle}</h2>
         <p className="mt-1 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{c.sosBody}</p>
 
         {sos === 'counting' ? (
           <button
             onClick={cancelSos}
-            className="mt-4 flex w-full flex-col items-center gap-2 rounded-2xl bg-[var(--sussbury-danger)] px-4 py-6 text-[var(--sussbury-ivory)]"
+            className="mt-4 flex w-full flex-col items-center gap-2 rounded-2xl bg-[var(--sussbury-navy)] px-4 py-6 text-[var(--sussbury-ivory)]"
           >
             <span className="text-xs">{c.sosCounting}</span>
             <span className="text-4xl font-semibold tabular-nums">{count}</span>
@@ -256,7 +256,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
         ) : (
           <button
             onClick={startSos}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--sussbury-danger)] px-4 py-4 text-base font-medium text-[var(--sussbury-ivory)]"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--sussbury-navy)] px-4 py-4 text-base font-medium text-[var(--sussbury-ivory)]"
           >
             <AlertTriangle className="h-5 w-5" />
             {c.sosButton}
@@ -279,7 +279,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                 <a
                   key={contact.id}
                   href={`tel:${contact.phone}`}
-                  className="flex items-center gap-2 rounded-xl bg-[var(--sussbury-danger)] px-4 py-3 text-sm text-[var(--sussbury-ivory)]"
+                  className="flex items-center gap-2 rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] px-4 py-3 text-sm text-[var(--sussbury-text)]"
                 >
                   <Phone className="h-4 w-4" />
                   {contact.name}

@@ -118,7 +118,7 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     DOMAIN_AGE_NEW: 'الدومين تسجل من {days} أيام.',
     DOMAIN_AGE_YOUNG: 'الدومين تسجل من {days} أيام، وهادشي قريب.',
     DOMAIN_AGE_UNKNOWN: 'السجل ما رجعش تاريخ التسجيل.',
-    BRAND_IMPERSONATION: 'العنوان كيقلد {brand} بلا ما يكون ديالو.',
+    BRAND_IMPERSONATION: 'العنوان فيه كلمة {brand}، ولكن الدومين ماشي ديال {brand}.',
     MANY_REDIRECTS: 'ملي حلتيه داز من {count} تحويلات.',
     CROSS_DOMAIN_REDIRECT: 'حول لدومين آخر ({count} تحويلات).',
     NO_HTTPS: 'الموقع ما كيستعملش HTTPS، يعني الاتصال ماشي مشفر.',

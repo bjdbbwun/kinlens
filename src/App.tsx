@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import {
   ShieldCheck,
   Loader2,
-  LogOut,
   Trash2,
   Download,
   Settings as SettingsIcon,
@@ -1197,7 +1196,7 @@ function HistoryView({
   // word, the first reason, and when. Nothing here is a metric, and nothing is
   // counted up: the log answers "what did I check, and what did it say".
   return (
-    <div className="mx-auto max-w-2xl space-y-6" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
+    <div className="mx-auto max-w-xl space-y-6" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-normal tracking-tight text-[var(--sussbury-text)]">{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
@@ -1243,8 +1242,8 @@ function HistoryView({
                 {reason && (
                   <p className="mt-1.5 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{reason}</p>
                 )}
-                <p dir="ltr" className="mt-1.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">
-                  {row.timestamp.toLocaleString()}
+                <p className="mt-1.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">
+                  <span dir="ltr">{row.timestamp.toLocaleString()}</span>
                 </p>
               </li>
             );
@@ -1435,13 +1434,6 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               className="hidden rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)] sm:inline-flex"
             >
               <HelpCircle className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleLogout}
-              aria-label="Sign out"
-              className="hidden rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)] sm:inline-flex"
-            >
-              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
