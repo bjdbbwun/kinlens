@@ -41,7 +41,7 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminClient;
 }
 
-import { analyzeUrlSignals, threatLookupKeys, type SignalReport } from "./signals.js";
+import { analyzeUrlSignals, assertPublicHost, threatLookupKeys, type SignalReport } from "./signals.js";
 import { whoisCreationDate } from "./domain-age.js";
 import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
@@ -488,8 +488,17 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       return res.status(400).json({ success: false, message: "Protocol must be http: or https:." });
     }
     const hostname = parsedUrl.hostname.toLowerCase();
-    if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]") {
+    // The literal-string check stays as a fast refusal, but the real guard is
+    // the resolved address: it also catches 127.0.0.2, decimal IPs, IPv6-mapped
+    // forms and any name that points inside the network. The page fetch repeats
+    // the check on every redirect hop (see inspectPage).
+    if (hostname === "localhost" || hostname.endsWith(".localhost")) {
       return res.status(400).json({ success: false, message: "Localhost scanning is not permitted." });
+    }
+    try {
+      await assertPublicHost(hostname);
+    } catch {
+      return res.status(400).json({ success: false, message: "That address is not a public one, so it cannot be scanned." });
     }
     if (parsedUrl.username || parsedUrl.password) {
       return res.status(400).json({ success: false, message: "URLs with embedded authentication are not permitted." });

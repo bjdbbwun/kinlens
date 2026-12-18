@@ -190,16 +190,16 @@ test('inspectPage parses a real page: meta tag ignored, card input found, same-s
       res.end();
     },
     async (base) => {
-      const shop = await inspectPage(`${base}/shop`);
+      const shop = await inspectPage(`${base}/shop`, { allowPrivateHosts: true });
       assert.equal(shop.reached, true);
       assert.equal(shop.cardField, true);
       assert.equal(shop.crossDomainRedirect, false);
 
-      const plain = await inspectPage(`${base}/plain`);
+      const plain = await inspectPage(`${base}/plain`, { allowPrivateHosts: true });
       assert.equal(plain.reached, true);
       assert.equal(plain.cardField, false);
 
-      const redirected = await inspectPage(`${base}/redirect`);
+      const redirected = await inspectPage(`${base}/redirect`, { allowPrivateHosts: true });
       assert.equal(redirected.reached, true);
       assert.equal(redirected.redirects.length, 1);
       assert.equal(redirected.crossDomainRedirect, false);

@@ -10,6 +10,7 @@
 // the scan still returns a verdict from the signals that did run.
 // ---------------------------------------------------------------------------
 
+import { lookup } from "node:dns/promises";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 
 export type SignalSeverity = "high" | "medium" | "low" | "info";
@@ -498,7 +499,65 @@ export interface PageFacts {
   offsitePayment: boolean;
 }
 
-export async function inspectPage(url: string): Promise<PageFacts> {
+/**
+ * Addresses the scanner must never be pointed at.
+ *
+ * The check used to compare the URL to four strings ("localhost", "127.0.0.1",
+ * "::1", "[::1]"), which a decimal IP, 127.0.0.2, an IPv6-mapped address or a
+ * public name that redirects to 169.254.169.254 walks straight past. The guard
+ * now resolves the hostname and looks at the addresses themselves, before the
+ * first request and again on every redirect hop.
+ */
+export function isPrivateAddress(address: string): boolean {
+  const ip = (address || "").trim().toLowerCase();
+  if (!ip) return true;
+  if (ip.includes(":")) {
+    const v6 = ip.replace(/^\[|\]$/g, "");
+    if (v6 === "::" || v6 === "::1") return true;
+    if (v6.startsWith("fe80") || v6.startsWith("fc") || v6.startsWith("fd")) return true;
+    // IPv4 mapped and NAT64 forms carry an IPv4 address in the last 32 bits.
+    const mapped = v6.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    if (v6.startsWith("64:ff9b")) return true;
+    return false;
+  }
+  const parts = ip.split(".").map((part) => Number(part));
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;            // link-local, cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;   // carrier-grade NAT
+  if (a === 192 && b === 0) return true;               // 192.0.0.0/24, 192.0.2.0/24
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a >= 224) return true;                           // multicast and reserved
+  return false;
+}
+
+/** Throws when the host resolves to an address the scanner may not touch. */
+export async function assertPublicHost(hostname: string): Promise<void> {
+  const host = (hostname || "").replace(/^\[|\]$/g, "").toLowerCase();
+  if (!host) throw new Error("BLOCKED_HOST");
+  if (host === "localhost" || host.endsWith(".localhost")) throw new Error("BLOCKED_HOST");
+  if (/^[0-9.]+$/.test(host) || host.includes(":")) {
+    if (isPrivateAddress(host)) throw new Error("BLOCKED_HOST");
+    return;
+  }
+  let addresses: { address: string }[];
+  try {
+    addresses = await lookup(host, { all: true, verbatim: true });
+  } catch {
+    throw new Error("BLOCKED_HOST");
+  }
+  if (addresses.length === 0) throw new Error("BLOCKED_HOST");
+  if (addresses.some((entry) => isPrivateAddress(entry.address))) throw new Error("BLOCKED_HOST");
+}
+
+export async function inspectPage(
+  url: string,
+  options: { allowPrivateHosts?: boolean } = {},
+): Promise<PageFacts> {
   const facts: PageFacts = {
     reached: false, redirects: [], crossDomainRedirect: false, tlsValid: null,
     passwordField: false, cardField: false, crossOriginForm: false,
@@ -508,6 +567,9 @@ export async function inspectPage(url: string): Promise<PageFacts> {
   try {
     let current = url;
     for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+      // Re-checked on every hop: a public URL is allowed to redirect anywhere,
+      // and the redirect is where an internal address gets reached.
+      if (!options.allowPrivateHosts) await assertPublicHost(new URL(current).hostname);
       const response = await fetchPage(current);
 
       if (response.status >= 300 && response.status < 400) {
