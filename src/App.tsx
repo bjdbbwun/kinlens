@@ -34,6 +34,7 @@ import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
 import { productLine } from './constants/product-line';
+import { matchScam, scamLine } from './lib/scam-taxonomy';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
@@ -285,6 +286,8 @@ interface CheckResult {
   notes: string[];
   checkedAt: Date;
   url: string;
+  /** The findings behind the verdict, kept so the taxonomy can name the scam. */
+  signals?: ScanSignal[];
 }
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
@@ -469,6 +472,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             notes: [copy.offlineNote],
             checkedAt: new Date(),
             url: submitted,
+            signals: [{ code: 'LISTED_BLOCKLIST', severity: 'high' }],
           });
         } else if (local.state === 'miss') {
           setResult({
@@ -563,6 +567,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       setResult({
         verdict,
         riskScore: typeof scan.riskScore === 'number' ? scan.riskScore : null,
+        signals,
         reasons: reasons.slice(0, 3),
         notes,
         checkedAt: new Date(),
@@ -591,6 +596,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   };
 
   const meta = result ? verdictMeta(result.verdict, copy) : null;
+  // The taxonomy line is an argument, not decoration: it appears only on a
+  // dangerous verdict whose findings name a category. Everywhere else, nothing.
+  const scam = result && result.verdict === 'dangerous' ? matchScam(result.signals ?? []) : null;
 
   return (
     <div className="space-y-8" dir={ 'ltr'}>
@@ -774,6 +782,12 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {scam && (
+                <p className="text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">
+                  {scamLine(scam)}
+                </p>
               )}
 
               {result.notes.length > 0 && (
