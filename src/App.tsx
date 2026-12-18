@@ -23,7 +23,6 @@ import { SettingsView } from './components/SettingsView';
 import { NotificationSystem } from './components/NotificationSystem';
 import { AuthPage } from './components/AuthPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
-import { HistoryDashboardChart } from './components/HistoryDashboardChart';
 import AuthCallbackPage from './components/AuthCallbackPage';
 import supabase from './lib/supabase';
 import { getAuthHeaders } from './lib/api';
@@ -1194,19 +1193,18 @@ function HistoryView({
   onClear: () => void;
   onExport: () => void;
 }) {
-  const dark = theme === 'dark';
-
+  // A check is one line of what happened: what was checked, the verdict in a
+  // word, the first reason, and when. Nothing here is a metric, and nothing is
+  // counted up: the log answers "what did I check, and what did it say".
   return (
-    <div className="space-y-6" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
+    <div className="mx-auto max-w-2xl space-y-6" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-[var(--sussbury-text)]' : 'text-[var(--sussbury-text)]'}`}>{copy.tabHistory}</h1>
+        <h1 className="text-2xl font-normal tracking-tight text-[var(--sussbury-text)]">{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
           <button
             onClick={onExport}
             disabled={history.length === 0}
-            className={`rounded-xl border px-4 py-2 text-[10px] font-normal disabled:opacity-40 ${
- dark ? 'border-[var(--sussbury-border)] text-[var(--sussbury-text)]/70 hover:text-[var(--sussbury-text)]' : 'border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)]'
- }`}
+            className="rounded-xl border border-[var(--sussbury-border)] px-3 py-2 text-[10px] font-normal text-[var(--sussbury-text-muted)] disabled:opacity-40"
           >
             <Download className="w-3 h-3 inline me-1" />
             {copy.exportCsv}
@@ -1214,7 +1212,7 @@ function HistoryView({
           <button
             onClick={onClear}
             disabled={history.length === 0}
-            className="rounded-xl border border-[var(--sussbury-danger)]/30 px-4 py-2 text-[10px] font-normal text-[var(--sussbury-danger-ink)] disabled:opacity-40"
+            className="rounded-xl border border-[var(--sussbury-danger)]/30 px-3 py-2 text-[10px] font-normal text-[var(--sussbury-danger-ink)] disabled:opacity-40"
           >
             <Trash2 className="w-3 h-3 inline me-1" />
             {copy.clearHistory}
@@ -1222,36 +1220,32 @@ function HistoryView({
         </div>
       </div>
 
-      <HistoryDashboardChart history={history} language={language} theme={theme} />
-
       {history.length === 0 ? (
-        <p className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-[var(--sussbury-text-muted)]'}`}>{copy.emptyHistory}</p>
+        <p className="text-sm text-[var(--sussbury-text-muted)]">{copy.emptyHistory}</p>
       ) : (
         <ul className="space-y-2">
           {history.map((row) => {
             const rowMeta = verdictMeta(row.verdict, copy, verdictLine(language));
-            const rowReasons = renderStoredExplanation(row.explanation, language);
+            const reason = renderStoredExplanation(row.explanation, language, 1);
             return (
               <li
                 key={row.id}
-                className={`rounded-xl border px-4 py-3 space-y-1 ${
- dark ? 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)]' : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)]'
- }`}
+                className="rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] px-4 py-3"
               >
-                <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
+                <div className="flex items-start gap-3">
+                  <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${rowMeta.chip}`}>
                     {rowMeta.label}
                   </span>
-                  <span className={`truncate text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-[var(--sussbury-text)]'}`}>
+                  <p dir="auto" className="min-w-0 flex-1 truncate text-sm text-[var(--sussbury-text)]">
                     {row.content_preview || '—'}
-                  </span>
-                  <span dir="ltr" className="ms-auto shrink-0 text-[10px] text-[var(--sussbury-text-muted)]">
-                    {row.timestamp.toLocaleString()}
-                  </span>
+                  </p>
                 </div>
-                {rowReasons && (
-                  <p className={`text-xs leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-[var(--sussbury-text-muted)]'}`}>{rowReasons}</p>
+                {reason && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{reason}</p>
                 )}
+                <p dir="ltr" className="mt-1.5 text-[10px] tabular-nums text-[var(--sussbury-text-muted)]">
+                  {row.timestamp.toLocaleString()}
+                </p>
               </li>
             );
           })}
@@ -1438,14 +1432,14 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
             <button
               onClick={() => setShowHelp(true)}
               aria-label={copy.help}
-              className="rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)]"
+              className="hidden rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)] sm:inline-flex"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
             <button
               onClick={handleLogout}
               aria-label="Sign out"
-              className="rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)]"
+              className="hidden rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)] sm:inline-flex"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1651,7 +1645,25 @@ export default function App() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [language, setLanguage] = useState<AppLanguage>('English');
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    // Darija is the language this product is for, so it is where the app starts.
+    // Once someone picks another one, the choice follows them to the next visit.
+    try {
+      const saved = localStorage.getItem('sussbury_language');
+      if (saved) return saved as AppLanguage;
+    } catch {
+      /* storage blocked: fall through to Darija */
+    }
+    return 'Arabic';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sussbury_language', language);
+    } catch {
+      /* storage blocked: the choice lasts this session */
+    }
+  }, [language]);
   const [isAuthReady, setIsAuthReady] = useState(false);
 
   useEffect(() => {
@@ -1713,7 +1725,7 @@ export default function App() {
       <PendingShareRedirect userId={user?.id} />
       <Routes>
         <Route path="/share" element={<ShareTargetPage user={user} language={currentLanguage} />} />
-        <Route path="/reset-password" element={<ResetPasswordPage dark={theme === 'dark'} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage dark={theme === 'dark'} language={currentLanguage} />} />
         <Route
           path="/"
           element={

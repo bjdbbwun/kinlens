@@ -7,7 +7,37 @@ import { useNavigate } from 'react-router-dom';
 // on the old blue palette - blue links, a white card floating on a coloured
 // gradient, pill inputs and a shadow - so it is written here on the tokens the
 // rest of the app uses: one flat surface, one jade primary, no gradients.
-export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
+const COPY = {
+  en: {
+    tagline: 'Check before you trust',
+    done: 'Your password is updated',
+    doneBody: 'Taking you back to sign in.',
+    title: 'Set a new password',
+    body: 'Enter your new password twice.',
+    password: 'New password',
+    confirm: 'Confirm password',
+    submit: 'Update password',
+    show: 'Show password',
+    hide: 'Hide password',
+    mismatch: 'The two passwords are not the same.',
+  },
+  ar: {
+    tagline: 'تحقق قبل ما تثق',
+    done: 'كلمة السر تبدلت',
+    doneBody: 'غادي نرجعوك للدخول.',
+    title: 'دير كلمة سر جديدة',
+    body: 'كتب كلمة السر الجديدة جوج مرات.',
+    password: 'كلمة السر الجديدة',
+    confirm: 'عاود كلمة السر',
+    submit: 'بدل كلمة السر',
+    show: 'بين كلمة السر',
+    hide: 'خبي كلمة السر',
+    mismatch: 'الجوج ديال كلمات السر ماشي كيفكيف.',
+  },
+};
+
+export const ResetPasswordPage = ({ dark = true, language = 'Arabic' }: { dark?: boolean; language?: string }) => {
+  const c = language === 'Arabic' ? COPY.ar : COPY.en;
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +49,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password || password !== confirmPassword) {
-      setError( 'The two passwords are not the same.');
+      setError(c.mismatch);
       return;
     }
 
@@ -42,11 +72,11 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
     'w-full rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] py-3.5 text-[15px] font-normal text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)]';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={ 'ltr'}>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-[420px]">
         <div className="mb-6 flex flex-col items-center text-center">
           <img src={dark ? '/brand/wordmark-dark.svg' : '/brand/wordmark-light.svg'} alt="Sussbury" width={129} height={30} className="h-auto w-[129px] select-none" />
-          <p className="mt-2 text-xs text-[var(--sussbury-text-muted)]">Check before you trust</p>
+          <p className="mt-2 text-xs text-[var(--sussbury-text-muted)]">{c.tagline}</p>
         </div>
 
         <div className="rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
@@ -54,20 +84,20 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
             <div className="py-6 text-center">
               <CheckCircle2 className="mx-auto mb-4 h-9 w-9 text-[var(--sussbury-safe-ink)]" />
               <h1 className="text-[23px] font-normal leading-tight tracking-tight">
-                { 'Your password is updated'}
+                {c.done}
               </h1>
               <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
-                { 'Taking you back to sign in.'}
+                {c.doneBody}
               </p>
             </div>
           ) : (
             <>
               <div className="mb-5">
                 <h1 className="text-[23px] font-normal leading-tight tracking-tight">
-                  { 'Set a new password'}
+                  {c.title}
                 </h1>
                 <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
-                  { 'Enter your new password twice.'}
+                  {c.body}
                 </p>
               </div>
 
@@ -77,7 +107,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className={`${field} ltr:pl-11 ltr:pr-11 rtl:pr-11 rtl:pl-11`}
-                    placeholder={ 'New password'}
+                    placeholder={c.password}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
@@ -85,7 +115,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? c.hide : c.show}
                     className="absolute top-1/2 h-9 w-9 -translate-y-1/2 rounded-full text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)] ltr:right-2 rtl:left-2"
                   >
                     {showPassword ? <EyeOff className="mx-auto h-5 w-5" /> : <Eye className="mx-auto h-5 w-5" />}
@@ -97,7 +127,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className={`${field} ltr:pl-11 rtl:pr-11`}
-                    placeholder={ 'Confirm password'}
+                    placeholder={c.confirm}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
@@ -115,7 +145,7 @@ export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
                   disabled={isLoading}
                   className="mt-1 flex h-12 w-full items-center justify-center rounded-[22px] bg-[var(--sussbury-accent)] text-[15px] font-normal text-[var(--sussbury-ground)] transition-opacity disabled:opacity-60"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> :  'Update password'}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : c.submit}
                 </button>
               </form>
             </>

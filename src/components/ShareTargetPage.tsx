@@ -17,9 +17,10 @@ import { explainScanWithTemplates } from '../lib/explanations';
 import { PENDING_SHARE_KEY, extractUrl, readSharePayload, shareTargetUnsupported } from '../lib/share';
 
 type Verdict = 'safe' | 'suspicious' | 'dangerous' | 'unknown';
-type Lang = 'en' | 'fr' | 'es' | 'de' | 'nl';
+type Lang = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
 
 const LANG_BY_NAME: Record<string, Lang> = {
+  Arabic: 'ar',
   English: 'en',
   French: 'fr',
   Spanish: 'es',
@@ -52,6 +53,29 @@ interface Copy {
 }
 
 const COPY: Record<Lang, Copy> = {
+  ar: {
+    title: 'كنفحصو اللي شاركتي',
+    checking: 'كنفحصو الرابط…',
+    checkingBody: 'ما خاصك تكتب والو. النتيجة كتبان لتحت.',
+    score: 'درجة الخطر',
+    why: 'علاش',
+    next: 'شنو دير دابا',
+    safe: 'سالم',
+    suspicious: 'مشبوه',
+    dangerous: 'خطر',
+    unknown: 'ما قدرناش نتحققو',
+    openApp: 'حل Sussbury',
+    noLinkTitle: 'ما كانش رابط فاللي شاركتي',
+    noLinkBody: 'Sussbury كيفحص الروابط. الرسالة وصلات، ولكن ما فيهاش عنوان ديال موقع باش نفحصوه.',
+    sharedText: 'اللي شاركتي',
+    signInTitle: 'دخل مرة وحدة، ومن بعد كيتفحص بوحدو',
+    signInBody: 'اللي شاركتي محفوظ فهاد الجهاز. ملي تدخل، الفحص كيدوز والنتيجة كتبان هنا.',
+    signInCta: 'دخل وفحصو',
+    iosTitle: 'الآيفون ما كيخليش الموقع يبان فقائمة المشاركة',
+    iosBody: 'Safari ما كيسمحش لموقع يبان فقائمة المشاركة. نسخ الرابط، حل Sussbury ولصقو: نفس الفحص، بضغطة زايدة.',
+    iosCta: 'لصق الرابط فـ Sussbury',
+    failed: 'الفحص ما دارش. عاود جرب من بعد شوية.',
+  },
   en: {
     title: 'Checking what you shared',
     checking: 'Checking the link…',
@@ -272,7 +296,7 @@ export function ShareTargetPage({ user, language }: Props) {
   const style = VERDICT_STYLE[verdict];
 
   const shell = (children: ReactNode) => (
-    <div dir={ 'ltr'} className="min-h-screen bg-[var(--sussbury-ground)] text-[var(--sussbury-text)] px-5 py-8">
+    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-[var(--sussbury-ground)] text-[var(--sussbury-text)] px-5 py-8">
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-[var(--sussbury-accent)]/15 border border-[var(--sussbury-accent)]/30 flex items-center justify-center">

@@ -13,8 +13,40 @@ interface AlertWithSenior extends FamilyAlert {
   senior_name?: string;
 }
 
+const NOTIF_COPY = {
+  en: {
+    title: 'Notifications',
+    markAll: 'Mark all as read',
+    details: 'Details',
+    dismiss: 'Dismiss',
+    empty: 'Nothing new',
+    viewAll: 'View all',
+    justNow: 'just now',
+    minutes: 'm',
+    hours: 'h',
+    ago: 'ago',
+    member: 'Family member',
+    critical: 'A critical alert was recorded',
+  },
+  ar: {
+    title: 'التنبيهات',
+    markAll: 'علمهم كاملين مقروءين',
+    details: 'شوف',
+    dismiss: 'حيد',
+    empty: 'ما كاين حتى جديد',
+    viewAll: 'شوفهم كاملين',
+    justNow: 'دابا',
+    minutes: 'د',
+    hours: 'س',
+    ago: 'منذ',
+    member: 'واحد من العائلة',
+    critical: 'تسجل تنبيه خطير',
+  },
+};
+
 export const NotificationSystem = ({ language, theme }: NotificationSystemProps) => {
   const t = translations[language];
+  const c = language === 'Arabic' ? NOTIF_COPY.ar : NOTIF_COPY.en;
   const [alerts, setAlerts] = useState<AlertWithSenior[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -63,7 +95,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       if (!error && data) {
         const formattedAlerts = data.map((item: any) => ({
           ...item,
-          senior_name: item.profiles?.full_name || ( 'Family Member')
+          senior_name: item.profiles?.full_name || c.member
         }));
         setAlerts(formattedAlerts);
         setUnreadCount(formattedAlerts.length);
@@ -108,7 +140,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               
             const alertWithSenior: AlertWithSenior = {
               ...newAlert,
-              senior_name: (seniorProfile as any)?.full_name || ( 'Family Member')
+              senior_name: (seniorProfile as any)?.full_name || c.member
             };
 
             setAlerts(prev => [alertWithSenior, ...prev].slice(0, 20));
@@ -209,10 +241,10 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     
-    if (diffMins < 1) return  'just now';
-    if (diffMins < 60) return `${diffMins}${ 'm'} ${ 'ago'}`;
+    if (diffMins < 1) return c.justNow;
+    if (diffMins < 60) return `${diffMins}${c.minutes} ${c.ago}`;
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}${ 'h'} ${ 'ago'}`;
+    if (diffHours < 24) return `${diffHours}${c.hours} ${c.ago}`;
     return date.toLocaleDateString();
   };
 
@@ -233,11 +265,11 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       <AnimatePresence>
         {isOpen && (
           <div
-            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-[var(--sussbury-surface)] dark:bg-[var(--sussbury-surface)] border ${
+            className={`absolute ${ 'end-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-[var(--sussbury-surface)] dark:bg-[var(--sussbury-surface)] border ${
  theme === 'dark' ? 'border-[var(--sussbury-border)]' : 'border-[var(--sussbury-border)]'} rounded-[12px] z-[100] flex flex-col`}
           >
             <div className={`p-4 border-b ${theme === 'dark' ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]'} flex items-center justify-between`}>
-              <h4 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{ 'Notifications'}</h4>
+              <h4 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{c.title}</h4>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => {
@@ -251,7 +283,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                 <button 
                   onClick={markAllAsRead}
                   className="text-[10px] font-normal text-[var(--sussbury-accent)] hover:text-[var(--sussbury-accent)] underline decoration-[var(--sussbury-accent)]/30 underline-offset-4">
-                  { 'Mark all as read'}
+                  {c.markAll}
                 </button>
               </div>
             </div>
@@ -280,18 +312,18 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                           </span>
                         </div>
                         <p className={`text-[11px] leading-snug mb-3 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-[var(--sussbury-text-muted)]'}`}>
-                          {alert.message || (alert.alert_type === 'critical_threat' ? 'Critical threat detected' : alert.alert_type)}
+                          {alert.message || (alert.alert_type === 'critical_threat' ? c.critical : alert.alert_type)}
                         </p>
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={() => markAsRead(alert.id)}
                             className="text-[9px] font-normal text-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10 px-2 py-1 rounded-lg">
-                            { 'View Details'}
+                            {c.details}
                           </button>
                           <button 
                             onClick={() => markAsRead(alert.id)}
                             className="opacity-0 group-hover:opacity-100 text-[9px] font-normal text-[var(--sussbury-text-muted)] transition-opacity">
-                            { 'Dismiss'}
+                            {c.dismiss}
                           </button>
                         </div>
                       </div>
@@ -304,14 +336,14 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
                     <Bell className="w-8 h-8 text-[var(--sussbury-text-muted)]"/>
                   </div>
                   <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">
-                    { 'No new notifications'}
+                    {c.empty}
                   </p>
                 </div>
               )}
             </div>
 
             <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-ground)] text-[var(--sussbury-text-muted)]' : 'bg-[var(--sussbury-ground)] hover:bg-[var(--sussbury-ground)] text-[var(--sussbury-text-muted)]'}`}>
-              { 'View all alerts'}
+              {c.viewAll}
             </button>
           </div>
         )}
