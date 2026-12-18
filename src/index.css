@@ -14,6 +14,12 @@
   --sussbury-safe: #4FA97B;          /* verdict: safe, and nothing else */
   --sussbury-unknown: #D9A55C;       /* verdict: could not check */
   --sussbury-accent-on-light: #1F7C6E; /* jade, darker step, only on light grounds */
+  /* The verdict colours are tuned for the near-black ground. On a light one they
+     are pale enough to fail: #E8797F measures 2.81:1 on white. These are the same
+     three verdicts, one step darker, measured on white. */
+  --sussbury-danger-on-light: #B42318;   /* 6.57:1 on white */
+  --sussbury-safe-on-light: #1E7A4C;     /* 5.33:1 on white */
+  --sussbury-unknown-on-light: #8A5A00;  /* 5.93:1 on white */
   --sussbury-text-on-light: #14161A;   /* text on light grounds */
   --sussbury-text-muted-on-light: #5C6469;
 
@@ -64,6 +70,9 @@ html, body {
   --sussbury-text: var(--sussbury-text-on-light);
   --sussbury-text-muted: var(--sussbury-text-muted-on-light);
   --sussbury-border: #E3E0DA;
+  --sussbury-danger: var(--sussbury-danger-on-light);
+  --sussbury-safe: var(--sussbury-safe-on-light);
+  --sussbury-unknown: var(--sussbury-unknown-on-light);
 }
 
 html.light body { background: var(--sussbury-ground); color: var(--sussbury-text); }

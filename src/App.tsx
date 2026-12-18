@@ -310,26 +310,30 @@ function verdictMeta(verdict: Verdict, copy: Record<string, string>) {
         label: copy.safe,
         next: copy.nextSafe,
         icon: <ShieldCheck className="w-8 h-8" />,
-        tone: 'text-[var(--sussbury-safe)] border-[var(--sussbury-safe)]/30 bg-[var(--sussbury-safe)]/10',
+        tone: 'border-[var(--sussbury-safe)]/60',
+        toneText: 'text-[var(--sussbury-safe)]',
       };
     case 'suspicious' :       return {
         label: copy.suspicious,
         next: copy.nextSuspicious,
         icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'text-[var(--sussbury-text-muted)] border-[var(--sussbury-text-muted)]/30 bg-[var(--sussbury-text-muted)]/10',
+        tone: 'border-[var(--sussbury-text-muted)]/60',
+        toneText: 'text-[var(--sussbury-text)]',
       };
     case 'dangerous' :       return {
         label: copy.dangerous,
         next: copy.nextDangerous,
         icon: <ShieldAlert className="w-8 h-8" />,
-        tone: 'text-[var(--sussbury-danger)] border-[var(--sussbury-danger)]/30 bg-[var(--sussbury-danger)]/10',
+        tone: 'border-[var(--sussbury-danger)]/60',
+        toneText: 'text-[var(--sussbury-danger)]',
       };
     default:
       return {
         label: copy.unknown,
         next: copy.nextUnknown,
         icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'text-[var(--sussbury-unknown)] border-[var(--sussbury-unknown)]/30 bg-[var(--sussbury-unknown)]/10',
+        tone: 'border-[var(--sussbury-unknown)]/60',
+        toneText: 'text-[var(--sussbury-text)]',
       };
   }
 }
@@ -746,29 +750,29 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`rounded-2xl border p-6 space-y-5 ${meta.tone}`}
+              className={`rounded-2xl border-2 bg-[var(--sussbury-surface)] p-6 space-y-5 text-[var(--sussbury-text)] ${meta.tone}`}
             >
               <div className="flex items-center gap-4">
                 {meta.icon}
                 <div className="space-y-1">
-                  <p className="text-xl font-medium tracking-tight">{meta.label}</p>
-                  <p className="text-xs font-mono opacity-70 break-all">{result.url}</p>
+                  <p className={`text-2xl font-medium tracking-tight ${meta.toneText}`}>{meta.label}</p>
+                  <p className="text-xs font-mono text-[var(--sussbury-text-muted)] break-all">{result.url}</p>
                 </div>
                 {result.riskScore !== null && (
                   <div className="ms-auto shrink-0 text-end">
-                    <p className="text-[10px] opacity-70 whitespace-nowrap">{copy.score}</p>
-                    <p className="text-2xl font-normal">{result.riskScore}</p>
+                    <p className="text-[10px] text-[var(--sussbury-text-muted)] whitespace-nowrap">{copy.score}</p>
+                    <p className={`text-3xl font-medium tabular-nums ${meta.toneText}`}>{result.riskScore}</p>
                   </div>
                 )}
               </div>
 
               {result.reasons.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-[10px] font-normal opacity-70">{copy.reasons}</p>
+                  <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">{copy.reasons}</p>
                   <ul className="space-y-1 text-sm font-normal">
                     {result.reasons.map((reason, index) => (
                       <li key={index} className="flex gap-2">
-                        <ChevronRight className="w-4 h-4 shrink-0 mt-0.5 opacity-60" />
+                        <ChevronRight className={`w-4 h-4 shrink-0 mt-0.5 ${meta.toneText}`} />
                         <span>{reason}</span>
                       </li>
                     ))}
@@ -777,14 +781,14 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               )}
 
               {result.notes.length > 0 && (
-                <p className="text-[11px] leading-relaxed opacity-60">
+                <p className="text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]">
                   <span className="font-normal">{copy.noteLabel}: </span>
                   {result.notes.join(' ')}
                 </p>
               )}
 
               <div className="space-y-1">
-                <p className="text-[10px] font-normal opacity-70">{copy.nextSteps}</p>
+                <p className="text-[10px] font-normal text-[var(--sussbury-text-muted)]">{copy.nextSteps}</p>
                 <p className="text-sm font-normal leading-relaxed">{meta.next}</p>
               </div>
             </motion.div>

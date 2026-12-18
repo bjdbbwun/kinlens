@@ -589,7 +589,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
             <section className={`${surface} md:col-span-12`} aria-label={copy.chartTitle}>
               <div className={cardHead}>
                 <p className="text-xs text-[var(--sussbury-text)]">{copy.chartTitle}</p>
-                <p className={`text-[11px] ${muted}`}>{copy.chartSub}</p>
+
               </div>
               <DayChart
                 rows={rows}

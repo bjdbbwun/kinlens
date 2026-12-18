@@ -86,13 +86,7 @@ interface ScamStatsPanelProps {
 
 export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
-  const heading =
-    
-    lang === 'French' ? 'Un chiffre, sourcé' :
-    lang === 'Spanish' ? 'Una cifra con fuente' :
-    lang === 'German' ? 'Eine Zahl mit Quelle' :
-    lang === 'Dutch' ? 'Eén cijfer met bron' :
-    'One figure, with its source';
+  const heading = 'One figure, with its source';
 
   const stat = STATS.find((entry) => entry.id === 'scamstats') ?? STATS[0];
   return (
@@ -101,7 +95,6 @@ export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
       className="mt-8 rounded-2xl border border-[var(--sussbury-border)] px-5 py-4"
       aria-label={heading}
     >
-      <p className="text-[11px] text-[var(--sussbury-text-muted)]">{heading}</p>
       <p className="mt-2 text-2xl tabular-nums text-[var(--sussbury-text)]">{stat.figure}</p>
       <p className="mt-1 text-sm leading-relaxed text-[var(--sussbury-text)]">{stat.reading[lang]}</p>
       <p className="mt-1 text-[11px] text-[var(--sussbury-text-muted)]">
