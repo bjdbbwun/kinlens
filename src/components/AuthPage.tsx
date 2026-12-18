@@ -214,7 +214,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
                   <div className="relative group">
                     <input
                       type="text"
-                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !fullName ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !fullName ? 'border-[var(--sussbury-danger)]/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                       placeholder={isRtl ? 'الاسم الكامل' : 'Full Name'}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -253,7 +253,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
             <div className="relative group">
               <input
                 type="email"
-                className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !email ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
+                className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !email ? 'border-[var(--sussbury-danger)]/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                 placeholder={isRtl ? 'البريد الإلكتروني' : 'Email address'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -267,7 +267,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
               <div className="relative group">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !password ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
+                  className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !password ? 'border-[var(--sussbury-danger)]/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                   placeholder={isRtl ? 'كلمة المرور' : 'Password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -304,7 +304,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
                   <div className="relative group">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !confirmPassword ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !confirmPassword ? 'border-[var(--sussbury-danger)]/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                       placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm Password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -346,13 +346,13 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
             )}
 
             {error && (
-              <div className="p-4 bg-red-400/10 border border-red-400/20 rounded-2xl flex flex-col gap-2 text-red-500 text-xs font-normal">
+              <div className="p-4 bg-[var(--sussbury-danger)]/10 border border-[var(--sussbury-danger)]/20 rounded-2xl flex flex-col gap-2 text-[var(--sussbury-danger)] text-xs font-normal">
                 <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--sussbury-danger)]" />
                   {error}
                 </div>
                 {error.toLowerCase().includes('redirect_uri') && (
-                  <div className="mt-2 pt-2 border-t border-red-400/10 text-[10px] text-red-400/80 leading-relaxed font-mono">
+                  <div className="mt-2 pt-2 border-t border-[var(--sussbury-danger)]/10 text-[10px] text-[var(--sussbury-danger)] leading-relaxed font-mono">
                     💡 TROUBLESHOOTING: Ensure the Redirect URL is added to Supabase — Auth — Settings — Allowed Redirect URLs.
                   </div>
                 )}

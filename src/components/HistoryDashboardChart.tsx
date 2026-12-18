@@ -83,16 +83,16 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       statusBg = theme === 'dark' ? 'bg-slate-500/10 border-slate-500/20' : 'bg-slate-100 border-slate-200 text-slate-700';
     } else if (hasCriticalThreats) {
       statusText = isRTL ? 'يتطلب اتخاذ إجراء' : 'Action Required';
-      statusColor = 'text-red-500';
-      statusBg = theme === 'dark' ? 'bg-red-500/10 border-red-500/20' : 'bg-red-50 border-red-100 text-red-700';
+      statusColor = 'text-[var(--sussbury-danger)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/20' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]';
     } else if (mediumCount > 0) {
       statusText = isRTL ? 'تحذير نشط' : 'Active Warning';
-      statusColor = 'text-amber-500';
-      statusBg = theme === 'dark' ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50 border-amber-100 text-amber-700';
+      statusColor = 'text-[var(--sussbury-unknown)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/20' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]';
     } else {
       statusText = isRTL ? 'محمي تماماً' : 'Fully Protected';
-      statusColor = 'text-emerald-500';
-      statusBg = theme === 'dark' ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-emerald-50 border-emerald-100 text-emerald-700';
+      statusColor = 'text-[var(--sussbury-safe)]';
+      statusBg = theme === 'dark' ? 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/20' : 'bg-[var(--sussbury-safe)]/10 border-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)]';
     }
 
     return {
@@ -160,7 +160,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
 
         <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border font-normal text-xs ${metrics.statusBg}`}>
           <div className={`w-2 h-2 rounded-full animate-pulse ${
- metrics.highCount > 0 ? 'bg-red-500' : metrics.mediumCount > 0 ? 'bg-amber-500' : metrics.totalScans > 0 ? 'bg-emerald-500' : 'bg-slate-400'
+ metrics.highCount > 0 ? 'bg-[var(--sussbury-danger)]' : metrics.mediumCount > 0 ? 'bg-[var(--sussbury-unknown)]' : metrics.totalScans > 0 ? 'bg-[var(--sussbury-safe)]' : 'bg-slate-400'
  }`} />
           <span>{isRTL ? 'حالة الأمان: ' : 'Security Status: '}</span>
           <span className={metrics.statusColor}>{metrics.statusText}</span>
@@ -184,10 +184,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-red-500/5 border-red-500/10 text-red-400' : 'bg-red-50/50 border-red-100 text-red-700'
+ theme === 'dark' ? 'bg-[var(--sussbury-danger)]/5 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]' : 'bg-[var(--sussbury-danger)]/10 border-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-red-400/50' : 'text-red-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-danger)]' : 'text-[var(--sussbury-danger)]'}`}>
                 {isRTL ? 'تهديدات عالية' : 'High Threats'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.highCount}</span>
@@ -196,10 +196,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-amber-500/5 border-amber-500/10 text-amber-400' : 'bg-amber-50/50 border-amber-100 text-amber-700'
+ theme === 'dark' ? 'bg-[var(--sussbury-unknown)]/5 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]' : 'bg-[var(--sussbury-unknown)]/10 border-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-amber-400/50' : 'text-amber-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-unknown)]' : 'text-[var(--sussbury-unknown)]'}`}>
                 {isRTL ? 'تهديدات متوسطة' : 'Medium Alerts'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.mediumCount}</span>

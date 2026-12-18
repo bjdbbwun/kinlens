@@ -197,8 +197,8 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
 
   const getAlertIcon = (type: string) => {
     switch (type) {
-      case 'critical_threat': return <AlertCircle className="w-5 h-5 text-red-500" />;
-      case 'sos_manual': return <ShieldAlert className="w-5 h-5 text-red-600 animate-pulse" />;
+      case 'critical_threat': return <AlertCircle className="w-5 h-5 text-[var(--sussbury-danger)]" />;
+      case 'sos_manual': return <ShieldAlert className="w-5 h-5 text-[var(--sussbury-danger)] animate-pulse" />;
       case 'weekly_report': return <FileText className="w-5 h-5 text-[var(--sussbury-accent)]" />;
       default: return <Bell className="w-5 h-5 text-[var(--sussbury-accent)]" />;
     }
@@ -227,7 +227,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-[var(--sussbury-text)] text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--sussbury-danger)] text-[var(--sussbury-text)] text-[10px] font-normal rounded-full flex items-center justify-center border-2 border-[#121417] shadow-lg">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}

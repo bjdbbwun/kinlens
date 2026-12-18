@@ -85,12 +85,9 @@ const STATS: Stat[] = [
 
 interface ScamStatsPanelProps {
   language: string;
-  /** The app carries its own dark palette, so the panel follows the same flag. */
-  theme?: 'light' | 'dark';
 }
 
-export const ScamStatsPanel = ({ language, theme = 'light' }: ScamStatsPanelProps) => {
-  const dark = theme === 'dark';
+export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
   const isRtl = language === 'Arabic';
   const heading =
@@ -104,26 +101,21 @@ export const ScamStatsPanel = ({ language, theme = 'light' }: ScamStatsPanelProp
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="mt-10 rounded-3xl border p-5 sm:p-6"
-      style={{
-        background: dark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
-        borderColor: dark ? 'rgba(255,255,255,0.12)' : '#e2e8f0',
-      }}
+      className="mt-10 rounded-3xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-6"
       aria-label={heading}
     >
-      <h2 className="text-xs font-normal" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>{heading}</h2>
+      <h2 className="text-xs font-normal text-[var(--sussbury-text-muted)]">{heading}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {STATS.map((stat) => (
           <li key={stat.id} className="text-sm">
-            <p className="text-2xl font-normal" style={{ color: dark ? '#ffffff' : '#0f172a' }}>{stat.figure}</p>
-            <p className="mt-1 leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#334155' }}>{stat.reading[lang]}</p>
-            <p className="mt-2 text-xs leading-relaxed" style={{ color: dark ? 'rgba(255,255,255,0.6)' : '#64748b' }}>
+            <p className="text-2xl font-normal text-[var(--sussbury-text)]">{stat.figure}</p>
+            <p className="mt-1 leading-relaxed text-[var(--sussbury-text)]">{stat.reading[lang]}</p>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--sussbury-text-muted)]">
               <a
                 href={stat.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2"
-                style={{ color: dark ? 'rgba(255,255,255,0.75)' : '#475569' }}
+                className="text-[var(--sussbury-accent)] underline underline-offset-2"
               >
                 {stat.source}
               </a>

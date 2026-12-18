@@ -349,28 +349,28 @@ function verdictMeta(verdict: Verdict, copy: Record<string, string>) {
         label: copy.safe,
         next: copy.nextSafe,
         icon: <ShieldCheck className="w-8 h-8" />,
-        tone: 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10',
+        tone: 'text-[var(--sussbury-safe)] border-[var(--sussbury-safe)]/30 bg-[var(--sussbury-safe)]/10',
       };
     case 'suspicious':
       return {
         label: copy.suspicious,
         next: copy.nextSuspicious,
         icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'text-amber-400 border-amber-400/30 bg-amber-400/10',
+        tone: 'text-[var(--sussbury-text-muted)] border-[var(--sussbury-text-muted)]/30 bg-[var(--sussbury-text-muted)]/10',
       };
     case 'dangerous':
       return {
         label: copy.dangerous,
         next: copy.nextDangerous,
         icon: <ShieldAlert className="w-8 h-8" />,
-        tone: 'text-rose-400 border-rose-400/30 bg-rose-400/10',
+        tone: 'text-[var(--sussbury-danger)] border-[var(--sussbury-danger)]/30 bg-[var(--sussbury-danger)]/10',
       };
     default:
       return {
         label: copy.unknown,
         next: copy.nextUnknown,
         icon: <ShieldQuestion className="w-8 h-8" />,
-        tone: 'text-slate-400 border-slate-400/30 bg-slate-400/10',
+        tone: 'text-[var(--sussbury-unknown)] border-[var(--sussbury-unknown)]/30 bg-[var(--sussbury-unknown)]/10',
       };
   }
 }
@@ -682,7 +682,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         </form>
 
         {!online && (
-          <p className="flex items-center gap-2 text-[11px] font-normal text-amber-400">
+          <p className="flex items-center gap-2 text-[11px] font-normal text-[var(--sussbury-unknown)]">
             <WifiOff className="w-3.5 h-3.5" />
             {offlineCopy
               ? copy.offlineCopyLabel.replace('{date}', copyDateLabel(offlineCopy))
@@ -691,13 +691,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-normal text-rose-400">
+          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger)]">
             {error}
           </p>
         )}
 
         {moneyError && (
-          <p role="alert" className="text-xs font-normal text-rose-400">
+          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger)]">
             {moneyError}
           </p>
         )}
@@ -707,7 +707,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         {money && (
           <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className={`text-xl font-medium ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900')}`}>
+              <p className={`text-xl font-medium ${money.count > 0 ? 'text-[var(--sussbury-unknown)]' : dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
               <span className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>
@@ -741,7 +741,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             )}
 
             {reported ? (
-              <p className={`text-xs font-normal ${dark ? 'text-emerald-300' : 'text-emerald-600'}`}>{mc.thanks}</p>
+              <p className={`text-xs font-normal ${dark ? 'text-[var(--sussbury-safe)]' : 'text-[var(--sussbury-safe)]'}`}>{mc.thanks}</p>
             ) : pickingReason ? (
               <div className="space-y-2">
                 <p className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
@@ -838,7 +838,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         </AnimatePresence>
       </section>
 
-      <ScamStatsPanel language={language} theme={dark ? 'dark' : 'light'} />
+      <ScamStatsPanel language={language} />
 
       <section className="space-y-3">
         <h2 className={`text-xs font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-500'}`}>
@@ -914,7 +914,7 @@ function HistoryView({
           <button
             onClick={onClear}
             disabled={history.length === 0}
-            className="rounded-xl border border-rose-400/30 px-4 py-2 text-[10px] font-normal text-rose-400 disabled:opacity-40"
+            className="rounded-xl border border-[var(--sussbury-danger)]/30 px-4 py-2 text-[10px] font-normal text-[var(--sussbury-danger)] disabled:opacity-40"
           >
             <Trash2 className="w-3 h-3 inline me-1" />
             {copy.clearHistory}

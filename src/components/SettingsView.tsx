@@ -140,10 +140,10 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
              </button>
              <button 
                onClick={onLogout}
-               className="flex items-center justify-between p-4 rounded-2xl hover:bg-red-500/10 transition-all text-red-500 w-full"
+               className="flex items-center justify-between p-4 rounded-2xl hover:bg-[var(--sussbury-danger)]/10 transition-all text-[var(--sussbury-danger)] w-full"
              >
                <div className="flex items-center gap-3">
-                 <LogOut className="w-5 h-5 text-red-500" />
+                 <LogOut className="w-5 h-5 text-[var(--sussbury-danger)]" />
                  <span className="font-normal">{language === 'Arabic' ? 'تسجيل الخروج' : 'Log Out'}</span>
                </div>
              </button>

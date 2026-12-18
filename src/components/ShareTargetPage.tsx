@@ -194,10 +194,10 @@ const COPY: Record<Lang, Copy> = {
 };
 
 const VERDICT_STYLE: Record<Verdict, { ring: string; text: string; chip: string }> = {
-  safe: { ring: 'border-emerald-400/30', text: 'text-emerald-300', chip: 'bg-emerald-400/10 text-emerald-300' },
-  suspicious: { ring: 'border-amber-400/30', text: 'text-amber-300', chip: 'bg-amber-400/10 text-amber-300' },
-  dangerous: { ring: 'border-rose-400/30', text: 'text-rose-300', chip: 'bg-rose-400/10 text-rose-300' },
-  unknown: { ring: 'border-slate-400/30', text: 'text-slate-300', chip: 'bg-slate-400/10 text-slate-300' },
+  safe: { ring: 'border-[var(--sussbury-safe)]/30', text: 'text-[var(--sussbury-safe)]', chip: 'bg-[var(--sussbury-safe)]/10 text-[var(--sussbury-safe)]' },
+  suspicious: { ring: 'border-[var(--sussbury-text-muted)]/30', text: 'text-[var(--sussbury-text-muted)]', chip: 'bg-[var(--sussbury-text-muted)]/10 text-[var(--sussbury-text-muted)]' },
+  dangerous: { ring: 'border-[var(--sussbury-danger)]/30', text: 'text-[var(--sussbury-danger)]', chip: 'bg-[var(--sussbury-danger)]/10 text-[var(--sussbury-danger)]' },
+  unknown: { ring: 'border-[var(--sussbury-unknown)]/30', text: 'text-[var(--sussbury-unknown)]', chip: 'bg-[var(--sussbury-unknown)]/10 text-[var(--sussbury-unknown)]' },
 };
 
 interface Props {
@@ -392,8 +392,8 @@ export function ShareTargetPage({ user, language }: Props) {
           <p className="text-sm text-[var(--sussbury-text)]/50">{copy.checkingBody}</p>
         </div>
       ) : state === 'error' ? (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-5">
-          <p className="font-normal text-amber-300 mb-1">{copy.unknown}</p>
+        <div className="rounded-2xl border border-[var(--sussbury-unknown)]/30 bg-[var(--sussbury-unknown)]/5 p-5">
+          <p className="font-normal text-[var(--sussbury-unknown)] mb-1">{copy.unknown}</p>
           <p className="text-sm text-[var(--sussbury-text)]/60">{copy.failed}</p>
           <button
             onClick={() => void runCheck()}
