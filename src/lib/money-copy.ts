@@ -23,6 +23,10 @@ export interface MoneyCopy {
   oneReport: string;
   noReports: string;
   noReportsNote: string;
+  noReportsNotePhone: string;
+  noReportsNoteAccount: string;
+  disputePhone: string;
+  disputeAccount: string;
   dates: string;        // {first} {last}
   reasons: string;      // {list}
   reportButton: string;
@@ -58,6 +62,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: '1 report',
     noReports: 'No reports found',
     noReportsNote: 'Nobody has reported this number or account yet. That is not the same as safe.',
+    noReportsNotePhone: 'Nobody has reported this number yet. That is not the same as safe.',
+    noReportsNoteAccount: 'Nobody has reported this account yet. That is not the same as safe.',
+    disputePhone: 'If this is your number, contact us and we will review it.',
+    disputeAccount: 'If this is your account, contact us and we will review it.',
     dates: 'First {first} · last {last}',
     reasons: 'Most reported: {list}',
     reportButton: 'Add a report',
@@ -82,6 +90,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: 'تقرير واحد',
     noReports: 'لا توجد تقارير',
     noReportsNote: 'لم يُبلّغ أحد عن هذا الرقم أو الحساب بعد. هذا لا يعني أنه سليم.',
+    noReportsNotePhone: 'لم يُبلّغ أحد عن هذا الرقم بعد. هذا لا يعني أنه سليم.',
+    noReportsNoteAccount: 'لم يُبلّغ أحد عن هذا الحساب بعد. هذا لا يعني أنه سليم.',
+    disputePhone: 'إذا كان هذا رقمك، تواصل معنا وسنراجعه.',
+    disputeAccount: 'إذا كان هذا حسابك، تواصل معنا وسنراجعه.',
     dates: 'الأول {first} · الأخير {last}',
     reasons: 'الأكثر تكراراً: {list}',
     reportButton: 'أضف تقريراً',
@@ -113,6 +125,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: '1 signalement',
     noReports: 'Aucun signalement',
     noReportsNote: "Personne n'a encore signalé ce numéro ni ce compte. Ce n'est pas la même chose que sûr.",
+    noReportsNotePhone: "Personne n'a encore signalé ce numéro. Ce n'est pas la même chose que sûr.",
+    noReportsNoteAccount: "Personne n'a encore signalé ce compte. Ce n'est pas la même chose que sûr.",
+    disputePhone: "S'il s'agit de votre numéro, contactez-nous et nous examinerons le dossier.",
+    disputeAccount: "S'il s'agit de votre compte, contactez-nous et nous examinerons le dossier.",
     dates: 'Premier {first} · dernier {last}',
     reasons: 'Le plus signalé : {list}',
     reportButton: 'Ajouter un signalement',
@@ -144,6 +160,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: '1 denuncia',
     noReports: 'No hay denuncias',
     noReportsNote: 'Nadie ha denunciado todavía este número ni esta cuenta. Eso no significa que sea seguro.',
+    noReportsNotePhone: 'Nadie ha denunciado todavía este número. Eso no significa que sea seguro.',
+    noReportsNoteAccount: 'Nadie ha denunciado todavía esta cuenta. Eso no significa que sea seguro.',
+    disputePhone: 'Si este es tu número, escríbenos y lo revisaremos.',
+    disputeAccount: 'Si esta es tu cuenta, escríbenos y lo revisaremos.',
     dates: 'Primera {first} · última {last}',
     reasons: 'Lo más denunciado: {list}',
     reportButton: 'Añadir una denuncia',
@@ -175,6 +195,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: '1 Meldung',
     noReports: 'Keine Meldungen',
     noReportsNote: 'Niemand hat diese Nummer oder dieses Konto bisher gemeldet. Das ist nicht dasselbe wie sicher.',
+    noReportsNotePhone: 'Niemand hat diese Nummer bisher gemeldet. Das ist nicht dasselbe wie sicher.',
+    noReportsNoteAccount: 'Niemand hat dieses Konto bisher gemeldet. Das ist nicht dasselbe wie sicher.',
+    disputePhone: 'Wenn das deine Nummer ist, melde dich, wir prüfen es.',
+    disputeAccount: 'Wenn das dein Konto ist, melde dich, wir prüfen es.',
     dates: 'Erste {first} · letzte {last}',
     reasons: 'Am häufigsten gemeldet: {list}',
     reportButton: 'Meldung hinzufügen',
@@ -206,6 +230,10 @@ export const MONEY_COPY: Record<MoneyLang, MoneyCopy> = {
     oneReport: '1 melding',
     noReports: 'Geen meldingen',
     noReportsNote: 'Niemand heeft dit nummer of deze rekening gemeld. Dat is niet hetzelfde als veilig.',
+    noReportsNotePhone: 'Niemand heeft dit nummer gemeld. Dat is niet hetzelfde als veilig.',
+    noReportsNoteAccount: 'Niemand heeft deze rekening gemeld. Dat is niet hetzelfde als veilig.',
+    disputePhone: 'Is dit jouw nummer, neem contact op dan bekijken we het.',
+    disputeAccount: 'Is dit jouw rekening, neem contact op dan bekijken we het.',
     dates: 'Eerste {first} · laatste {last}',
     reasons: 'Meest gemeld: {list}',
     reportButton: 'Melding toevoegen',

@@ -47,7 +47,7 @@ type UiLanguage = Exclude<AppLanguage, 'Auto'>;
 
 const COPY: Record<string, Record<string, string>> = {
   English: {
-    tabScanner: 'Check a link',
+    tabScanner: 'Check',
     tabHistory: 'History',
     tabFamily: 'Family',
     tabSettings: 'Settings',
@@ -87,7 +87,7 @@ const COPY: Record<string, Record<string, string>> = {
       "Every link is checked against public phishing blocklists, the domain's registration date, its redirects, its HTTPS certificate, and what the page asks for. The verdict comes from those checks alone. When a check cannot run, the link is not called safe.",
   },
   Arabic: {
-    tabScanner: 'افحص رابطاً',
+    tabScanner: 'تحقّق',
     tabHistory: 'السجل',
     tabFamily: 'العائلة',
     tabSettings: 'الإعدادات',
@@ -127,7 +127,7 @@ const COPY: Record<string, Record<string, string>> = {
       'يُفحص كل رابط مقابل قوائم تصيّد عامة، وتاريخ تسجيل النطاق، وعمليات إعادة التوجيه، وشهادة HTTPS، وما تطلبه الصفحة. الحكم يأتي من هذه الفحوص وحدها. وإذا تعذّر أحد الفحوص، لا يُعتبر الرابط آمناً.',
   },
   French: {
-    tabScanner: 'Vérifier un lien',
+    tabScanner: 'Vérifier',
     tabHistory: 'Historique',
     tabFamily: 'Famille',
     tabSettings: 'Réglages',
@@ -167,7 +167,7 @@ const COPY: Record<string, Record<string, string>> = {
       "Chaque lien est comparé à des listes publiques d'hameçonnage, à la date d'enregistrement du domaine, à ses redirections, à son certificat HTTPS et à ce que la page demande. Le verdict vient uniquement de ces vérifications. Si l'une d'elles ne peut pas s'exécuter, le lien n'est pas déclaré sûr.",
   },
   Spanish: {
-    tabScanner: 'Revisar un enlace',
+    tabScanner: 'Comprobar',
     tabHistory: 'Historial',
     tabFamily: 'Familia',
     tabSettings: 'Ajustes',
@@ -207,7 +207,7 @@ const COPY: Record<string, Record<string, string>> = {
       'Cada enlace se compara con listas públicas de phishing, la fecha de registro del dominio, sus redirecciones, su certificado HTTPS y lo que pide la página. El veredicto sale solo de esas comprobaciones. Si alguna no puede ejecutarse, el enlace no se da por seguro.',
   },
   German: {
-    tabScanner: 'Link prüfen',
+    tabScanner: 'Prüfen',
     tabHistory: 'Verlauf',
     tabFamily: 'Familie',
     tabSettings: 'Einstellungen',
@@ -247,7 +247,7 @@ const COPY: Record<string, Record<string, string>> = {
       'Jeder Link wird mit öffentlichen Phishing-Listen, dem Registrierungsdatum der Domain, ihren Weiterleitungen, ihrem HTTPS-Zertifikat und dem, was die Seite abfragt, verglichen. Das Urteil stammt allein aus diesen Prüfungen. Lässt sich eine Prüfung nicht ausführen, gilt der Link nicht als sicher.',
   },
   Dutch: {
-    tabScanner: 'Link checken',
+    tabScanner: 'Controleren',
     tabHistory: 'Geschiedenis',
     tabFamily: 'Familie',
     tabSettings: 'Instellingen',
@@ -720,7 +720,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 </p>
               </>
             ) : (
-              <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>{mc.noReportsNote}</p>
+              <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                {money.target.kind === 'phone' ? mc.noReportsNotePhone : mc.noReportsNoteAccount}
+              </p>
             )}
 
             {reported ? (
@@ -763,7 +765,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               </button>
             )}
 
-            <p className={`text-[11px] leading-relaxed ${dark ? 'text-white/35' : 'text-slate-400'}`}>{mc.dispute}</p>
+            <p className={`text-[11px] leading-relaxed ${dark ? 'text-white/35' : 'text-slate-400'}`}>
+              {money.target.kind === 'phone' ? mc.disputePhone : mc.disputeAccount}
+            </p>
           </div>
         )}
 
