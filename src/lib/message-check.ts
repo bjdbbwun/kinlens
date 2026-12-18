@@ -14,6 +14,8 @@
 
 import { extractUrl } from './share.js';
 import { detectProofAsk } from './proof-asks.js';
+import { parseMoroccanNumbers, type MoroccanNumberKind } from './moroccan-numbers.js';
+import { findOfficialSender } from './official-senders.js';
 
 export type MessageLanguage = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'nl';
 
@@ -43,6 +45,18 @@ export type MessageSignalCode =
   | 'MSG_LINK'
   | 'MSG_NOTHING_FOUND';
 
+export type PhoneFindingCode = 'PHONE_OFFICIAL_CHANNEL' | 'PHONE_NOT_IN_REGISTRY';
+
+export interface PhoneFinding {
+  code: PhoneFindingCode;
+  /** What the sentence needs: the number as written, and who publishes it. */
+  params: Record<string, string>;
+  /** The number exactly as it appears in the message. */
+  raw: string;
+  /** What the numbering plan says it is. Information, never a verdict. */
+  kind: MoroccanNumberKind;
+}
+
 export interface MessageReport {
   verdict: MessageVerdict;
   riskScore: number | null;
@@ -50,6 +64,11 @@ export interface MessageReport {
   /** The first link in the message, if it has one. */
   link: string | null;
   language: MessageLanguage;
+  /**
+   * The first number in the message, when there is one, and what the registry
+   * says about it. Null when the message carries no number to speak of.
+   */
+  phone: PhoneFinding | null;
 }
 
 interface Rule {
@@ -341,6 +360,39 @@ function hostOf(link: string | null): string | null {
 }
 
 /**
+ * The first number in the message, and what the registry says about it.
+ *
+ * One number only: the card carries one sentence, and the number the reader
+ * meets first is the one the message is putting in front of them. A short code
+ * is only worth a sentence when the registry publishes it (4747) or when the
+ * message asks the reader to call it; otherwise every price in the text would
+ * become a finding.
+ *
+ * This never touches the verdict or the score. A published channel is not proof
+ * of a sender, and a number we do not hold is not proof against one.
+ */
+function findPhoneFinding(text: string, lang: MessageLanguage): PhoneFinding | null {
+  for (const number of parseMoroccanNumbers(text)) {
+    const sender = findOfficialSender(number);
+    if (!sender && number.kind === 'short' && !number.called) continue;
+    if (sender) {
+      return {
+        code: 'PHONE_OFFICIAL_CHANNEL',
+        raw: number.raw,
+        kind: number.kind,
+        params: {
+          number: number.raw,
+          institution: lang === 'ar' ? sender.institutionAr : sender.institution,
+          purpose: lang === 'ar' ? sender.purposeAr : sender.purpose,
+        },
+      };
+    }
+    return { code: 'PHONE_NOT_IN_REGISTRY', raw: number.raw, kind: number.kind, params: { number: number.raw } };
+  }
+  return null;
+}
+
+/**
  * What the message asks for, measured in the language it is written in.
  * The same four asks are looked for in every language: credentials, money, a
  * threat to the account, and a prize. Urgency and a disguised link are counted
@@ -352,8 +404,10 @@ export function checkMessage(text: string, language: string | null | undefined =
   const link = extractUrl({ title: '', text: body, url: '' });
 
   if (!body) {
-    return { verdict: 'empty', riskScore: null, signals: [], link: null, language: lang };
+    return { verdict: 'empty', riskScore: null, signals: [], link: null, language: lang, phone: null };
   }
+
+  const phone = findPhoneFinding(body, lang);
 
   const found = new Map<MessageSignalCode, MessageSeverity>();
   for (const rule of LEXICON[lang]) {
@@ -384,7 +438,7 @@ export function checkMessage(text: string, language: string | null | undefined =
 
   if (signals.length === 0) {
     signals.push({ code: 'MSG_NOTHING_FOUND', severity: 'low' });
-    return { verdict: 'clean', riskScore: 0, signals, link, language: lang };
+    return { verdict: 'clean', riskScore: 0, signals, link, language: lang, phone };
   }
 
   // Credentials or money, plus a threat or a prize, is the classic pairing: the
@@ -404,5 +458,6 @@ export function checkMessage(text: string, language: string | null | undefined =
     signals,
     link,
     language: lang,
+    phone,
   };
 }

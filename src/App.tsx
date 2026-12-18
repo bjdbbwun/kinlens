@@ -477,6 +477,11 @@ interface CheckResult {
   signals?: ScanSignal[];
   /** What was checked, so the advice can fit it. */
   kind?: 'url' | 'wallet' | 'message';
+  /**
+   * The number in a message, when it carried one: the registry's answer, and
+   * never a reason for the verdict.
+   */
+  phone?: { code: string; params: Record<string, string> } | null;
 }
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
@@ -646,6 +651,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           url: submitted.length > 80 ? `${submitted.slice(0, 77)}…` : submitted,
           signals: messageSignals,
           kind: 'message',
+          phone: payload?.evidence?.phone ?? null,
         });
         return;
       }
@@ -908,6 +914,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   // The taxonomy line is an argument, not decoration: it appears only on a
   // dangerous verdict whose findings name a category. Everywhere else, nothing.
   const scam = result && result.verdict === 'dangerous' ? matchScam(result.signals ?? []) : null;
+  // The number in the message, when there was one: one sentence, and never a
+  // reason for the verdict. A channel an institution publishes does not prove
+  // who sent the message, and a number we do not hold does not prove anything
+  // against it.
+  const phoneLine = result?.phone
+    ? renderReasons([{ code: result.phone.code, severity: 'info', params: result.phone.params }], language, 1)[0]
+    : null;
 
   return (
     <div className="space-y-8" dir={language === 'Arabic' ? 'rtl' : 'ltr'}>
@@ -1116,6 +1129,12 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {phoneLine && (
+                <p className="rounded-xl border border-[var(--sussbury-border)] px-3 py-2 text-sm font-normal leading-relaxed text-[var(--sussbury-text)]">
+                  {phoneLine}
+                </p>
               )}
 
               {scam && (

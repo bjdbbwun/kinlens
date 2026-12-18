@@ -858,7 +858,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
           processedAt: new Date().toISOString(),
           createdAt: new Date().toISOString(),
         },
-        evidence: { signals, sourcesChecked: ["message"], sourcesFailed: [], link: report.link },
+        evidence: { signals, sourcesChecked: ["message"], sourcesFailed: [], link: report.link, phone: report.phone },
       });
     }
 
