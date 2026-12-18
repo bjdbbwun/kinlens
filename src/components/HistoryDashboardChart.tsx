@@ -150,7 +150,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'border-white/5' : 'border-slate-100'
  }`}>
         <div className="space-y-1">
-          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} tracking-[0.2em] block`}>
+          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block`}>
             {isRTL ? 'إحصائيات المراقبة السيبرانية' : 'Cyber Monitoring Analytics'}
           </span>
           <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>

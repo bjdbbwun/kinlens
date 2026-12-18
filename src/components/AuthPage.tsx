@@ -382,7 +382,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProp
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-[var(--sussbury-border)]" />
               </div>
-              <span className="relative bg-[var(--sussbury-surface)] px-3 text-[10px] font-normal tracking-[0.18em] text-[var(--sussbury-text-muted)]">
+              <span className="relative bg-[var(--sussbury-surface)] px-3 text-[10px] font-normal text-[var(--sussbury-text-muted)]">
                 {isRtl ? 'أو تابع باستخدام' : 'Or continue with'}
               </span>
             </div>

@@ -321,7 +321,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
               )}
             </div>
 
-            <button className={`p-4 text-center text-[10px] font-normal tracking-[0.2em] ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
+            <button className={`p-4 text-center text-[10px] font-normal ${theme === 'dark' ? 'bg-white/[0.02] hover:bg-white/[0.05] text-[#888]' : 'bg-slate-50 hover:bg-slate-100 text-slate-500'}`}>
               {language === 'Arabic' ? 'عرض كل التنبيهات' : 'View all alerts'}
             </button>
           </motion.div>

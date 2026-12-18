@@ -602,7 +602,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   <ShieldAlert className="w-6 h-6 text-[var(--sussbury-danger)]" />
                 </div>
                 <div className="flex-1">
-                  <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--sussbury-danger)] font-normal block">
+                  <span className="text-[9px] font-mono text-[var(--sussbury-danger)] font-normal block">
                     Sussbury Proactive Alert Shield
                   </span>
                   <h4 className="text-sm font-normal text-[var(--sussbury-text)] leading-tight">{simulationBanner}</h4>
@@ -732,7 +732,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             onClick={triggerScamSimulation}
             className="px-4 py-2 bg-[var(--sussbury-danger)] text-[var(--sussbury-ground)] rounded-xl text-[10px] font-normal transition-opacity hover:opacity-90 active:scale-95"
           >
-            🚨 {tLocal.simText}
+            <ShieldAlert className="h-4 w-4" /> {tLocal.simText}
           </button>
         </div>
       </div>
@@ -1041,7 +1041,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                     </button>
                     <div className="flex items-center gap-2.5 text-[var(--sussbury-accent)] mb-4 pb-2 border-b border-white/5">
                       <Sparkles className="w-5 h-5" />
-                      <span className="text-[10px] font-mono tracking-[0.2em] font-normal">Sussbury Guardian Protection Summary</span>
+                      <span className="text-[10px] font-mono font-normal">Sussbury Guardian Protection Summary</span>
                     </div>
                     <div className="prose prose-invert max-w-none text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-normal">
                       {aiReport}
@@ -1245,7 +1245,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
 
             {/* Emergency SOS trigger (Large buttons requirement) */}
             <div className="space-y-4 text-center">
-              <span className={`font-mono text-[#888] tracking-[0.2em] block ${seniorModeEnabled ? 'text-lg font-normal' : 'text-[10px]'}`}>
+              <span className={`font-mono text-[#888] block ${seniorModeEnabled ? 'text-lg font-normal' : 'text-[10px]'}`}>
                 {language === 'Arabic' ? '🚨 اضغط هنا في حال الخطر أو الشك' : '🚨 Tap below if you feel unsafe or in danger'}
               </span>
 
@@ -1254,7 +1254,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                   onClick={cancelSos}
                   className="w-full py-10 bg-[var(--sussbury-danger)] text-[var(--sussbury-ground)] rounded-[32px] font-normal active:scale-95 transition-all text-2xl flex flex-col items-center justify-center gap-4 border-4 border-[var(--sussbury-danger)]"
                 >
-                  <span className="text-xl animate-pulse tracking-[0.2em]">{tLocal.emergencyCountdown}</span>
+                  <span className="text-xl animate-pulse">{tLocal.emergencyCountdown}</span>
                   <span className="text-5xl font-normal">{sosCountdown}s</span>
                   <span className="text-md underline font-sans font-normal">CANCEL NOW</span>
                 </button>
