@@ -111,22 +111,22 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
       return (
         <div className={`p-4 rounded-2xl border shadow-xl ${
  theme === 'dark' 
- ? 'bg-[#121417]/95 border-white/10 text-white' 
+ ? 'bg-[#121417]/95 border-white/10 text-[var(--sussbury-text)]' 
  : 'bg-white border-slate-200 text-slate-800'
  }`}>
-          <p className={`text-xs font-mono ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'} mb-2`}>{label}</p>
+          <p className={`text-xs font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'} mb-2`}>{label}</p>
           <div className="space-y-1.5 text-xs font-normal">
             {payload.map((entry: any) => (
               <div key={entry.name} className="flex items-center justify-between gap-6">
                 <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                  <span className={theme === 'dark' ? 'text-white/70' : 'text-slate-600'}>
+                  <span className={theme === 'dark' ? 'text-[var(--sussbury-text)]/70' : 'text-slate-600'}>
                     {entry.name === 'High' && (isRTL ? 'تهديدات عالية الخطورة' : 'High Threat')}
                     {entry.name === 'Medium' && (isRTL ? 'تهديدات متوسطة الخطورة' : 'Medium Threat')}
                     {entry.name === 'Low' && (isRTL ? 'محتوى آمن / خطورة منخفضة' : 'Low / Safe Content')}
                   </span>
                 </span>
-                <span className="font-mono text-cyan-400 font-normal">{entry.value}</span>
+                <span className="font-mono text-[var(--sussbury-accent)] font-normal">{entry.value}</span>
               </div>
             ))}
           </div>
@@ -141,7 +141,7 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
   return (
     <div className={`p-6 md:p-8 rounded-3xl border ${
  theme === 'dark' 
- ? 'bg-[#0E1012] border-white/10' 
+ ? 'bg-[var(--sussbury-surface)] border-white/10' 
  : 'bg-white border-slate-200 shadow-sm'
  } space-y-6`}>
       
@@ -150,10 +150,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'border-white/5' : 'border-slate-100'
  }`}>
         <div className="space-y-1">
-          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} tracking-[0.2em] block`}>
+          <span className={`text-[10px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} tracking-[0.2em] block`}>
             {isRTL ? 'إحصائيات المراقبة السيبرانية' : 'Cyber Monitoring Analytics'}
           </span>
-          <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+          <h3 className={`text-lg font-normal tracking-tight ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
             {isRTL ? 'تقرير توزيع مستويات الخطورة (7 أيام)' : '7-Day Threat Distribution Report'}
           </h3>
         </div>
@@ -175,10 +175,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           <div className={`p-4 rounded-2xl border ${
  theme === 'dark' ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50 border-slate-100'
  }`}>
-            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} block mb-1`}>
+            <span className={`text-[9px] font-mono ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} block mb-1`}>
               {isRTL ? 'إجمالي الفحوصات' : 'Total Audited Scans'}
             </span>
-            <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
+            <span className={`text-2xl font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]' : 'text-slate-900'} tracking-tight`}>
               {metrics.totalScans}
             </span>
           </div>
@@ -208,10 +208,10 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
           </div>
 
           <div className={`p-4 rounded-2xl border ${
- theme === 'dark' ? 'bg-cyan-500/5 border-cyan-500/10 text-cyan-400' : 'bg-cyan-50/50 border-cyan-100 text-cyan-700'
+ theme === 'dark' ? 'bg-[var(--sussbury-accent)]/5 border-[var(--sussbury-accent)]/10 text-[var(--sussbury-accent)]' : 'bg-[var(--sussbury-accent)]/50 border-[var(--sussbury-accent)] text-[var(--sussbury-accent)]'
  } flex items-center justify-between`}>
             <div>
-              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-cyan-400/50' : 'text-cyan-500/60'}`}>
+              <span className={`text-[9px] font-mono block mb-1 ${theme === 'dark' ? 'text-[var(--sussbury-accent)]/50' : 'text-[var(--sussbury-accent)]/60'}`}>
                 {isRTL ? 'آمن / منخفض' : 'Safe / Low Risk'}
               </span>
               <span className="text-xl font-normal tracking-tight">{metrics.lowCount}</span>
@@ -279,13 +279,13 @@ export function HistoryDashboardChart({ history, language, theme }: HistoryDashb
  theme === 'dark' ? 'border-white/5 bg-white/[0.01]' : 'border-slate-200 bg-slate-50/50'
  } rounded-2xl flex flex-col items-center justify-center text-center p-6 space-y-3`}>
               <div className={`p-3 rounded-full ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
-                <Shield className={`w-6 h-6 ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'}`} />
+                <Shield className={`w-6 h-6 ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'}`} />
               </div>
               <div>
-                <p className={`text-xs font-normal ${theme === 'dark' ? 'text-white/60' : 'text-slate-700'}`}>
+                <p className={`text-xs font-normal ${theme === 'dark' ? 'text-[var(--sussbury-text)]/60' : 'text-slate-700'}`}>
                   {isRTL ? 'بانتظار تشغيل عمليات الفحص' : 'Pending Threat Analysis Scan'}
                 </p>
-                <p className={`text-[10px] ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'} mt-1`}>
+                <p className={`text-[10px] ${theme === 'dark' ? 'text-[var(--sussbury-text)]/30' : 'text-slate-400'} mt-1`}>
                   {isRTL 
                     ? 'ستظهر هنا إحصاءات الخطورة بمجرد البدء في فحص الرسائل والنصوص.' 
                     : 'Analyze any suspicious email or SMS to populate daily safety telemetry diagnostics.'}

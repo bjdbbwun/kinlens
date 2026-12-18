@@ -114,7 +114,7 @@ export const ResetPasswordPage = ({ isRtl = false }: { isRtl?: boolean }) => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0060d1] text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
+              className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0060d1] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
             >
               {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'تحديث كلمة المرور' : 'Update Password')}
             </button>

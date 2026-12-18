@@ -33,7 +33,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
   return (
     <div className={`space-y-8 max-w-2xl mx-auto py-8 ${isRtl ? 'font-cairo' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="mb-12">
-        <h2 className="text-3xl font-normal text-slate-900 dark:text-white">
+        <h2 className="text-3xl font-normal text-slate-900 dark:text-[var(--sussbury-text)]">
           {language === 'Arabic' ? 'الإعدادات' : 'Settings'}
         </h2>
         <p className="text-slate-500 dark:text-slate-400 mt-2">
@@ -48,11 +48,11 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
             {language === 'Arabic' ? 'الملف الشخصي' : 'Profile'}
           </h3>
           <div className="mt-6 flex items-center gap-4">
-            <div className="w-16 h-16 bg-indigo-500 rounded-full flex items-center justify-center text-white text-2xl font-normal border-2 border-white dark:border-white/10 shadow-lg">
+            <div className="w-16 h-16 bg-indigo-500 rounded-full flex items-center justify-center text-[var(--sussbury-text)] text-2xl font-normal border-2 border-white dark:border-white/10 shadow-lg">
               {initial}
             </div>
             <div>
-              <h4 className="text-lg font-normal text-slate-900 dark:text-white">{profile?.full_name || 'User'}</h4>
+              <h4 className="text-lg font-normal text-slate-900 dark:text-[var(--sussbury-text)]">{profile?.full_name || 'User'}</h4>
               <p className="text-sm text-slate-500">{user?.email}</p>
             </div>
           </div>
@@ -72,7 +72,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
                   onClick={() => setLanguage(lang.name)}
                   className={`px-4 py-3 rounded-2xl text-xs font-normal transition-all ${
  language === lang.name 
- ? 'bg-cyan-400 text-black shadow-lg shadow-cyan-500/20' 
+ ? 'bg-[var(--sussbury-accent)] text-black shadow-lg shadow-none' 
  : 'bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10'
  }`}
                 >
@@ -92,7 +92,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
               <button
                 onClick={() => setTheme('light')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[14px] text-xs font-normal transition-all ${
- theme === 'light' ? 'bg-white text-cyan-400 shadow-md' : 'text-slate-400'
+ theme === 'light' ? 'bg-white text-[var(--sussbury-accent)] shadow-md' : 'text-slate-400'
  }`}
               >
                 <Sun className="w-4 h-4" />
@@ -101,7 +101,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
               <button
                 onClick={() => setTheme('dark')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[14px] text-xs font-normal transition-all ${
- theme === 'dark' ? 'bg-[#1a1a2e] text-cyan-400 shadow-md border border-white/10' : 'text-slate-400'
+ theme === 'dark' ? 'bg-[#1a1a2e] text-[var(--sussbury-accent)] shadow-md border border-white/10' : 'text-slate-400'
  }`}
               >
                 <Moon className="w-4 h-4" />

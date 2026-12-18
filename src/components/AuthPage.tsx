@@ -27,7 +27,7 @@ const AppleIcon = () => (
 const SussburyLogo = ({ className = "" }: { className?: string }) => (
   <div className={`flex items-center gap-3 ${className}`}>
     {/* The scaffold pointed this at /image_0.png, which was never in the repo. */}
-    <ShieldCheck className="w-8 h-8 text-cyan-400" />
+    <ShieldCheck className="w-8 h-8 text-[var(--sussbury-accent)]" />
     <h1 className="text-[28px] font-normal tracking-[-0.5px] bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-transparent select-none">
       Sussbury
     </h1>
@@ -150,7 +150,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
   };
 
   return (
-    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[#0a0e27] font-sans text-white">
+    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[#0a0e27] font-sans text-[var(--sussbury-text)]">
       {/* Background: one smooth gradient in the app palette, no pattern, no shapes */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -163,7 +163,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-5 pb-10 pt-6 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-20 lg:py-14">
         {/* Phones: the mark and the name sit small above the form */}
         <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-          <ShieldCheck className="h-5 w-5 text-cyan-400" />
+          <ShieldCheck className="h-5 w-5 text-[var(--sussbury-accent)]" />
           <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[19px] font-normal tracking-[-0.3px] text-transparent">
             Sussbury
           </span>
@@ -172,15 +172,15 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         {/* Desktop: the left column has to earn its space */}
         <aside className="hidden lg:block">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-8 w-8 text-cyan-400" />
+            <ShieldCheck className="h-8 w-8 text-[var(--sussbury-accent)]" />
             <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[28px] font-normal tracking-[-0.5px] text-transparent">
               Sussbury
             </span>
           </div>
-          <h2 className="mt-11 max-w-[13ch] text-[42px] font-normal leading-[1.06] tracking-tight text-white">
+          <h2 className="mt-11 max-w-[13ch] text-[42px] font-normal leading-[1.06] tracking-tight text-[var(--sussbury-text)]">
             {isRtl ? 'افحص الرابط، واعرف الأسباب.' : 'Check the link. See the reasons.'}
           </h2>
-          <p className="mt-5 max-w-[36ch] text-[15px] font-normal leading-relaxed text-white/45">
+          <p className="mt-5 max-w-[36ch] text-[15px] font-normal leading-relaxed text-[var(--sussbury-text)]/45">
             {isRtl
               ? 'تطبيق أمان الروابط للعائلات: افحص رابطًا مشبوهًا، واقرأ ما قاسه الفحص، وشاهد من يرتبط بمن وأي تنبيهات وصلت.'
               : 'A link-safety app for families: scan a suspicious link, read what the scan measured, and see who is linked to whom and which alerts came in.'}
@@ -190,7 +190,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         <section className="w-full">
           <div className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7">
             <div className="mb-5">
-              <h1 className="text-[23px] font-normal leading-tight tracking-tight text-white">
+              <h1 className="text-[23px] font-normal leading-tight tracking-tight text-[var(--sussbury-text)]">
                 {isLogin ? (isRtl ? 'تسجيل الدخول' : 'Sign in') : (isRtl ? 'إنشاء حساب' : 'Create account')}
               </h1>
               <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[#5a5f7a]">
@@ -229,7 +229,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                       onClick={() => setRole('guardian')}
                       className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'guardian' ? 'border-[#0070f3] bg-[#0070f3]/10' : 'border-[#2a2f4a] bg-[#131832] opacity-60 hover:opacity-100 hover:border-[#00d4ff]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[#0070f3] text-white shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[#0070f3] text-[var(--sussbury-text)] shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
                         <Shield className="w-5 h-5" />
                       </div>
                       <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'حارس' : 'Guardian'}</span>
@@ -239,7 +239,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                       onClick={() => setRole('senior')}
                       className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'senior' ? 'border-[#0070f3] bg-[#0070f3]/10' : 'border-[#2a2f4a] bg-[#131832] opacity-60 hover:opacity-100 hover:border-[#00d4ff]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[#0070f3] text-white shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[#0070f3] text-[var(--sussbury-text)] shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
                         <User className="w-5 h-5" />
                       </div>
                       <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'أحد كبار السن' : 'Senior'}</span>
@@ -319,7 +319,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                       onClick={() => setAgreedToTerms(!agreedToTerms)}
                       className={`shrink-0 w-6 h-6 rounded-full border-2 transition-all flex items-center justify-center ${agreedToTerms ? 'bg-[#0070f3] border-[#0070f3]' : 'bg-[#131832] border-[#2a2f4a]'}`}
                     >
-                      {agreedToTerms && <CheckCircle2 className="w-4 h-4 text-white" />}
+                      {agreedToTerms && <CheckCircle2 className="w-4 h-4 text-[var(--sussbury-text)]" />}
                     </button>
                     <span className="text-[14px] text-[#5a5f7a] leading-snug">
                       {isRtl ? 'أوافق على ' : 'I agree to the '}
@@ -361,7 +361,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             <button
               type="submit"
               disabled={isLoading || (!isLogin && !agreedToTerms)}
-              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[#2a2f4a] text-[#5a5f7a] cursor-not-allowed' : 'bg-[#0070f3] hover:bg-[#0056b3] active:scale-95'} text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center `}
+              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[#2a2f4a] text-[#5a5f7a] cursor-not-allowed' : 'bg-[#0070f3] hover:bg-[#0056b3] active:scale-95'} text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center `}
               onClick={(e) => {
                 if (!isLogin && !agreedToTerms) {
                   e.preventDefault();
@@ -440,7 +440,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
           </div>
 
           {/* Phones only: one short line under the form */}
-          <p className="mt-6 text-center text-[13px] font-normal leading-relaxed text-white/35 lg:hidden">
+          <p className="mt-6 text-center text-[13px] font-normal leading-relaxed text-[var(--sussbury-text)]/35 lg:hidden">
             {isRtl ? 'افحص رابطًا مشبوهًا واعرف أسباب النتيجة.' : 'Check a suspicious link and see why it got its verdict.'}
           </p>
         </section>
@@ -467,7 +467,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                 <div className="w-16 h-16 bg-[#0070f3]/10 rounded-full flex items-center justify-center mx-auto">
                   <Lock className="w-8 h-8 text-[#0070f3]" />
                 </div>
-                <h3 className="text-2xl font-normal text-white">
+                <h3 className="text-2xl font-normal text-[var(--sussbury-text)]">
                   {isRtl ? 'استعادة كلمة المرور' : 'Reset Password'}
                 </h3>
                 <p className="text-[#5a5f7a] text-sm font-normal">
@@ -504,7 +504,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     setIsLoading(false);
                   }
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0056b3] text-white font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
+                className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0056b3] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
               >
                 {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'إرسال رابط الاستعادة' : 'Send Reset Link')}
               </button>

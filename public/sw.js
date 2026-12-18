@@ -23,7 +23,10 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  // The two Plex faces come from Google Fonts. They are cached like the rest,
+  // so an offline screen still renders in the right typeface.
+  const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  if (url.origin !== self.location.origin && !isFont) return;
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {

@@ -1,6 +1,35 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@1,700;1,900&display=swap');
 @import "tailwindcss";
 
+/* Sussbury — design tokens. Paste into the app's global stylesheet. */
+:root {
+  /* palette */
+  --sussbury-ground: #0E1012;        /* page background */
+  --sussbury-surface: #17191C;       /* cards, panels, inputs */
+  --sussbury-accent: #3FB8A0;        /* jade: the mark, links, focus, section numbers */
+  --sussbury-text: #F2EFE9;          /* primary text, warm off-white */
+  --sussbury-text-muted: #9A9FA3;    /* secondary text, hex values, captions */
+  --sussbury-danger: #E8797F;        /* verdict: danger */
+  --sussbury-safe: #4FA97B;          /* verdict: safe, and nothing else */
+  --sussbury-unknown: #D9A55C;       /* verdict: could not check */
+  --sussbury-accent-on-light: #1F7C6E; /* jade, darker step, only on light grounds */
+  --sussbury-text-on-light: #14161A;   /* text on light grounds */
+  --sussbury-text-muted-on-light: #5C6469;
+
+  /* type */
+  --sussbury-font-ar: 'IBM Plex Sans Arabic', 'Plex Arabic', sans-serif;
+  --sussbury-font-la: 'IBM Plex Sans', system-ui, sans-serif;
+  --sussbury-weight-regular: 400;   /* default, everywhere */
+  --sussbury-weight-verdict: 500;   /* the verdict word only */
+
+  /* rules that are not negotiable */
+  --sussbury-border: #23262A;       /* hairlines, 1px */
+}
+/* Do not add gradients, shadows, glows or blur. Flat fills only.
+   Green (--sussbury-safe) is the verdict "safe" and never a brand colour.
+   Pick one corner radius and use it everywhere. Do not build a radius scale. */
+
+
 /* The app switches theme with a class on its root element, not with the
    operating system setting, so Tailwind's dark: variants have to follow that
    class. Without this line they follow prefers-color-scheme and a component
@@ -12,4 +41,18 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-serif: "Playfair Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+
+/* The app's own text uses the two Plex faces; the logo is outlined paths and
+   needs no font. Arabic falls to Plex Arabic, Latin to Plex Sans. */
+html, body {
+  background: var(--sussbury-ground);
+  color: var(--sussbury-text);
+  font-family: var(--sussbury-font-la);
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(ar), [dir="rtl"], .font-cairo {
+  font-family: var(--sussbury-font-ar);
 }

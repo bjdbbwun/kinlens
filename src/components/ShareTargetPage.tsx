@@ -299,13 +299,13 @@ export function ShareTargetPage({ user, language }: Props) {
   const style = VERDICT_STYLE[verdict];
 
   const shell = (children: ReactNode) => (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#06080A] text-white px-5 py-8">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[var(--sussbury-ground)] text-[var(--sussbury-text)] px-5 py-8">
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-cyan-400/15 border border-cyan-400/30 flex items-center justify-center">
-            <Share2 className="w-5 h-5 text-cyan-300" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--sussbury-accent)]/15 border border-[var(--sussbury-accent)]/30 flex items-center justify-center">
+            <Share2 className="w-5 h-5 text-[var(--sussbury-accent)]" />
           </div>
-          <p className="text-sm text-white/60">Sussbury</p>
+          <p className="text-sm text-[var(--sussbury-text)]/60">Sussbury</p>
         </div>
         {children}
       </div>
@@ -314,10 +314,10 @@ export function ShareTargetPage({ user, language }: Props) {
 
   const linkCard = sharedUrl ? (
     <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
-      <p className="text-[11px] text-white/40 mb-1 flex items-center gap-1">
+      <p className="text-[11px] text-[var(--sussbury-text)]/40 mb-1 flex items-center gap-1">
         <Link2 className="w-3 h-3" /> {copy.sharedText}
       </p>
-      <p className="text-sm text-white/80 break-all">{sharedUrl}</p>
+      <p className="text-sm text-[var(--sussbury-text)]/80 break-all">{sharedUrl}</p>
     </div>
   ) : null;
 
@@ -326,18 +326,18 @@ export function ShareTargetPage({ user, language }: Props) {
     return shell(
       <>
         <h1 className="text-2xl font-normal mb-3">{copy.noLinkTitle}</h1>
-        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.noLinkBody}</p>
+        <p className="text-[var(--sussbury-text)]/60 text-sm leading-relaxed mb-5">{copy.noLinkBody}</p>
         {payload.current?.text || payload.current?.title ? (
           <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 mb-5">
-            <p className="text-[11px] text-white/40 mb-1">{copy.sharedText}</p>
-            <p className="text-sm text-white/80 break-words">
+            <p className="text-[11px] text-[var(--sussbury-text)]/40 mb-1">{copy.sharedText}</p>
+            <p className="text-sm text-[var(--sussbury-text)]/80 break-words">
               {(payload.current.text || payload.current.title).slice(0, 400)}
             </p>
           </div>
         ) : null}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.openApp}
         </a>
@@ -350,11 +350,11 @@ export function ShareTargetPage({ user, language }: Props) {
     return shell(
       <>
         <h1 className="text-2xl font-normal mb-3">{copy.iosTitle}</h1>
-        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.iosBody}</p>
+        <p className="text-[var(--sussbury-text)]/60 text-sm leading-relaxed mb-5">{copy.iosBody}</p>
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
         >
           <ArrowLeft className="w-4 h-4" /> {copy.iosCta}
         </a>
@@ -366,11 +366,11 @@ export function ShareTargetPage({ user, language }: Props) {
     return shell(
       <>
         <h1 className="text-2xl font-normal mb-3">{copy.signInTitle}</h1>
-        <p className="text-white/60 text-sm leading-relaxed mb-5">{copy.signInBody}</p>
+        <p className="text-[var(--sussbury-text)]/60 text-sm leading-relaxed mb-5">{copy.signInBody}</p>
         {linkCard}
         <a
           href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 text-[#06080A] font-normal px-4 py-3"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--sussbury-accent)] text-[#06080A] font-normal px-4 py-3"
         >
           <LogIn className="w-4 h-4" /> {copy.signInCta}
         </a>
@@ -386,15 +386,15 @@ export function ShareTargetPage({ user, language }: Props) {
       {state === 'checking' || state === 'idle' ? (
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="flex items-center gap-3 mb-2">
-            <Loader2 className="w-5 h-5 animate-spin text-cyan-300" />
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--sussbury-accent)]" />
             <p className="font-normal">{copy.checking}</p>
           </div>
-          <p className="text-sm text-white/50">{copy.checkingBody}</p>
+          <p className="text-sm text-[var(--sussbury-text)]/50">{copy.checkingBody}</p>
         </div>
       ) : state === 'error' ? (
         <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-5">
           <p className="font-normal text-amber-300 mb-1">{copy.unknown}</p>
-          <p className="text-sm text-white/60">{copy.failed}</p>
+          <p className="text-sm text-[var(--sussbury-text)]/60">{copy.failed}</p>
           <button
             onClick={() => void runCheck()}
             className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-normal"
@@ -416,10 +416,10 @@ export function ShareTargetPage({ user, language }: Props) {
             </div>
             {reasons.length > 0 ? (
               <>
-                <p className="text-[11px] text-white/40 mb-2">{copy.why}</p>
+                <p className="text-[11px] text-[var(--sussbury-text)]/40 mb-2">{copy.why}</p>
                 <ul className="space-y-2">
                   {reasons.map((line, index) => (
-                    <li key={index} className="text-sm text-white/75 leading-relaxed">
+                    <li key={index} className="text-sm text-[var(--sussbury-text)]/75 leading-relaxed">
                       {line}
                     </li>
                   ))}

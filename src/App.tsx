@@ -321,10 +321,17 @@ interface CheckResult {
 
 type TabId = 'scanner' | 'history' | 'family' | 'settings';
 
-const AppLogo = () => (
-  <div className="p-2 bg-cyan-400/10 border border-cyan-400/20 rounded-xl flex items-center justify-center">
-    <ShieldCheck className="w-5 h-5 text-cyan-400" />
-  </div>
+// The lockup is the outlined artwork: mark to the right of the Arabic wordmark,
+// Latin beneath. 148px by default and never below 120px, which is why the width
+// is fixed rather than fluid.
+const AppLogo = ({ dark }: { dark: boolean }) => (
+  <img
+    src={dark ? '/brand/lockup-dark.svg' : '/brand/lockup-light.svg'}
+    alt="Sussbury"
+    width={148}
+    height={50}
+    className="h-auto w-[148px] min-w-[120px] select-none"
+  />
 );
 
 function verdictMeta(verdict: Verdict, copy: Record<string, string>) {
@@ -623,14 +630,14 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     <div className="space-y-8" dir={isRtl ? 'rtl' : 'ltr'}>
       <section
         className={`rounded-[28px] border p-6 md:p-8 space-y-6 ${
- dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+ dark ? 'bg-[var(--sussbury-surface)] border-white/5' : 'bg-white border-slate-200'
  }`}
       >
         <header className="space-y-2">
-          <h1 className={`text-2xl md:text-3xl font-normal tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
+          <h1 className={`text-2xl md:text-3xl font-normal tracking-tight ${dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>
             {copy.title}
           </h1>
-          <p className={`text-sm leading-relaxed ${dark ? 'text-white/60' : 'text-slate-600'}`}>{copy.subtitle}</p>
+          <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/60' : 'text-slate-600'}`}>{copy.subtitle}</p>
         </header>
 
         <form onSubmit={handleCheck} className="flex flex-col sm:flex-row gap-3">
@@ -643,15 +650,15 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               onChange={(event) => setUrl(event.target.value)}
               placeholder={copy.placeholder}
               aria-label={copy.title}
-              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-cyan-400 ${
- dark ? 'bg-[#07090A] border-white/10 text-white placeholder:text-white/30' : 'bg-slate-50 border-slate-200 text-slate-900'
+              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-[var(--sussbury-accent)] ${
+ dark ? 'bg-[#07090A] border-white/10 text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text)]/30' : 'bg-slate-50 border-slate-200 text-slate-900'
  }`}
             />
           </div>
           <button
             type="submit"
             disabled={isChecking || !url.trim()}
-            className="rounded-2xl bg-cyan-400 px-7 py-4 text-xs font-normal text-black transition hover:bg-cyan-300 disabled:opacity-40 flex items-center justify-center gap-2"
+            className="rounded-2xl bg-[var(--sussbury-accent)] px-7 py-4 text-xs font-normal text-black transition hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             {isChecking
@@ -692,23 +699,23 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         {money && (
           <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className={`text-xl font-bold ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-white' : 'text-slate-900')}`}>
+              <p className={`text-xl font-medium ${money.count > 0 ? (dark ? 'text-amber-300' : 'text-amber-600') : (dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900')}`}>
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
-              <span className={`text-[11px] font-normal ${dark ? 'text-white/40' : 'text-slate-400'}`}>
+              <span className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>
                 {money.target.kind === 'phone' ? mc.phoneLabel : mc.accountLabel}
               </span>
             </div>
-            <p className={`text-sm ${dark ? 'text-white/60' : 'text-slate-600'}`}>{money.display}</p>
+            <p className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/60' : 'text-slate-600'}`}>{money.display}</p>
 
             {money.count > 0 ? (
               <>
-                <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                <p className={`text-xs ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-slate-500'}`}>
                   {mc.dates
                     .replace('{first}', money.firstAt ? new Date(money.firstAt).toLocaleDateString() : '—')
                     .replace('{last}', money.lastAt ? new Date(money.lastAt).toLocaleDateString() : '—')}
                 </p>
-                <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                <p className={`text-xs ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-slate-500'}`}>
                   {mc.reasons.replace(
                     '{list}',
                     Object.entries(money.reasons)
@@ -720,7 +727,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 </p>
               </>
             ) : (
-              <p className={`text-xs ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+              <p className={`text-xs ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-slate-500'}`}>
                 {money.target.kind === 'phone' ? mc.noReportsNotePhone : mc.noReportsNoteAccount}
               </p>
             )}
@@ -729,7 +736,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               <p className={`text-xs font-normal ${dark ? 'text-emerald-300' : 'text-emerald-600'}`}>{mc.thanks}</p>
             ) : pickingReason ? (
               <div className="space-y-2">
-                <p className={`text-[11px] font-normal ${dark ? 'text-white/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
+                <p className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-400'}`}>{mc.reasonPrompt}</p>
                 <div className="flex flex-wrap gap-2">
                   {REPORT_REASONS.map((reason) => (
                     <button
@@ -749,7 +756,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                         }
                         setPickingReason(false);
                       }}
-                      className={`rounded-xl px-3 py-2 text-xs font-normal ${dark ? 'bg-white/5 text-white/70 hover:bg-white/10' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
+                      className={`rounded-xl px-3 py-2 text-xs font-normal ${dark ? 'bg-white/5 text-[var(--sussbury-text)]/70 hover:bg-white/10' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
                     >
                       {mc.reasons_[reason] ?? reason}
                     </button>
@@ -759,13 +766,13 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             ) : (
               <button
                 onClick={() => setPickingReason(true)}
-                className={`rounded-xl px-4 py-2 text-xs font-normal ${dark ? 'bg-white/10 text-white' : 'bg-slate-900 text-white'}`}
+                className={`rounded-xl px-4 py-2 text-xs font-normal ${dark ? 'bg-white/10 text-[var(--sussbury-text)]' : 'bg-slate-900 text-[var(--sussbury-text)]'}`}
               >
                 {mc.reportButton}
               </button>
             )}
 
-            <p className={`text-[11px] leading-relaxed ${dark ? 'text-white/35' : 'text-slate-400'}`}>
+            <p className={`text-[11px] leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/35' : 'text-slate-400'}`}>
               {money.target.kind === 'phone' ? mc.disputePhone : mc.disputeAccount}
             </p>
           </div>
@@ -782,7 +789,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               <div className="flex items-center gap-4">
                 {meta.icon}
                 <div className="space-y-1">
-                  <p className="text-xl font-bold tracking-tight">{meta.label}</p>
+                  <p className="text-xl font-medium tracking-tight">{meta.label}</p>
                   <p className="text-xs font-mono opacity-70 break-all">{result.url}</p>
                 </div>
                 {result.riskScore !== null && (
@@ -826,11 +833,11 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
       <ScamStatsPanel language={language} theme={dark ? 'dark' : 'light'} />
 
       <section className="space-y-3">
-        <h2 className={`text-xs font-normal ${dark ? 'text-white/40' : 'text-slate-500'}`}>
+        <h2 className={`text-xs font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-500'}`}>
           {copy.recent}
         </h2>
         {history.length === 0 ? (
-          <p className={`text-sm ${dark ? 'text-white/40' : 'text-slate-500'}`}>{copy.recentEmpty}</p>
+          <p className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-500'}`}>{copy.recentEmpty}</p>
         ) : (
           <ul className="space-y-2">
             {history.slice(0, 5).map((row) => {
@@ -839,10 +846,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 <li
                   key={row.id}
                   className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs ${
- dark ? 'bg-[#0E1012] border-white/5 text-white/70' : 'bg-white border-slate-200 text-slate-700'
+ dark ? 'bg-[var(--sussbury-surface)] border-white/5 text-[var(--sussbury-text)]/70' : 'bg-white border-slate-200 text-slate-700'
  }`}
                 >
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${rowMeta.tone}`}>
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${rowMeta.tone}`}>
                     {rowMeta.label}
                   </span>
                   <span className="truncate font-mono">{row.content_preview || '—'}</span>
@@ -884,13 +891,13 @@ function HistoryView({
   return (
     <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
+        <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
           <button
             onClick={onExport}
             disabled={history.length === 0}
             className={`rounded-xl border px-4 py-2 text-[10px] font-normal disabled:opacity-40 ${
- dark ? 'border-white/10 text-white/70 hover:text-white' : 'border-slate-200 text-slate-600'
+ dark ? 'border-white/10 text-[var(--sussbury-text)]/70 hover:text-[var(--sussbury-text)]' : 'border-slate-200 text-slate-600'
  }`}
           >
             <Download className="w-3 h-3 inline me-1" />
@@ -910,7 +917,7 @@ function HistoryView({
       <HistoryDashboardChart history={history} language={language} theme={theme} />
 
       {history.length === 0 ? (
-        <p className={`text-sm ${dark ? 'text-white/40' : 'text-slate-500'}`}>{copy.emptyHistory}</p>
+        <p className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-slate-500'}`}>{copy.emptyHistory}</p>
       ) : (
         <ul className="space-y-2">
           {history.map((row) => {
@@ -920,14 +927,14 @@ function HistoryView({
               <li
                 key={row.id}
                 className={`rounded-xl border px-4 py-3 space-y-1 ${
- dark ? 'bg-[#0E1012] border-white/5' : 'bg-white border-slate-200'
+ dark ? 'bg-[var(--sussbury-surface)] border-white/5' : 'bg-white border-slate-200'
  }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${rowMeta.tone}`}>
+                  <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${rowMeta.tone}`}>
                     {rowMeta.label}
                   </span>
-                  <span className={`truncate font-mono text-xs ${dark ? 'text-white/70' : 'text-slate-700'}`}>
+                  <span className={`truncate font-mono text-xs ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-slate-700'}`}>
                     {row.content_preview || '—'}
                   </span>
                   <span className="ms-auto shrink-0 text-[10px] opacity-50">
@@ -935,7 +942,7 @@ function HistoryView({
                   </span>
                 </div>
                 {rowReasons && (
-                  <p className={`text-xs leading-relaxed ${dark ? 'text-white/50' : 'text-slate-600'}`}>{rowReasons}</p>
+                  <p className={`text-xs leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/50' : 'text-slate-600'}`}>{rowReasons}</p>
                 )}
               </li>
             );
@@ -1059,39 +1066,33 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[#06080A] text-white' : 'bg-slate-50 text-slate-900'}`}
+      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'bg-slate-50 text-slate-900'}`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[#06080A]/90' : 'border-slate-200 bg-white/90'}`}>
+      <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-          <AppLogo />
-          <div className="leading-tight">
-            <p className="text-sm font-black tracking-tight">Sussbury</p>
-            <p className={`text-[10px] uppercase tracking-widest ${dark ? 'text-white/40' : 'text-slate-500'}`}>
-              {translations[uiLanguage]?.tagline ?? 'Simple digital protection'}
-            </p>
-          </div>
+          <AppLogo dark={dark} />
 
           <div className="ms-auto flex items-center gap-1">
             <NotificationSystem language={uiLanguage} theme={theme} />
             <button
               onClick={() => setTheme(dark ? 'light' : 'dark')}
               aria-label="Toggle theme"
-              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
+              className={`rounded-lg p-2 ${dark ? 'text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'text-slate-500 hover:text-slate-900'}`}
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               onClick={() => setShowHelp(true)}
               aria-label={copy.help}
-              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
+              className={`rounded-lg p-2 ${dark ? 'text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'text-slate-500 hover:text-slate-900'}`}
             >
               <HelpCircle className="w-4 h-4" />
             </button>
             <button
               onClick={handleLogout}
               aria-label="Sign out"
-              className={`rounded-lg p-2 ${dark ? 'text-white/60 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
+              className={`rounded-lg p-2 ${dark ? 'text-[var(--sussbury-text)]/60 hover:text-[var(--sussbury-text)]' : 'text-slate-500 hover:text-slate-900'}`}
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1108,9 +1109,9 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-normal transition ${
  isActive
- ? 'bg-cyan-400 text-black'
+ ? 'bg-[var(--sussbury-accent)] text-black'
  : dark
- ? 'text-white/50 hover:text-white'
+ ? 'text-[var(--sussbury-text)]/50 hover:text-[var(--sussbury-text)]'
  : 'text-slate-500 hover:text-slate-900'
  }`}
               >
@@ -1176,17 +1177,17 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               exit={{ scale: 0.96 }}
               onClick={(event) => event.stopPropagation()}
               className={`w-full max-w-lg rounded-3xl border p-6 space-y-4 ${
- dark ? 'bg-[#0E1012] border-white/10' : 'bg-white border-slate-200'
+ dark ? 'bg-[var(--sussbury-surface)] border-white/10' : 'bg-white border-slate-200'
  }`}
             >
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-cyan-400" />
+                <ShieldCheck className="w-5 h-5 text-[var(--sussbury-accent)]" />
                 <h2 className="text-lg font-normal">{copy.help}</h2>
                 <button onClick={() => setShowHelp(false)} className="ms-auto opacity-60 hover:opacity-100" aria-label="Close">
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className={`text-sm leading-relaxed ${dark ? 'text-white/70' : 'text-slate-600'}`}>{copy.helpBody}</p>
+              <p className={`text-sm leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/70' : 'text-slate-600'}`}>{copy.helpBody}</p>
             </motion.div>
           </motion.div>
         )}
@@ -1252,8 +1253,8 @@ export default function App() {
 
   if (!isAuthReady) {
     return (
-      <div className="min-h-screen bg-[#06080A] flex items-center justify-center">
-        <Loader2 className="w-12 h-12 animate-spin text-cyan-400" />
+      <div className="min-h-screen bg-[var(--sussbury-ground)] flex items-center justify-center">
+        <Loader2 className="w-12 h-12 animate-spin text-[var(--sussbury-accent)]" />
       </div>
     );
   }
