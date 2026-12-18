@@ -242,11 +242,12 @@ export function detectScamPhrases(text: string): string[] {
  */
 export function brandInTitle(title: string, host: string): string | null {
   if (!title) return null;
+  if (isReferenceHost(host)) return null;
   const registrable = registrableDomain(host.toLowerCase());
   const official = new Set(Object.values(BRAND_HOSTS).flat());
   if (official.has(registrable)) return null;
 
-  const tokens = title.split(/[^a-z0-9]+/).filter(Boolean);
+  const tokens = title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   for (const brand of BRANDS) {
     if (!tokens.includes(brand)) continue;
     if (registrable.includes(brand)) continue;
@@ -498,12 +499,40 @@ const BRAND_HOSTS: Record<string, string[]> = {
 
 
 /**
+ * Hosts that are allowed to name any brand without imitating it: a government's
+ * own domain, a news site, an encyclopedia. A page on a newspaper site that
+ * writes about the IRS is not impersonating the IRS.
+ *
+ * This is the single place that decision is made, so the host check and the
+ * title check cannot drift apart.
+ */
+const REFERENCE_HOST_SUFFIXES = [
+  ".gov", ".gov.uk", ".gouv.fr", ".gob.es", ".gov.ma", ".europa.eu",
+  "wikipedia.org", "wikimedia.org", "britannica.com", "snopes.com",
+];
+
+const NEWS_HOSTS = [
+  "bbc.co.uk", "bbc.com", "cnn.com", "nytimes.com", "washingtonpost.com", "theguardian.com",
+  "reuters.com", "apnews.com", "bloomberg.com", "ft.com", "wsj.com", "lemonde.fr", "lefigaro.fr",
+  "elpais.com", "elmundo.es", "spiegel.de", "zeit.de", "nrc.nl", "volkskrant.nl", "hespress.com",
+  "moroccoworldnews.com", "h24info.ma", "le360.ma", "techcrunch.com", "theverge.com", "wired.com",
+  "arstechnica.com", "krebsonsecurity.com", "bleepingcomputer.com", "theregister.com",
+];
+
+export function isReferenceHost(host: string): boolean {
+  const registrable = registrableDomain(host.toLowerCase());
+  if (REFERENCE_HOST_SUFFIXES.some((suffix) => host.toLowerCase().endsWith(suffix) || registrable === suffix.replace(/^\./, ''))) return true;
+  return NEWS_HOSTS.includes(registrable);
+}
+
+/**
  * Brand impersonation, judged on whole labels and tokens rather than on any
  * substring of the host. The old check fired on "groups.ma" (it contains "ups")
  * and could never recognise a brand's own co.ma domain, because it compared the
  * last two labels instead of the registrable domain.
  */
 export function typosquatBrand(host: string): string | null {
+  if (isReferenceHost(host)) return null;
   const hostname = host.toLowerCase().replace(/\.$/, "");
   const registrable = registrableDomain(hostname);
   const registrableLabels = registrable.split(".");

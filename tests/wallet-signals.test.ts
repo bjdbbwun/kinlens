@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { detectWalletAddresses, firstWalletAddress } from '../src/lib/wallet.ts';
-import { detectRemoteAccessSupport, detectWalletDemand } from '../signals.ts';
+import { brandInTitle, detectRemoteAccessSupport, detectWalletDemand, typosquatBrand } from '../signals.ts';
 import { isGovernmentBrand } from '../src/lib/government-brands.ts';
 import { matchScam } from '../src/lib/scam-taxonomy.ts';
 
@@ -61,4 +61,18 @@ test('the new findings claim their categories', () => {
   assert.equal(matchScam([{ code: 'CONTENT_WALLET_DEPOSIT', severity: 'high', params: { chain: 'ethereum' } }])?.slug, 'investment');
   assert.equal(matchScam([{ code: 'CONTENT_TECH_SUPPORT', severity: 'high', params: { tool: 'anydesk' } }])?.slug, 'tech-support');
   assert.equal(matchScam([{ code: 'MSG_ADVANCED_FEE', severity: 'high' }])?.slug, 'advanced-fee');
+});
+
+test('a news site naming a government body is not impersonating it', () => {
+  assert.equal(brandInTitle('IRS announces new filing deadline', 'www.nytimes.com'), null);
+  assert.equal(brandInTitle('IRS refunds delayed', 'www.irs.gov'), null);
+  assert.equal(brandInTitle('IRS refund portal', 'irs-refunds.example.com'), 'irs');
+  assert.equal(typosquatBrand('irs-refund-portal.example.com'), 'irs');
+  assert.equal(typosquatBrand('www.bbc.co.uk'), null);
+});
+
+test('a blocklist hit with no brand named is still phishing', () => {
+  const category = matchScam([{ code: 'LISTED_BLOCKLIST', severity: 'high' }]);
+  assert.ok(category);
+  assert.equal(category.slug, 'phishing');
 });

@@ -334,8 +334,13 @@ export function matchScam(signals: ScamSignal[]): ScamCategory | null {
   const copiedGovernment = brands.some((brand) => isGovernmentBrand(brand));
 
   const matched = SCAM_TAXONOMY.filter((category) => {
-    if (!category.signals.some((code) => codes.has(code))) return false;
+    const matchedCodes = category.signals.filter((code) => codes.has(code));
+    if (matchedCodes.length === 0) return false;
     if (!category.brandKind) return true;
+    // The brand rule only settles a category matched by the brand alone. Phishing
+    // also matches a blocklist hit, and a blocklisted page with no brand named is
+    // still phishing.
+    if (matchedCodes.some((code) => code !== 'BRAND_IMPERSONATION')) return true;
     if (brands.length === 0) return false;
     return category.brandKind === (copiedGovernment ? 'government' : 'business');
   });
