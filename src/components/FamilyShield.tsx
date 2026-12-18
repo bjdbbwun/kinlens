@@ -883,7 +883,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
                     {tLocal.addContact}
                   </h3>
                   <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Register a family guardian, caregiver, or neighborhood shield who will receive emergency calls and alerts.
+                    Someone the senior view can call in one tap. Nothing is sent to them automatically.
                   </p>
                 </div>
 
