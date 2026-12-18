@@ -18,6 +18,7 @@ import {
   X,
   ChevronRight,
   WifiOff,
+  BarChart3,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { translations, AppLanguage } from './constants/translations';
@@ -33,6 +34,7 @@ import { getAuthHeaders } from './lib/api';
 import { renderReasons, renderStoredExplanation, type ScanSignal } from './lib/reasons';
 import { explainScanWithTemplates } from './lib/explanations';
 import { ScamStatsPanel } from './components/ScamStatsPanel';
+import { OwnerDashboard } from './components/OwnerDashboard';
 import { ShareTargetPage } from './components/ShareTargetPage';
 import { PENDING_SHARE_KEY } from './lib/share';
 import { checkOffline, copyDateLabel, refreshOfflineCopy, storedCopy, type OfflineCopy } from './lib/offline-filter';
@@ -48,6 +50,7 @@ type UiLanguage = Exclude<AppLanguage, 'Auto'>;
 const COPY: Record<string, Record<string, string>> = {
   English: {
     tabScanner: 'Check',
+    tabOwner: 'Owner',
     tabHistory: 'History',
     tabFamily: 'Family',
     tabSettings: 'Settings',
@@ -88,6 +91,7 @@ const COPY: Record<string, Record<string, string>> = {
   },
   Arabic: {
     tabScanner: 'تحقّق',
+    tabOwner: 'المالك',
     tabHistory: 'السجل',
     tabFamily: 'العائلة',
     tabSettings: 'الإعدادات',
@@ -128,6 +132,7 @@ const COPY: Record<string, Record<string, string>> = {
   },
   French: {
     tabScanner: 'Vérifier',
+    tabOwner: 'Propriétaire',
     tabHistory: 'Historique',
     tabFamily: 'Famille',
     tabSettings: 'Réglages',
@@ -168,6 +173,7 @@ const COPY: Record<string, Record<string, string>> = {
   },
   Spanish: {
     tabScanner: 'Comprobar',
+    tabOwner: 'Propietario',
     tabHistory: 'Historial',
     tabFamily: 'Familia',
     tabSettings: 'Ajustes',
@@ -208,6 +214,7 @@ const COPY: Record<string, Record<string, string>> = {
   },
   German: {
     tabScanner: 'Prüfen',
+    tabOwner: 'Eigentümer',
     tabHistory: 'Verlauf',
     tabFamily: 'Familie',
     tabSettings: 'Einstellungen',
@@ -248,6 +255,7 @@ const COPY: Record<string, Record<string, string>> = {
   },
   Dutch: {
     tabScanner: 'Controleren',
+    tabOwner: 'Eigenaar',
     tabHistory: 'Geschiedenis',
     tabFamily: 'Familie',
     tabSettings: 'Instellingen',
@@ -319,7 +327,7 @@ interface CheckResult {
   url: string;
 }
 
-type TabId = 'scanner' | 'history' | 'family' | 'settings';
+type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
 
 // The lockup is the outlined artwork: mark to the right of the Arabic wordmark,
 // Latin beneath. 148px by default and never below 120px, which is why the width
@@ -1057,10 +1065,28 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
     }
   };
 
+  // The owner tab is drawn only when the server says this account may see it;
+  // the endpoint refuses everyone else whatever the client does.
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const headers = await getAuthHeaders();
+        const response = await fetch('/api/v1/owner/dashboard?days=7', { headers });
+        if (!cancelled) setIsOwner(response.ok);
+      } catch {
+        if (!cancelled) setIsOwner(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const tabs: { id: TabId; label: string; icon: any }[] = [
     { id: 'scanner', label: copy.tabScanner, icon: ShieldCheck },
     { id: 'history', label: copy.tabHistory, icon: HistoryIcon },
     { id: 'family', label: copy.tabFamily, icon: Users },
+    ...(isOwner ? [{ id: 'owner' as TabId, label: copy.tabOwner, icon: BarChart3 }] : []),
     { id: 'settings', label: copy.tabSettings, icon: Languages },
   ];
 
@@ -1107,9 +1133,9 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-normal transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[11px] font-normal transition ${
  isActive
- ? 'bg-[var(--sussbury-accent)] text-black'
+ ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]'
  : dark
  ? 'text-[var(--sussbury-text)]/50 hover:text-[var(--sussbury-text)]'
  : 'text-slate-500 hover:text-slate-900'
@@ -1147,6 +1173,10 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
         )}
 
         {activeTab === 'family' && <FamilyShield language={uiLanguage} />}
+
+        {activeTab === 'owner' && isOwner && (
+          <OwnerDashboard language={uiLanguage} dark={dark} />
+        )}
 
         {activeTab === 'settings' && (
           <SettingsView
@@ -1288,6 +1318,7 @@ export default function App() {
             ) : (
               <AuthPage
                 language={currentLanguage}
+                onLanguageChange={(next) => setLanguage(next)}
                 onSuccess={() => {
                   supabase.auth.getSession().then(({ data: { session } }) => {
                     if (session) setUser(session.user);

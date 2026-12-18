@@ -446,6 +446,42 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     }
   });
 
+  // The owner dashboard. Owner-only is decided here, on the server, from the
+  // profile row and an optional allowlist of emails; the client cannot ask for
+  // it any other way, and the service key never leaves this process.
+  app.get("/api/v1/owner/dashboard", async (req, res) => {
+    const user = await authenticateUser(req, res);
+    if (!user) return;
+
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, email")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const allowlist = (process.env.OWNER_EMAILS ?? "")
+        .split(",")
+        .map((value) => value.trim().toLowerCase())
+        .filter(Boolean);
+      const email = String(profile?.email ?? user.email ?? "").toLowerCase();
+      const isOwner = profile?.role === "admin" && (allowlist.length === 0 || allowlist.includes(email));
+      if (!isOwner) {
+        return res.status(403).json({ success: false, message: "Not available for this account." });
+      }
+
+      const requested = Number(req.query.days ?? 14);
+      const days = Math.min(90, Math.max(7, Number.isFinite(requested) ? requested : 14));
+      const { data, error } = await supabase.rpc("dashboard_owner", { p_days: days });
+      if (error) throw new Error(error.message);
+      return res.json({ success: true, ...(data as object) });
+    } catch (error: any) {
+      console.error("[Sussbury Dashboard]:", error?.message || error);
+      return res.status(503).json({ success: false, message: "The figures could not be read right now." });
+    }
+  });
+
   // The offline copy: every known-bad host, packed into a Bloom filter so a
   // phone can keep it. Built once per feed version per running instance.
   let offlineFilter: { version: string; count: number; bytes: Uint8Array } | null = null;

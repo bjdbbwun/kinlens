@@ -7,6 +7,7 @@ import { translations, AppLanguage } from '../constants/translations';
 interface AuthPageProps {
   language: Exclude<AppLanguage, 'Auto'>;
   onSuccess: () => void;
+  onLanguageChange?: (language: Exclude<AppLanguage, 'Auto'>) => void;
 }
 
 const GoogleIcon = () => (
@@ -34,7 +35,7 @@ const SussburyLogo = ({ className = "" }: { className?: string }) => (
   </div>
 );
 
-export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
+export const AuthPage = ({ language, onSuccess, onLanguageChange }: AuthPageProps) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -117,7 +118,20 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
       }
     } catch (err: any) {
       console.error("Authentication Catch Block:", err);
-      setError(err.message || "An unexpected authentication error occurred");
+      // The message a person can act on, not the one the service returns.
+      const raw = String(err?.message ?? "");
+      const plain = isRtl
+        ? /invalid|credential/i.test(raw)
+          ? 'البريد الإلكتروني أو كلمة المرور غير مطابقة.'
+          : /rate|too many/i.test(raw)
+            ? 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.'
+            : 'تعذّر الاتصال. تحقق من الشبكة وحاول مرة أخرى.'
+        : /invalid|credential/i.test(raw)
+          ? 'That email and password do not match.'
+          : /rate|too many/i.test(raw)
+            ? 'Too many attempts. Wait a minute and try again.'
+            : 'We could not reach the server. Check your connection and try again.';
+      setError(plain);
     } finally {
       setIsLoading(false);
     }
@@ -150,33 +164,12 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
   };
 
   return (
-    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[#0a0e27] font-sans text-[var(--sussbury-text)]">
-      {/* Background: one smooth gradient in the app palette, no pattern, no shapes */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(115% 85% at 80% -12%, rgba(0,112,243,0.30) 0%, rgba(0,112,243,0.08) 42%, rgba(0,112,243,0) 68%), radial-gradient(85% 65% at 4% 108%, rgba(0,212,255,0.13) 0%, rgba(0,212,255,0) 62%), linear-gradient(180deg, #0a0e27 0%, #080b1e 58%, #0a0e27 100%)'
-        }}
-      />
+    <div className="relative min-h-[100dvh] overflow-x-hidden bg-[var(--sussbury-ground)] font-sans text-[var(--sussbury-text)]">
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1120px] flex-col px-5 pb-10 pt-6 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-20 lg:py-14">
-        {/* Phones: the mark and the name sit small above the form */}
-        <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-          <ShieldCheck className="h-5 w-5 text-[var(--sussbury-accent)]" />
-          <span className="select-none bg-gradient-to-r from-[var(--sussbury-accent)] to-[var(--sussbury-accent)] bg-clip-text text-[19px] font-normal tracking-[-0.3px] text-transparent">
-            Sussbury
-          </span>
-        </div>
 
         {/* Desktop: the left column has to earn its space */}
         <aside className="hidden lg:block">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="h-8 w-8 text-[var(--sussbury-accent)]" />
-            <span className="select-none bg-gradient-to-r from-[var(--sussbury-accent)] to-[var(--sussbury-accent)] bg-clip-text text-[28px] font-normal tracking-[-0.5px] text-transparent">
-              Sussbury
-            </span>
-          </div>
           <h2 className="mt-11 max-w-[13ch] text-[42px] font-normal leading-[1.06] tracking-tight text-[var(--sussbury-text)]">
             {isRtl ? 'افحص الرابط، واعرف الأسباب.' : 'Check the link. See the reasons.'}
           </h2>
@@ -452,6 +445,24 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             {isRtl ? 'افحص رابطًا مشبوهًا واعرف أسباب النتيجة.' : 'Check a suspicious link and see why it got its verdict.'}
           </p>
         </section>
+
+        {/* The footer carries the language switcher and nothing else. */}
+        <footer className="mt-8 flex flex-wrap items-center justify-center gap-1 lg:col-span-2">
+          {(['English', 'Arabic', 'French', 'Spanish', 'German', 'Dutch'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => onLanguageChange?.(name)}
+              className={`rounded-lg px-2.5 py-1 text-[11px] transition-colors ${
+                language === name
+                  ? 'text-[var(--sussbury-accent)]'
+                  : 'text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)]'
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </footer>
       </div>
 
       {/* Forgot Password Modal */}
@@ -512,7 +523,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     setIsLoading(false);
                   }
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-[var(--sussbury-accent)] hover:bg-[#0056b3] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-none flex items-center justify-center"
+                className="w-full h-[52px] rounded-[26px] bg-[var(--sussbury-accent)] hover:brightness-105 text-[var(--sussbury-ground)] font-normal text-base transition-all flex items-center justify-center"
               >
                 {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'إرسال رابط الاستعادة' : 'Send Reset Link')}
               </button>

@@ -41,7 +41,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
         </p>
       </header>
 
-      <section className="bg-white dark:bg-[#1a1a2e] rounded-[32px] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+      <section className="bg-white dark:bg-[var(--sussbury-surface)] rounded-[32px] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
         <div className="p-6 border-b border-slate-100 dark:border-white/5">
           <h3 className="text-sm font-normal text-slate-400 flex items-center gap-2">
             <User className="w-4 h-4" />
@@ -152,9 +152,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
       </section>
 
       <div className="text-center text-[10px] text-slate-400 font-normal leading-loose pb-12">
-        Sussbury v1.1.0 — Security Terminal <br />
-        Encryption Mode: AES-256-GCM <br />
-        © 2026 Sussbury Security Labs
+        Sussbury v1.1.0
       </div>
     </div>
   );
