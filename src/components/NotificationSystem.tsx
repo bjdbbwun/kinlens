@@ -15,7 +15,6 @@ interface AlertWithSenior extends FamilyAlert {
 
 export const NotificationSystem = ({ language, theme }: NotificationSystemProps) => {
   const t = translations[language];
-  const isRtl = false;
   const [alerts, setAlerts] = useState<AlertWithSenior[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -238,7 +237,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
+            className={`absolute ${ 'right-0'} mt-4 w-[350px] max-h-[400px] overflow-hidden bg-white dark:bg-[#151619] border ${
  theme === 'dark' ? 'border-white/10' : 'border-slate-200'} rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-[100] flex flex-col`}
           >
             <div className={`p-4 border-b ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex items-center justify-between`}>

@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 // on the old blue palette - blue links, a white card floating on a coloured
 // gradient, pill inputs and a shadow - so it is written here on the tokens the
 // rest of the app uses: one flat surface, one jade primary, no gradients.
-export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: boolean; dark?: boolean }) => {
+export const ResetPasswordPage = ({ dark = true }: { dark?: boolean }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +19,7 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password || password !== confirmPassword) {
-      setError(isRtl ? 'كلمتا المرور غير متطابقتين.' : 'The two passwords are not the same.');
+      setError( 'The two passwords are not the same.');
       return;
     }
 
@@ -42,7 +42,7 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
     'w-full rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] py-3.5 text-[15px] font-normal text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)]';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--sussbury-ground)] px-4 py-10 text-[var(--sussbury-text)]" dir={ 'ltr'}>
       <div className="w-full max-w-[420px]">
         <div className="mb-6 flex flex-col items-center text-center">
           <img src={dark ? '/brand/wordmark-dark.svg' : '/brand/wordmark-light.svg'} alt="Sussbury" width={129} height={30} className="h-auto w-[129px] select-none" />
@@ -54,20 +54,20 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
             <div className="py-6 text-center">
               <CheckCircle2 className="mx-auto mb-4 h-9 w-9 text-[var(--sussbury-safe)]" />
               <h1 className="text-[23px] font-normal leading-tight tracking-tight">
-                {isRtl ? 'تم تحديث كلمة المرور' : 'Your password is updated'}
+                { 'Your password is updated'}
               </h1>
               <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
-                {isRtl ? 'سنعيدك إلى صفحة تسجيل الدخول.' : 'Taking you back to sign in.'}
+                { 'Taking you back to sign in.'}
               </p>
             </div>
           ) : (
             <>
               <div className="mb-5">
                 <h1 className="text-[23px] font-normal leading-tight tracking-tight">
-                  {isRtl ? 'تعيين كلمة مرور جديدة' : 'Set a new password'}
+                  { 'Set a new password'}
                 </h1>
                 <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
-                  {isRtl ? 'أدخل كلمة المرور الجديدة مرتين.' : 'Enter your new password twice.'}
+                  { 'Enter your new password twice.'}
                 </p>
               </div>
 
@@ -77,7 +77,7 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className={`${field} ltr:pl-11 ltr:pr-11 rtl:pr-11 rtl:pl-11`}
-                    placeholder={isRtl ? 'كلمة المرور الجديدة' : 'New password'}
+                    placeholder={ 'New password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
@@ -97,7 +97,7 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className={`${field} ltr:pl-11 rtl:pr-11`}
-                    placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm password'}
+                    placeholder={ 'Confirm password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
@@ -115,7 +115,7 @@ export const ResetPasswordPage = ({ isRtl = false, dark = true }: { isRtl?: bool
                   disabled={isLoading}
                   className="mt-1 flex h-12 w-full items-center justify-center rounded-[22px] bg-[var(--sussbury-accent)] text-[15px] font-normal text-[var(--sussbury-ground)] transition-opacity disabled:opacity-60"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : isRtl ? 'تحديث كلمة المرور' : 'Update password'}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> :  'Update password'}
                 </button>
               </form>
             </>

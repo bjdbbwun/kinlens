@@ -17,7 +17,6 @@ interface SettingsViewProps {
 export const SettingsView = ({ language, setLanguage, theme, setTheme, user, profile, onLogout, onOpenHelp }: SettingsViewProps) => {
   const uiLanguage = language === 'Auto' ? 'English' : language;
   const t = translations[uiLanguage];
-  const isRtl = false;
   const initial = profile?.full_name?.[0] || user?.email?.[0] || 'U';
 
   const languages: { code: string, name: AppLanguage }[] = [
@@ -30,7 +29,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
   ];
 
   return (
-    <div className={`space-y-8 max-w-2xl mx-auto py-8 ${isRtl ? 'font-cairo' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className={`space-y-8 max-w-2xl mx-auto py-8 ${ ''}`} dir={ 'ltr'}>
       <header className="mb-12">
         <h2 className="text-3xl font-normal text-slate-900 dark:text-[var(--sussbury-text)]">
           { 'Settings'}
@@ -117,7 +116,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
                  <HelpCircle className="w-5 h-5 text-[var(--sussbury-text-muted)]" />
                  <span className="font-normal">{ 'Help Center'}</span>
                </div>
-               <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
+               <ChevronRight className={`w-4 h-4 ${ ''}`} />
              </button>
              <button 
                onClick={onLogout}

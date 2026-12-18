@@ -105,7 +105,6 @@ const LOCAL_TRANSLATIONS: Record<string, Record<string, string>> = {
 };
 
 export const FamilyShield = ({ language }: FamilyShieldProps) => {
-  const isRtl = false;
   const tGlobal = translations[language];
   const tLocal = LOCAL_TRANSLATIONS[language] || LOCAL_TRANSLATIONS['English'];
 
@@ -547,7 +546,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   };
 
   return (
-    <div className={`max-w-6xl mx-auto py-6 px-4 ${isRtl ? 'font-cairo text-right' : 'font-sans text-left'}`} dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className={`max-w-6xl mx-auto py-6 px-4 ${ 'font-sans text-left'}`} dir={ 'ltr'}>
       
       {/* Simulation Banner Notification for High-Risk scam detection */}
       <AnimatePresence>

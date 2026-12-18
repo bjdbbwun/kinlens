@@ -408,7 +408,6 @@ interface Props {
 
 export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
   const copy = COPY[langOf(language)];
-  const rtl = false;
   const [days, setDays] = useState(14);
   const [data, setData] = useState<DashboardData | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
@@ -515,7 +514,7 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
         .replace('{feeds}', healthyFeeds === enabledFeeds.length && enabledFeeds.length > 0 ? copy.feedsHealthy : copy.feedsSomeDown.replace('{n}', String(enabledFeeds.length - healthyFeeds)));
 
   return (
-    <div className="space-y-5" dir={rtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-5" dir={ 'ltr'}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl text-[var(--sussbury-text)]">{copy.title}</h1>

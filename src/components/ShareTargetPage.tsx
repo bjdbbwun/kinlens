@@ -184,7 +184,6 @@ interface Props {
 export function ShareTargetPage({ user, language }: Props) {
   const lang = LANG_BY_NAME[language] ?? 'en';
   const copy = COPY[lang];
-  const rtl = false;
 
   const payload = useRef(readSharePayload(window.location.search));
   const sharedUrl = extractUrl(payload.current);
@@ -273,7 +272,7 @@ export function ShareTargetPage({ user, language }: Props) {
   const style = VERDICT_STYLE[verdict];
 
   const shell = (children: ReactNode) => (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[var(--sussbury-ground)] text-[var(--sussbury-text)] px-5 py-8">
+    <div dir={ 'ltr'} className="min-h-screen bg-[var(--sussbury-ground)] text-[var(--sussbury-text)] px-5 py-8">
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-[var(--sussbury-accent)]/15 border border-[var(--sussbury-accent)]/30 flex items-center justify-center">

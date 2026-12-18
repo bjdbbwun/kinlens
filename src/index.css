@@ -18,7 +18,6 @@
   --sussbury-text-muted-on-light: #5C6469;
 
   /* type */
-  --sussbury-font-ar: 'IBM Plex Sans Arabic', 'Plex Arabic', sans-serif;
   --sussbury-font-la: 'IBM Plex Sans', system-ui, sans-serif;
   --sussbury-weight-regular: 400;   /* default, everywhere */
   --sussbury-weight-verdict: 500;   /* the verdict word only */
@@ -52,10 +51,6 @@ html, body {
   color: var(--sussbury-text);
   font-family: var(--sussbury-font-la);
   -webkit-font-smoothing: antialiased;
-}
-
-:lang(ar), [dir="rtl"], .font-cairo {
-  font-family: var(--sussbury-font-ar);
 }
 
 /* Light theme. The tokens name the two steps that change on a light ground:

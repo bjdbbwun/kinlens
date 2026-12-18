@@ -86,7 +86,6 @@ interface ScamStatsPanelProps {
 
 export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const lang = ((language as Lang) in STATS[0].reading ? (language as Lang) : 'English') as Lang;
-  const isRtl = false;
   const heading =
     
     lang === 'French' ? 'Un chiffre, sourcé' :
@@ -98,7 +97,7 @@ export const ScamStatsPanel = ({ language }: ScamStatsPanelProps) => {
   const stat = STATS.find((entry) => entry.id === 'scamstats') ?? STATS[0];
   return (
     <section
-      dir={isRtl ? 'rtl' : 'ltr'}
+      dir={ 'ltr'}
       className="mt-8 rounded-2xl border border-[var(--sussbury-border)] px-5 py-4"
       aria-label={heading}
     >

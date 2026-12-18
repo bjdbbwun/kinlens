@@ -394,7 +394,6 @@ interface ScannerProps {
 }
 
 function Scanner({ copy, language, theme, history, onChecked, profile }: ScannerProps) {
-  const isRtl = false;
   const [url, setUrl] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -630,7 +629,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   const meta = result ? verdictMeta(result.verdict, copy) : null;
 
   return (
-    <div className="space-y-8" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-8" dir={ 'ltr'}>
       <section
         className={`rounded-[28px] border p-6 md:p-8 space-y-6 ${
  dark ? 'bg-[var(--sussbury-surface)] border-white/5' : 'bg-white border-slate-200'
@@ -645,7 +644,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
         <form onSubmit={handleCheck} className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Link2 className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${isRtl ? 'right-4' : 'left-4'} text-slate-400`} />
+            <Link2 className={`w-4 h-4 absolute top-1/2 -translate-y-1/2 ${ 'left-4'} text-slate-400`} />
             <input
               type="text"
               inputMode="url"
@@ -653,7 +652,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
               onChange={(event) => setUrl(event.target.value)}
               placeholder={copy.placeholder}
               aria-label={copy.title}
-              className={`w-full rounded-2xl border py-4 ${isRtl ? 'pr-11 pl-4' : 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-[var(--sussbury-accent)] ${
+              className={`w-full rounded-2xl border py-4 ${ 'pl-11 pr-4'} text-sm font-normal outline-none focus:border-[var(--sussbury-accent)] ${
  dark ? 'bg-[#07090A] border-white/10 text-[var(--sussbury-text)] placeholder:text-[var(--sussbury-text)]/30' : 'bg-slate-50 border-slate-200 text-slate-900'
  }`}
             />
@@ -888,11 +887,10 @@ function HistoryView({
   onClear: () => void;
   onExport: () => void;
 }) {
-  const isRtl = false;
   const dark = theme === 'dark';
 
   return (
-    <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-6" dir={ 'ltr'}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className={`text-2xl font-normal tracking-tight ${dark ? 'text-[var(--sussbury-text)]' : 'text-slate-900'}`}>{copy.tabHistory}</h1>
         <div className="ms-auto flex gap-2">
@@ -972,7 +970,6 @@ interface DashboardProps {
 function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: DashboardProps) {
   const uiLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
   const copy = COPY[uiLanguage];
-  const isRtl = false;
   const dark = theme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabId>('scanner');
@@ -1090,8 +1087,8 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[#F7F6F3] text-[var(--sussbury-text-on-light)]'}`}
-      dir={isRtl ? 'rtl' : 'ltr'}
+      className={`min-h-screen ${ ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[#F7F6F3] text-[var(--sussbury-text-on-light)]'}`}
+      dir={ 'ltr'}
     >
       <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
@@ -1308,7 +1305,7 @@ export default function App() {
       <PendingShareRedirect userId={user?.id} />
       <Routes>
         <Route path="/share" element={<ShareTargetPage user={user} language={currentLanguage} />} />
-        <Route path="/reset-password" element={<ResetPasswordPage isRtl={false} dark={theme === 'dark'} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage dark={theme === 'dark'} />} />
         <Route
           path="/"
           element={
