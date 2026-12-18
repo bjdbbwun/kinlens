@@ -336,32 +336,29 @@ type TabId = 'scanner' | 'history' | 'family' | 'settings' | 'owner';
 // moves because the logo is alone on its side of the row.
 const AppLogo = ({ dark }: { dark: boolean }) => (
   <img
-    src={dark ? '/brand/lockup-dark.svg' : '/brand/lockup-light.svg'}
+    src={dark ? '/brand/wordmark-dark.svg' : '/brand/wordmark-light.svg'}
     alt="Sussbury"
     width={129}
-    height={50}
-    className="h-[50px] w-auto min-w-[120px] select-none"
+    height={30}
+    className="h-auto w-[129px] select-none"
   />
 );
 
 function verdictMeta(verdict: Verdict, copy: Record<string, string>) {
   switch (verdict) {
-    case 'safe':
-      return {
+    case 'safe' :       return {
         label: copy.safe,
         next: copy.nextSafe,
         icon: <ShieldCheck className="w-8 h-8" />,
         tone: 'text-[var(--sussbury-safe)] border-[var(--sussbury-safe)]/30 bg-[var(--sussbury-safe)]/10',
       };
-    case 'suspicious':
-      return {
+    case 'suspicious' :       return {
         label: copy.suspicious,
         next: copy.nextSuspicious,
         icon: <ShieldQuestion className="w-8 h-8" />,
         tone: 'text-[var(--sussbury-text-muted)] border-[var(--sussbury-text-muted)]/30 bg-[var(--sussbury-text-muted)]/10',
       };
-    case 'dangerous':
-      return {
+    case 'dangerous' :       return {
         label: copy.dangerous,
         next: copy.nextDangerous,
         icon: <ShieldAlert className="w-8 h-8" />,
