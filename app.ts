@@ -131,10 +131,15 @@ function createRateLimiter({ windowMs, max, keyPrefix }: RateLimiterOptions) {
   const hits = new Map<string, { count: number; resetTime: number }>();
 
   return function rateLimit(req: express.Request, res: express.Response, next: express.NextFunction) {
+    // The last entry is the one the platform in front of us appended. The first
+    // is whatever the caller typed, so trusting it means a script can send a new
+    // address on every request and never be counted.
     const forwarded = req.headers["x-forwarded-for"];
-    const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(",")[0])?.trim()
-      || req.socket.remoteAddress
-      || "unknown";
+    const chain = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const ip = chain[chain.length - 1] || req.socket.remoteAddress || "unknown";
     const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
 

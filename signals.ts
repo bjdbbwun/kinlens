@@ -12,6 +12,8 @@
 
 import { lookup } from "node:dns/promises";
 import { connect as tlsConnect } from "node:tls";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { moroccanBrandInHost, moroccanBrandInTitle } from "./moroccan-brands.js";
 import { GOVERNMENT_BRANDS, isGovernmentBrand } from "./src/lib/government-brands.js";
 import { detectWalletAddresses, firstWalletAddress } from "./src/lib/wallet.js";
@@ -697,23 +699,51 @@ export function isPrivateAddress(address: string): boolean {
   return false;
 }
 
-/** Throws when the host resolves to an address the scanner may not touch. */
-export async function assertPublicHost(hostname: string): Promise<void> {
+/** Test seam: the same guard, with the resolver supplied. */
+export function resolveOnceForTest(
+  host: string,
+  resolver: (host: string) => Promise<{ address: string; family?: number }[]>,
+): Promise<PinnedAddress | null> {
+  return assertPublicHost(host, resolver);
+}
+
+export interface PinnedAddress {
+  address: string;
+  family: number;
+}
+
+/**
+ * Throws when the host resolves to an address the scanner may not touch, and
+ * otherwise returns the address it checked.
+ *
+ * The address comes back so the connection can be made to it rather than to the
+ * name. Resolving here and connecting to the name lets an attacker answer with a
+ * public address for the check and a private one a moment later for the fetch:
+ * that is DNS rebinding, and the only defence is to resolve once and then use
+ * what was resolved.
+ */
+export async function assertPublicHost(
+  hostname: string,
+  resolver: (host: string) => Promise<{ address: string; family?: number }[]> = (host) =>
+    lookup(host, { all: true, verbatim: true }) as any,
+): Promise<PinnedAddress | null> {
   const host = (hostname || "").replace(/^\[|\]$/g, "").toLowerCase();
   if (!host) throw new Error("BLOCKED_HOST");
   if (host === "localhost" || host.endsWith(".localhost")) throw new Error("BLOCKED_HOST");
   if (/^[0-9.]+$/.test(host) || host.includes(":")) {
     if (isPrivateAddress(host)) throw new Error("BLOCKED_HOST");
-    return;
+    return { address: host, family: host.includes(":") ? 6 : 4 };
   }
-  let addresses: { address: string }[];
+  let addresses: { address: string; family?: number }[];
   try {
-    addresses = await lookup(host, { all: true, verbatim: true });
+    addresses = await resolver(host);
   } catch {
     throw new Error("BLOCKED_HOST");
   }
   if (addresses.length === 0) throw new Error("BLOCKED_HOST");
   if (addresses.some((entry) => isPrivateAddress(entry.address))) throw new Error("BLOCKED_HOST");
+  const chosen = addresses[0];
+  return { address: chosen.address, family: chosen.family ?? (chosen.address.includes(":") ? 6 : 4) };
 }
 
 export async function inspectPage(
@@ -731,8 +761,13 @@ export async function inspectPage(
     for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
       // Re-checked on every hop: a public URL is allowed to redirect anywhere,
       // and the redirect is where an internal address gets reached.
-      if (!options.allowPrivateHosts) await assertPublicHost(new URL(current).hostname);
-      const response = await fetchPage(current, options.bodyTimeoutMs);
+      const hostname = new URL(current).hostname;
+      const pinned = options.allowPrivateHosts ? null : await assertPublicHost(hostname);
+      const response = await fetchPage(
+        current,
+        pinned ?? { address: hostname, family: 4 },
+        options.bodyTimeoutMs,
+      );
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -774,33 +809,88 @@ export async function inspectPage(
 
 // One retry: a single slow hop on a cold function should not turn a reachable
 // site into "could not be opened".
-async function fetchPage(url: string, bodyTimeoutMs: number = PAGE_TIMEOUT_MS): Promise<Response> {
+interface PageResponse {
+  status: number;
+  headers: { get(name: string): string | null };
+  text(): Promise<string>;
+}
+
+/**
+ * One GET, connected to an address that has already been checked.
+ *
+ * `fetch` cannot be told which address to use, so the request is made with
+ * node:http(s) and a pinned lookup: whatever DNS says a second time cannot change
+ * where this connects. The Host header and the TLS server name still carry the
+ * real name, so the site answers normally.
+ */
+function requestPinned(url: string, pinned: PinnedAddress, bodyTimeoutMs: number): Promise<PageResponse> {
+  return new Promise((resolve, reject) => {
+    let target: URL;
+    try { target = new URL(url); } catch { reject(new Error("URL_INVALID")); return; }
+    const isHttps = target.protocol === "https:";
+    const transport = isHttps ? httpsRequest : httpRequest;
+    const request = transport({
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port || (isHttps ? 443 : 80),
+      path: `${target.pathname}${target.search}`,
+      method: "GET",
+      servername: isHttps ? target.hostname : undefined,
+      headers: {
+        Host: target.host,
+        "User-Agent": PAGE_USER_AGENT,
+        Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+        "Accept-Language": "fr,en;q=0.8",
+      },
+      // The pin: this is the only address the connection may use.
+      // Node asks with `all: true` when it is choosing between addresses, and
+      // wants an array in that case and a single address otherwise.
+      lookup: (_hostname: string, lookupOptions: any, callback: any) => {
+        if (lookupOptions && lookupOptions.all) {
+          callback(null, [{ address: pinned.address, family: pinned.family }]);
+        } else {
+          callback(null, pinned.address, pinned.family);
+        }
+      },
+    } as any, (response: any) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      response.on("data", (chunk: Buffer) => {
+        size += chunk.length;
+        if (size <= MAX_PAGE_BYTES) chunks.push(chunk);
+      });
+      response.on("end", () => {
+        const body = Buffer.concat(chunks).toString("utf8");
+        resolve({
+          status: response.statusCode ?? 0,
+          headers: { get: (name: string) => {
+            const value = response.headers[name.toLowerCase()];
+            return Array.isArray(value) ? value[0] ?? null : value ?? null;
+          } },
+          text: async () => body,
+        });
+      });
+      response.on("error", reject);
+    });
+    request.setTimeout(bodyTimeoutMs, () => {
+      request.destroy(Object.assign(new Error("PAGE_TIMEOUT"), { name: "AbortError" }));
+    });
+    request.on("error", reject);
+    request.end();
+  });
+}
+
+async function fetchPage(url: string, pinned: PinnedAddress, bodyTimeoutMs: number = PAGE_TIMEOUT_MS): Promise<PageResponse> {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), bodyTimeoutMs);
     try {
-      return await fetch(url, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": PAGE_USER_AGENT,
-          Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
-          "Accept-Language": "fr,en;q=0.8",
-        },
-      });
+      return await requestPinned(url, pinned, bodyTimeoutMs);
     } catch (error: any) {
       // A page that ran out of its budget will run out of it again. Retrying a
       // timeout doubles the wait for an answer we are not going to get, and the
       // person is watching the clock.
-      if (error?.name === "AbortError") {
-        clearTimeout(timer);
-        throw error;
-      }
+      if (error?.name === "AbortError" || error?.message === "PAGE_TIMEOUT") throw error;
       lastError = error;
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw lastError ?? new Error("PAGE_FETCH_FAILED");

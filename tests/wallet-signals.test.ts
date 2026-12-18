@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { detectWalletAddresses, firstWalletAddress } from '../src/lib/wallet.ts';
-import { brandInTitle, detectRemoteAccessSupport, detectWalletDemand, typosquatBrand } from '../signals.ts';
+import { brandInTitle, detectRemoteAccessSupport, detectWalletDemand, resolveOnceForTest, typosquatBrand } from '../signals.ts';
 import { isGovernmentBrand } from '../src/lib/government-brands.ts';
 import { matchScam } from '../src/lib/scam-taxonomy.ts';
 
@@ -75,4 +75,29 @@ test('a blocklist hit with no brand named is still phishing', () => {
   const category = matchScam([{ code: 'LISTED_BLOCKLIST', severity: 'high' }]);
   assert.ok(category);
   assert.equal(category.slug, 'phishing');
+});
+
+test('a host that changes its answer between lookups cannot reach a private address', async () => {
+  // The rebinding shape: the first answer is public, the second is loopback. The
+  // guard resolves once and the connection is pinned to what it validated, so the
+  // second answer is never asked for.
+  const answers = [
+    { address: '93.184.216.34', family: 4 },
+    { address: '127.0.0.1', family: 4 },
+  ];
+  let asked = 0;
+  const pinned = await resolveOnceForTest('rebind.example', async () => {
+    const answer = answers[Math.min(asked, answers.length - 1)];
+    asked += 1;
+    return [answer];
+  });
+  assert.equal(pinned?.address, '93.184.216.34');
+  assert.equal(asked, 1);
+});
+
+test('a first answer that is private is refused, whatever comes after it', async () => {
+  await assert.rejects(
+    resolveOnceForTest('rebind2.example', async () => [{ address: '10.1.2.3', family: 4 }]),
+    /BLOCKED_HOST/,
+  );
 });
