@@ -98,7 +98,10 @@ test('brand impersonation needs a whole label, not a substring', () => {
   assert.equal(typosquatBrand('paypal-login.example.ma'), 'paypal');
   assert.equal(typosquatBrand('secure-paypal.example.ma'), 'paypal');
   assert.equal(typosquatBrand('paypa1.example.ma'), 'paypal');
-  assert.equal(typosquatBrand('google.co.ma'), 'google');
+  // google.co.ma is one of Google's own country domains, so it is not an
+  // imitation; the lookalike beside it still is.
+  assert.equal(typosquatBrand('google.co.ma'), null);
+  assert.equal(typosquatBrand('google-login.co.ma'), 'google');
 });
 
 // ---------------------------------------------------------------------------

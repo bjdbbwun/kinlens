@@ -28,6 +28,23 @@ const WALLET_PATTERNS: { chain: WalletChain; pattern: RegExp }[] = [
  * and every legitimate project page carries them. This only says what is there;
  * what it means is decided next to the behaviour around it.
  */
+/**
+ * Every chain whose shape the string fits. Used to refuse a guess: an address
+ * that fits two shapes is reported as ambiguous rather than filed under whichever
+ * pattern happened to run first.
+ */
+export function chainsMatching(value: string): WalletChain[] {
+  const text = value.trim();
+  const chains: WalletChain[] = [];
+  for (const { chain, pattern } of WALLET_PATTERNS) {
+    const single = new RegExp(`^(?:${pattern.source})$`);
+    if (!single.test(text)) continue;
+    if (chain === "solana" && /[0OIl]/.test(text)) continue;
+    if (!chains.includes(chain)) chains.push(chain);
+  }
+  return chains;
+}
+
 export function detectWalletAddresses(text: string): WalletHit[] {
   const found: WalletHit[] = [];
   const seen = new Set<string>();

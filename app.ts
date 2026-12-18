@@ -43,6 +43,7 @@ function getSupabaseAdmin(): SupabaseClient {
 }
 
 import { checkMessage } from "./src/lib/message-check.js";
+import { chainsMatching } from "./src/lib/wallet.js";
 import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, registrableDomain, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
@@ -720,6 +721,25 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       // cannot. Saying "safe" or "dangerous" here would be a guess dressed as a
       // measurement.
       const pasted = String(content ?? "").trim();
+      // A bare address is judged on the whole string, not on a fragment of it, so
+      // a malformed address is reported as malformed rather than reclassified as
+      // another chain's shape.
+      const looksLikeAddress = /^[A-Za-z0-9]+$/.test(pasted) && pasted.length >= 20;
+      const chains = looksLikeAddress ? chainsMatching(pasted) : [];
+      if (looksLikeAddress && chains.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "That looks like a wallet address but its length or characters do not match any chain we know. Check for a missing or extra character.",
+        });
+      }
+      if (chains.length > 1) {
+        return res.json({
+          success: true,
+          scan: { id: "", contentType: "wallet", verdict: "unknown", threatType: "none", riskLevel: "medium", riskScore: null,
+            explanation: "WALLET_ADDRESS_AMBIGUOUS", processingStatus: "completed", processedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
+          evidence: { signals: [{ code: "WALLET_ADDRESS_AMBIGUOUS", severity: "info", params: { chains: chains.join(", ") } }], sourcesChecked: ["format"], sourcesFailed: [] },
+        });
+      }
       const wallet = firstWalletAddress(pasted);
       if (!wallet) {
         return res.status(400).json({ success: false, message: "That does not look like a wallet address." });
@@ -871,7 +891,14 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     }
     try {
       await assertPublicHost(hostname);
-    } catch {
+    } catch (error: any) {
+      const message = String(error?.message || "");
+      if (message.includes("HOST_NOT_RESOLVING")) {
+        return res.status(400).json({
+          success: false,
+          message: "That domain does not resolve to any address. A site that has been taken down cannot be checked, and a scam domain disappearing is itself a sign the scam was real.",
+        });
+      }
       return res.status(400).json({ success: false, message: "That address is not a public one, so it cannot be scanned." });
     }
     if (parsedUrl.username || parsedUrl.password) {

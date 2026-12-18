@@ -623,14 +623,58 @@ const COMMERCIAL_BRANDS = ["paypal", "amazon", "apple", "microsoft", "netflix", 
 const BRANDS = [...COMMERCIAL_BRANDS, ...Object.keys(GOVERNMENT_BRANDS)];
 
 const BRAND_HOSTS: Record<string, string[]> = {
-  paypal: ["paypal.com"], amazon: ["amazon.com"], apple: ["apple.com"], microsoft: ["microsoft.com"],
-  netflix: ["netflix.com"], google: ["google.com"], facebook: ["facebook.com"], whatsapp: ["whatsapp.com"],
-  instagram: ["instagram.com"], chase: ["chase.com"], bankofamerica: ["bankofamerica.com"],
-  wellsfargo: ["wellsfargo.com"], dhl: ["dhl.com"], fedex: ["fedex.com"], ups: ["ups.com"],
-  coinbase: ["coinbase.com"], binance: ["binance.com"], outlook: ["outlook.com"], icloud: ["icloud.com"],
-  dropbox: ["dropbox.com"], linkedin: ["linkedin.com"], stripe: ["stripe.com"], revolut: ["revolut.com"],
+  paypal: ["paypal.com", "paypal.co.uk", "paypal.de", "paypal.fr", "paypal.es", "paypal.it", "paypal.nl",
+    "paypal.ca", "paypal.com.au", "paypal.com.br", "paypal.com.mx", "paypal.me", "paypalobjects.com"],
+  netflix: ["netflix.com", "netflix.co.uk", "netflix.de", "netflix.fr", "netflix.es", "netflix.nl", "netflix.ca"],
+  instagram: ["instagram.com", "cdninstagram.com"],
+  wellsfargo: ["wellsfargo.com"],
+  coinbase: ["coinbase.com", "coinbase.co.uk", "coinbase.de", "pro.coinbase.com"],
+  // Country domains of the same brands. Without these, google.co.kr reads as an
+  // imitation of google.com, which is the worst kind of false positive we can
+  // produce: the person is told a real site is a scam.
+  google: ["google.com", "google.co.uk", "google.de", "google.fr", "google.es", "google.nl", "google.co.kr",
+    "google.co.jp", "google.ca", "google.com.au", "google.it", "google.be", "google.ch", "google.at",
+    "google.pt", "google.com.br", "google.com.mx", "google.co.ma", "google.ae", "google.co.in", "google.ru",
+    "google.com.tr", "google.se", "google.dk", "google.no", "google.fi", "google.pl", "google.ie"],
+  amazon: ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.fr", "amazon.es", "amazon.it", "amazon.nl",
+    "amazon.ca", "amazon.com.au", "amazon.co.jp", "amazon.in", "amazon.com.br", "amazon.com.mx", "amazon.ae",
+    "amazon.com.tr", "amazon.se", "amazon.pl", "amazon.sg", "amazon.eg", "amazon.sa"],
+  apple: ["apple.com", "apple.co.uk", "apple.de", "apple.fr", "apple.es", "apple.nl", "apple.ca", "apple.com.au",
+    "icloud.com", "appleid.apple.com", "me.com"],
+  microsoft: ["microsoft.com", "microsoftonline.com", "login.microsoftonline.com", "live.com", "office.com",
+    "office365.com", "outlook.com", "microsoft.co.uk", "microsoft.de", "microsoft.fr", "microsoft.es",
+    "microsoft.nl", "windows.com", "azure.com", "bing.com", "msn.com", "xbox.com", "sharepoint.com"],
+  facebook: ["facebook.com", "fb.com", "fbcdn.net", "facebook.co.uk", "facebook.de", "facebook.fr"],
+  whatsapp: ["whatsapp.com", "wa.me", "whatsapp.net"],
+  chase: ["chase.com", "jpmorgan.com", "jpmorganchase.com"],
+  bankofamerica: ["bankofamerica.com", "bofa.com"],
+  dhl: ["dhl.com", "dhl.de", "dhl.co.uk", "dhl.fr", "dhl.nl"],
+  fedex: ["fedex.com", "fedex.co.uk"],
+  ups: ["ups.com", "ups.co.uk"],
+  binance: ["binance.com", "binance.us", "binance.co.uk"],
+  outlook: ["outlook.com", "outlook.office.com", "outlook.office365.com"],
+  icloud: ["icloud.com", "icloud.com.cn"],
+  linkedin: ["linkedin.com", "licdn.com"],
+  stripe: ["stripe.com", "stripe.network"],
+  revolut: ["revolut.com", "revolut.me"],
   ...GOVERNMENT_BRANDS,
 };
+
+/**
+ * True when the host belongs to a brand we list, including its country domains
+ * and the sign-in hosts its provider really uses. This is the guard that keeps a
+ * wrong feed entry from condemning a real site.
+ */
+export function isBrandOwnedHost(host: string): string | null {
+  const hostname = host.toLowerCase().replace(/\.$/, "");
+  const registrable = registrableDomain(hostname);
+  for (const [brand, owned] of Object.entries(BRAND_HOSTS)) {
+    for (const domain of owned) {
+      if (hostname === domain || hostname.endsWith("." + domain) || registrable === domain) return brand;
+    }
+  }
+  return null;
+}
 
 
 
@@ -801,10 +845,16 @@ export async function assertPublicHost(
   let addresses: { address: string; family?: number }[];
   try {
     addresses = await resolver(host);
-  } catch {
-    throw new Error("BLOCKED_HOST");
+  } catch (error: any) {
+    // A name that does not resolve is not a private address and the person
+    // deserves the difference: a scam domain that has been taken down is
+    // evidence the scam existed, not a refusal.
+    const code = error?.code === "ENOTFOUND" || error?.code === "ENODATA" || error?.code === "EAI_AGAIN"
+      ? "HOST_NOT_RESOLVING"
+      : "BLOCKED_HOST";
+    throw new Error(code);
   }
-  if (addresses.length === 0) throw new Error("BLOCKED_HOST");
+  if (addresses.length === 0) throw new Error("HOST_NOT_RESOLVING");
   if (addresses.some((entry) => isPrivateAddress(entry.address))) throw new Error("BLOCKED_HOST");
   const chosen = addresses[0];
   return { address: chosen.address, family: chosen.family ?? (chosen.address.includes(":") ? 6 : 4) };
@@ -1067,6 +1117,25 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     sourcesFailed.push("urlhaus");
   }
 
+  // 1b. A feed entry against a domain we know a brand owns is a feed error, not
+  // evidence. Google's own Korean domain was in our feed and the engine called it
+  // a scam at full score. A feed that is wrong about Google will be wrong about
+  // other things, so this is checked before the blocklist is allowed to count.
+  const ownedBrand = isBrandOwnedHost(host);
+  let feedWasWrong = false;
+  if (ownedBrand) {
+    for (let index = signals.length - 1; index >= 0; index--) {
+      if (signals[index].code === "LISTED_BLOCKLIST") {
+        signals.splice(index, 1);
+        feedWasWrong = true;
+        console.error(`[Sussbury Feed Error] blocklist listed ${host}, which belongs to ${ownedBrand}`);
+      }
+    }
+    if (feedWasWrong) {
+      signals.push({ code: "FEED_ERROR_BRAND_OWNED", severity: "info", params: { brand: ownedBrand } });
+    }
+  }
+
   // 2. Domain age --------------------------------------------------------
   if (options.domainAgeDays === null) {
     signals.push({ code: "DOMAIN_AGE_UNKNOWN", severity: "info" });
@@ -1077,7 +1146,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   }
 
   // 3. Typosquatting -----------------------------------------------------
-  const brand = typosquatBrand(host);
+  const brand = ownedBrand ? null : typosquatBrand(host);
   if (brand) signals.push({ code: "BRAND_IMPERSONATION", severity: "high", params: { brand } });
   // The Moroccan list, on the host itself: a page with no title still has a
   // domain name, and attijariwafabank.cn is copying a bank whatever it serves.
@@ -1109,7 +1178,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     certificateFacts(host),
     nameserversOf(domain),
   ]);
-  if (page.redirects.length >= 3) {
+  if (page.redirects.length >= 3 && !ownedBrand) {
     signals.push({ code: "MANY_REDIRECTS", severity: "medium", params: { count: page.redirects.length } });
   }
   // A hop through a shortener, or a redirect that lands on a free host, is how a
@@ -1125,7 +1194,10 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
   if (freeHostHop && freeHostHop !== host) {
     signals.push({ code: "REDIRECT_TO_FREE_HOST", severity: "medium", params: { host: registrableDomain(freeHostHop) } });
   }
-  if (certificate.validFromDays !== null && certificate.validFromDays <= 30) {
+  // A brand's own domain renews its certificate and redirects across its own
+  // hosts as a matter of routine. Those two say nothing about a site we already
+  // know the brand owns, so they are not counted against it.
+  if (!ownedBrand && certificate.validFromDays !== null && certificate.validFromDays <= 30) {
     signals.push({
       code: "CERT_AGE_NEW",
       severity: "medium",
@@ -1133,7 +1205,7 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
     });
   }
   const disposableNs = nameservers.find((ns) => DISPOSABLE_NS.some((provider) => ns.includes(provider)));
-  if (page.crossDomainRedirect) {
+  if (page.crossDomainRedirect && !ownedBrand) {
     signals.push({ code: "CROSS_DOMAIN_REDIRECT", severity: "medium", params: { count: page.redirects.length } });
   }
   if (page.tlsValid === false) {
