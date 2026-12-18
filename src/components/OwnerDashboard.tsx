@@ -506,12 +506,13 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
 
   if (state === 'forbidden') return null;
 
-  const surface = 'rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5';
+  const surface = 'rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-4 sm:p-5';
   // One focal surface, one step lighter than the cards around it, so the eye
   // has somewhere to land. A surface change, not a colour fill.
-  const focal = 'rounded-2xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface-raised)] p-5';
+  const focal = 'rounded-2xl border border-[var(--sussbury-accent)]/35 bg-[var(--sussbury-accent)]/10 p-4 sm:p-5';
   const muted = 'text-[var(--sussbury-text-muted)]';
-  const sub = 'mt-0.5 text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]';
+  const sub = 'text-[11px] leading-relaxed text-[var(--sussbury-text-muted)]';
+  const cardHead = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5';
 
   const rows = data?.daily ?? [];
   const activeDays = rows.filter((row) => row.dangerous + row.safe + row.unknown + row.suspicious > 0).length;
@@ -576,13 +577,13 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
         <>
           <div className="grid gap-3 md:grid-cols-12">
             <section className={`${focal} md:col-span-5`} aria-label={copy.danger}>
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="text-xs text-[var(--sussbury-text)]">{copy.danger}</p>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] tabular-nums ${
                     direction.delta === null
-                      ? 'border-[var(--sussbury-border)] text-[var(--sussbury-text-muted)]'
-                      : 'border-[var(--sussbury-accent)]/40 text-[var(--sussbury-accent)]'
+                      ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'
+                      : 'border-transparent bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]'
                   }`}
                 >
                   {direction.delta === null
@@ -590,24 +591,26 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                     : `${direction.word} ${Math.abs(direction.delta)}% · ${copy.vs.replace('{days}', String(Math.floor(rows.length / 2)))}`}
                 </span>
               </div>
-              <p className="mt-2 text-4xl tabular-nums text-[var(--sussbury-text)]">{percent(totals.dangerous, totals.all)}</p>
-              <p className={sub}>{copy.dangerSub}</p>
-              <p className={`mt-2 text-[11px] tabular-nums ${muted}`}>
+              <p className="mt-1 text-4xl tabular-nums text-[var(--sussbury-text)]">{percent(totals.dangerous, totals.all)}</p>
+              <p className={`mt-0.5 ${sub}`}>{copy.dangerSub}</p>
+              <p className={`mt-1.5 text-[11px] tabular-nums ${muted}`}>
                 {activeDays === 0 ? copy.noActivity : copy.perDay.replace('{n}', grouped(averagePerActiveDay))}
               </p>
             </section>
 
             <section className={`${surface} md:col-span-7`} aria-label={copy.checks}>
-              <p className="text-xs text-[var(--sussbury-text)]">{copy.checks}</p>
-              <p className="mt-2 text-4xl tabular-nums text-[var(--sussbury-text)]">{grouped(totals.all)}</p>
-              <p className={sub}>{copy.checksSub}</p>
-              <p className={`mt-2 text-[11px] tabular-nums ${muted}`}>
+              <div className={cardHead}>
+                <p className="text-xs text-[var(--sussbury-text)]">{copy.checks}</p>
+                <p className={sub}>{copy.checksSub}</p>
+              </div>
+              <p className="mt-1 text-4xl tabular-nums text-[var(--sussbury-text)]">{grouped(totals.all)}</p>
+              <p className={`mt-1 text-[11px] tabular-nums ${muted}`}>
                 {copy.activity.replace('{n}', grouped(activeDays)).replace('{total}', grouped(rows.length))}
               </p>
             </section>
 
             <section className={`${surface} md:col-span-12`} aria-label={copy.chartTitle}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className={cardHead}>
                 <p className="text-xs text-[var(--sussbury-text)]">{copy.chartTitle}</p>
                 <p className={`text-[11px] ${muted}`}>{copy.chartSub}</p>
               </div>
@@ -624,12 +627,14 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
             </section>
 
             <section className={`${surface} md:col-span-7`} aria-label={copy.brands}>
-              <p className="text-xs text-[var(--sussbury-text)]">{copy.brands}</p>
-              <p className={sub}>{copy.brandsSub}</p>
+              <div className={cardHead}>
+                <p className="text-xs text-[var(--sussbury-text)]">{copy.brands}</p>
+                <p className={sub}>{copy.brandsSub}</p>
+              </div>
               {data.brands.length === 0 ? (
                 <p className={`mt-3 text-sm ${muted}`}>{copy.emptyBrands}</p>
               ) : (
-                <ul className="mt-3 space-y-1">
+                <ul className="mt-2 space-y-0.5">
                   {data.brands.map((row) => (
                     <li key={row.brand}>
                       <button
@@ -646,10 +651,12 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
             </section>
 
             <section className={`${surface} md:col-span-5`} aria-label={copy.reports}>
-              <p className="text-xs text-[var(--sussbury-text)]">{copy.reports}</p>
-              <p className={sub}>{copy.reportsSub}</p>
+              <div className={cardHead}>
+                <p className="text-xs text-[var(--sussbury-text)]">{copy.reports}</p>
+                <p className={sub}>{copy.reportsSub}</p>
+              </div>
               {reportsTotal === 0 && data.targets.length === 0 ? (
-                <div className="mt-3">
+                <div className="mt-2">
                   <p className={`text-sm leading-relaxed ${muted}`}>{copy.reportsEmpty}</p>
                   {onGoToCheck && (
                     <button onClick={onGoToCheck} className="mt-3 text-sm text-[var(--sussbury-accent)] underline">
@@ -659,9 +666,9 @@ export function OwnerDashboard({ language, dark, onGoToCheck }: Props) {
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-2xl tabular-nums text-[var(--sussbury-text)]">{grouped(reportsTotal)}</p>
+                  <p className="mt-1 text-2xl tabular-nums text-[var(--sussbury-text)]">{grouped(reportsTotal)}</p>
                   {data.targets.length > 0 && (
-                    <ul className="mt-3 space-y-1">
+                    <ul className="mt-2 space-y-0.5">
                       {data.targets.slice(0, 5).map((row) => (
                         <li key={`${row.kind}-${row.value}`} className="flex items-center justify-between gap-3 text-sm">
                           <span className="truncate text-[var(--sussbury-text)]">{row.value}</span>
