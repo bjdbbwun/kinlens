@@ -35,6 +35,8 @@ const TEMPLATES: Record<Lang, Record<string, string>> = {
     PROOF_CRYPTO_PAYMENT: 'It asks for crypto to be sent to the address it shows.',
     CONTENT_FORM_OFFSITE_BRAND: 'The form on this page sends what you type to {host}, which is neither this site nor the brand it names.',
     CONTENT_FORM_OFFSITE: 'The form on this page sends what you type to {host}, a different site.',
+    HTTPS_DOWNGRADE: 'Opening it went from an encrypted connection to an unencrypted one on the same site.',
+    HTTPS_DOWNGRADE_OFFSITE: 'Opening it went from an encrypted connection to an unencrypted one on {host}.',
     OWNED_DOMAIN_NOT_READ: 'This is the brand’s own domain. The page could not be read today, and the ownership is the evidence.',
     CERT_AGE_NEW: 'The security certificate for this site was issued {days} days ago ({issuer}).',
     REDIRECT_THROUGH_SHORTENER: 'Opening it went through a link shortener ({host}), which hides where it leads.',

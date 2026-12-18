@@ -1162,11 +1162,38 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
 
   // 4. Redirects, TLS, page content --------------------------------------
   const domain = registrableDomain(host);
-  const [page, certificate, nameservers] = await Promise.all([
+  let [page, certificate, nameservers] = await Promise.all([
     inspectPage(url, { bodyTimeoutMs: PAGE_BODY_BUDGET_MS }),
     certificateFacts(host),
     nameserversOf(domain),
   ]);
+  // An https attempt that fails is not the end. A site that serves only over http
+  // is exactly the kind of site worth judging, and "no HTTPS at all" is a finding
+  // rather than a reason to give up. The http scan keeps that finding.
+  if (!page.reached && url.toLowerCase().startsWith("https:")) {
+    const plain = `http://${url.slice("https://".length)}`;
+    const fallback = await inspectPage(plain, { bodyTimeoutMs: PAGE_BODY_BUDGET_MS });
+    if (fallback.reached) {
+      page = fallback;
+      signals.push({ code: "NO_HTTPS", severity: "medium", params: { served: "http only" } });
+    }
+  }
+  // A downgrade inside the chain is its own finding, and a stronger one when it
+  // lands on a different host.
+  const chain = [url, ...page.redirects];
+  for (let hop = 1; hop < chain.length; hop++) {
+    const before = chain[hop - 1];
+    const after = chain[hop];
+    if (before.startsWith("https:") && after.startsWith("http:")) {
+      let sameHost = false;
+      try { sameHost = new URL(before).hostname === new URL(after).hostname; } catch {}
+      signals.push({
+        code: sameHost ? "HTTPS_DOWNGRADE" : "HTTPS_DOWNGRADE_OFFSITE",
+        severity: sameHost ? "medium" : "high",
+        params: { host: (() => { try { return new URL(after).hostname; } catch { return after; } })() },
+      });
+    }
+  }
   if (page.redirects.length >= 3 && !ownedBrand) {
     signals.push({ code: "MANY_REDIRECTS", severity: "medium", params: { count: page.redirects.length } });
   }
