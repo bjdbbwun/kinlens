@@ -162,7 +162,7 @@ export const translations: Record<string, any> = {
     classificationSafe: "آمن"
   },
   Spanish: {
-    tagline: "Terminal de Inteligencia de Ciberseguridad // v1.1.0",
+    tagline: "Protección digital sencilla para ti y tu familia.",
     slogan: "Tu escudo digital en un mundo incierto",
     engine: "Motor de Análisis de Texto Seguro",
     scanner: "Escáner",
@@ -239,7 +239,7 @@ export const translations: Record<string, any> = {
     classificationSafe: "Seguro"
   },
   French: {
-    tagline: "Terminal d'Intelligence en Cybersécurité // v1.1.0",
+    tagline: "Une protection numérique simple, pour vous et votre famille.",
     slogan: "Votre bouclier numérique dans un monde incertain",
     engine: "Moteur d'Analyse de Texte Sécurisé",
     scanner: "Scanner",
@@ -316,7 +316,7 @@ export const translations: Record<string, any> = {
     classificationSafe: "Sûr"
   },
   German: {
-    tagline: "Cybersicherheits-Intelligenz-Terminal // v1.1.0",
+    tagline: "Einfacher digitaler Schutz für Sie und Ihre Familie.",
     slogan: "Ihr digitaler Schutzschild in einer unsicheren Welt",
     engine: "Sichere Textanalyse-Engine",
     scanner: "Scanner",
@@ -393,7 +393,7 @@ export const translations: Record<string, any> = {
     classificationSafe: "Sicher"
   },
   Dutch: {
-    tagline: "Cybersecurity Intelligentie Terminal // v1.1.0",
+    tagline: "Eenvoudige digitale bescherming voor jou en je gezin.",
     slogan: "Uw digitale schild in een onzekere wereld",
     engine: "Veilige Tekstanalyse-Engine",
     scanner: "Scanner",

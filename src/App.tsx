@@ -813,7 +813,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'bg-[#06080A] text-white' : 'bg-slate-50 text-slate-900'}`}
+      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[#06080A] text-white' : 'bg-slate-50 text-slate-900'}`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[#06080A]/90' : 'border-slate-200 bg-white/90'}`}>

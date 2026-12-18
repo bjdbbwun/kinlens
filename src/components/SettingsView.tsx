@@ -36,7 +36,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
         <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
           {language === 'Arabic' ? 'الإعدادات' : 'Settings'}
         </h2>
-        <p className="text-slate-500 mt-2">
+        <p className="text-slate-500 dark:text-slate-400 mt-2">
           {language === 'Arabic' ? 'إدارة تفضيلات حسابك وتطبيقك' : 'Manage your account and application preferences'}
         </p>
       </header>
