@@ -56,3 +56,17 @@ html, body {
 :lang(ar), [dir="rtl"], .font-cairo {
   font-family: var(--sussbury-font-ar);
 }
+
+/* Light theme. The tokens name the two steps that change on a light ground:
+   the accent goes darker and the text goes near-black. The ground and surface
+   values are not in the token file, so they are set here and nowhere else. */
+:root.light, .light {
+  --sussbury-ground: #F7F6F3;
+  --sussbury-surface: #FFFFFF;
+  --sussbury-accent: var(--sussbury-accent-on-light);
+  --sussbury-text: var(--sussbury-text-on-light);
+  --sussbury-text-muted: var(--sussbury-text-muted-on-light);
+  --sussbury-border: #E3E0DA;
+}
+
+html.light body { background: var(--sussbury-ground); color: var(--sussbury-text); }

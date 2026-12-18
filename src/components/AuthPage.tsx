@@ -28,7 +28,7 @@ const SussburyLogo = ({ className = "" }: { className?: string }) => (
   <div className={`flex items-center gap-3 ${className}`}>
     {/* The scaffold pointed this at /image_0.png, which was never in the repo. */}
     <ShieldCheck className="w-8 h-8 text-[var(--sussbury-accent)]" />
-    <h1 className="text-[28px] font-normal tracking-[-0.5px] bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-transparent select-none">
+    <h1 className="text-[28px] font-normal tracking-[-0.5px] text-[var(--sussbury-accent)] select-none">
       Sussbury
     </h1>
   </div>
@@ -164,7 +164,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         {/* Phones: the mark and the name sit small above the form */}
         <div className="mb-5 flex items-center gap-2.5 lg:hidden">
           <ShieldCheck className="h-5 w-5 text-[var(--sussbury-accent)]" />
-          <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[19px] font-normal tracking-[-0.3px] text-transparent">
+          <span className="select-none bg-gradient-to-r from-[var(--sussbury-accent)] to-[var(--sussbury-accent)] bg-clip-text text-[19px] font-normal tracking-[-0.3px] text-transparent">
             Sussbury
           </span>
         </div>
@@ -173,7 +173,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         <aside className="hidden lg:block">
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-8 w-8 text-[var(--sussbury-accent)]" />
-            <span className="select-none bg-gradient-to-r from-[#0070f3] to-[#00d4ff] bg-clip-text text-[28px] font-normal tracking-[-0.5px] text-transparent">
+            <span className="select-none bg-gradient-to-r from-[var(--sussbury-accent)] to-[var(--sussbury-accent)] bg-clip-text text-[28px] font-normal tracking-[-0.5px] text-transparent">
               Sussbury
             </span>
           </div>
@@ -188,12 +188,20 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
         </aside>
 
         <section className="w-full">
-          <div className="w-full rounded-[22px] border border-[#2a2f4a] bg-[#1a1f3a] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] sm:p-7">
+          {/* The stacked lockup with the chosen tagline sits here, above the
+              form, where the promise matters most. */}
+          <div className="mb-6 flex flex-col items-center text-center">
+            <img src="/brand/stacked-dark.svg" alt="Sussbury" width={196} height={196} className="h-auto w-[196px] select-none" />
+            <p dir="rtl" className="mt-3 text-sm text-[var(--sussbury-text-muted)]" style={{ fontFamily: 'var(--sussbury-font-ar)' }}>
+              شوف قبل ما تثق
+            </p>
+          </div>
+          <div className="w-full rounded-[22px] border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-5 sm:p-7">
             <div className="mb-5">
               <h1 className="text-[23px] font-normal leading-tight tracking-tight text-[var(--sussbury-text)]">
                 {isLogin ? (isRtl ? 'تسجيل الدخول' : 'Sign in') : (isRtl ? 'إنشاء حساب' : 'Create account')}
               </h1>
-              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[#5a5f7a]">
+              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-[var(--sussbury-text-muted)]">
                 {isLogin
                   ? (isRtl ? 'ببريدك الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'With your email, or continue with Google or Apple.')
                   : (isRtl ? 'أنشئ حسابك بالبريد الإلكتروني، أو تابع باستخدام Google أو Apple.' : 'Create your account with email, or continue with Google or Apple.')}
@@ -213,13 +221,13 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   <div className="relative group">
                     <input
                       type="text"
-                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !fullName ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !fullName ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                       placeholder={isRtl ? 'الاسم الكامل' : 'Full Name'}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                     />
-                    <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#1a1f3a] flex items-center justify-center`}>
-                      <User className="w-[18px] h-[18px] text-[#5a5f7a]" />
+                    <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center`}>
+                      <User className="w-[18px] h-[18px] text-[var(--sussbury-text-muted)]" />
                     </div>
                   </div>
 
@@ -227,22 +235,22 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     <button
                       type="button"
                       onClick={() => setRole('guardian')}
-                      className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'guardian' ? 'border-[#0070f3] bg-[#0070f3]/10' : 'border-[#2a2f4a] bg-[#131832] opacity-60 hover:opacity-100 hover:border-[#00d4ff]/50'}`}
+                      className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'guardian' ? 'border-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] opacity-60 hover:opacity-100 hover:border-[var(--sussbury-accent)]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[#0070f3] text-[var(--sussbury-text)] shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'guardian' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-text)] shadow-lg shadow-none' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
                         <Shield className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'حارس' : 'Guardian'}</span>
+                      <span className="text-xs font-normal text-[var(--sussbury-text)]">{isRtl ? 'حارس' : 'Guardian'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setRole('senior')}
-                      className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'senior' ? 'border-[#0070f3] bg-[#0070f3]/10' : 'border-[#2a2f4a] bg-[#131832] opacity-60 hover:opacity-100 hover:border-[#00d4ff]/50'}`}
+                      className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all ${role === 'senior' ? 'border-[var(--sussbury-accent)] bg-[var(--sussbury-accent)]/10' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] opacity-60 hover:opacity-100 hover:border-[var(--sussbury-accent)]/50'}`}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[#0070f3] text-[var(--sussbury-text)] shadow-lg shadow-[#0070f3]/20' : 'bg-[#1a1f3a] text-[#5a5f7a]'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === 'senior' ? 'bg-[var(--sussbury-accent)] text-[var(--sussbury-text)] shadow-lg shadow-none' : 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)]'}`}>
                         <User className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-normal text-[#e0e0e0]">{isRtl ? 'أحد كبار السن' : 'Senior'}</span>
+                      <span className="text-xs font-normal text-[var(--sussbury-text)]">{isRtl ? 'أحد كبار السن' : 'Senior'}</span>
                     </button>
                   </div>
                 </motion.div>
@@ -252,13 +260,13 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             <div className="relative group">
               <input
                 type="email"
-                className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !email ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !email ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                 placeholder={isRtl ? 'البريد الإلكتروني' : 'Email address'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#1a1f3a] flex items-center justify-center`}>
-                <Mail className="w-[18px] h-[18px] text-[#5a5f7a]" />
+              <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center`}>
+                <Mail className="w-[18px] h-[18px] text-[var(--sussbury-text-muted)]" />
               </div>
             </div>
 
@@ -266,18 +274,18 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               <div className="relative group">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !password ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                  className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !password ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-12 text-right' : 'pl-12 pr-12'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                   placeholder={isRtl ? 'كلمة المرور' : 'Password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#1a1f3a] flex items-center justify-center`}>
-                  <Lock className="w-[18px] h-[18px] text-[#5a5f7a]" />
+                <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center`}>
+                  <Lock className="w-[18px] h-[18px] text-[var(--sussbury-text-muted)]" />
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className={`absolute top-[8px] ${isRtl ? 'left-[8px]' : 'right-[8px]'} w-[36px] h-[36px] rounded-full flex items-center justify-center text-[#5a5f7a] hover:text-[#00d4ff] transition-colors`}
+                  className={`absolute top-[8px] ${isRtl ? 'left-[8px]' : 'right-[8px]'} w-[36px] h-[36px] rounded-full flex items-center justify-center text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-accent)] transition-colors`}
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -303,13 +311,13 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   <div className="relative group">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      className={`w-full h-[52px] rounded-[26px] bg-[#131832] border ${error && !confirmPassword ? 'border-red-500/50' : 'border-[#2a2f4a]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                      className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border ${error && !confirmPassword ? 'border-red-500/50' : 'border-[var(--sussbury-border)]'} ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                       placeholder={isRtl ? 'تأكيد كلمة المرور' : 'Confirm Password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                     />
-                    <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#1a1f3a] flex items-center justify-center`}>
-                      <Lock className="w-[18px] h-[18px] text-[#5a5f7a]" />
+                    <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center`}>
+                      <Lock className="w-[18px] h-[18px] text-[var(--sussbury-text-muted)]" />
                     </div>
                   </div>
 
@@ -317,15 +325,15 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     <button
                       type="button"
                       onClick={() => setAgreedToTerms(!agreedToTerms)}
-                      className={`shrink-0 w-6 h-6 rounded-full border-2 transition-all flex items-center justify-center ${agreedToTerms ? 'bg-[#0070f3] border-[#0070f3]' : 'bg-[#131832] border-[#2a2f4a]'}`}
+                      className={`shrink-0 w-6 h-6 rounded-full border-2 transition-all flex items-center justify-center ${agreedToTerms ? 'bg-[var(--sussbury-accent)] border-[var(--sussbury-accent)]' : 'bg-[var(--sussbury-surface)] border-[var(--sussbury-border)]'}`}
                     >
                       {agreedToTerms && <CheckCircle2 className="w-4 h-4 text-[var(--sussbury-text)]" />}
                     </button>
-                    <span className="text-[14px] text-[#5a5f7a] leading-snug">
+                    <span className="text-[14px] text-[var(--sussbury-text-muted)] leading-snug">
                       {isRtl ? 'أوافق على ' : 'I agree to the '}
-                      <a href="#" className="text-[#00d4ff] font-normal hover:underline" target="_blank">{isRtl ? 'الشروط والأحكام' : 'Terms of Service'}</a>
+                      <a href="#" className="text-[var(--sussbury-accent)] font-normal hover:underline" target="_blank">{isRtl ? 'الشروط والأحكام' : 'Terms of Service'}</a>
                       {isRtl ? ' و ' : ' and '}
-                      <a href="#" className="text-[#00d4ff] font-normal hover:underline" target="_blank">{isRtl ? 'سياسة الخصوصية' : 'Privacy Policy'}</a>
+                      <a href="#" className="text-[var(--sussbury-accent)] font-normal hover:underline" target="_blank">{isRtl ? 'سياسة الخصوصية' : 'Privacy Policy'}</a>
                     </span>
                   </div>
                 </motion.div>
@@ -337,7 +345,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                 <button 
                   type="button"
                   onClick={() => setShowForgotModal(true)}
-                  className="text-sm font-normal text-[#00d4ff] hover:underline"
+                  className="text-sm font-normal text-[var(--sussbury-accent)] hover:underline"
                 >
                   {isRtl ? 'نسيت كلمة المرور؟' : 'Forgot Password?'}
                 </button>
@@ -361,7 +369,7 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
             <button
               type="submit"
               disabled={isLoading || (!isLogin && !agreedToTerms)}
-              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[#2a2f4a] text-[#5a5f7a] cursor-not-allowed' : 'bg-[#0070f3] hover:bg-[#0056b3] active:scale-95'} text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center `}
+              className={`w-full h-[52px] rounded-[26px] ${isLoading || (!isLogin && !agreedToTerms) ? 'bg-[var(--sussbury-surface)] text-[var(--sussbury-text-muted)] cursor-not-allowed' : 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)] hover:brightness-105 active:scale-95'} font-normal text-base transition-all flex items-center justify-center`}
               onClick={(e) => {
                 if (!isLogin && !agreedToTerms) {
                   e.preventDefault();
@@ -379,9 +387,9 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
 
             <div className="relative my-6 flex items-center justify-center">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#2a2f4a]" />
+                <div className="w-full border-t border-[var(--sussbury-border)]" />
               </div>
-              <span className="relative bg-[#1a1f3a] px-3 text-[10px] font-normal tracking-[0.18em] text-[#5a5f7a]">
+              <span className="relative bg-[var(--sussbury-surface)] px-3 text-[10px] font-normal tracking-[0.18em] text-[var(--sussbury-text-muted)]">
                 {isRtl ? 'أو تابع باستخدام' : 'Or continue with'}
               </span>
             </div>
@@ -393,26 +401,26 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   type="button"
                   onClick={() => handleOAuth('google')}
                   aria-label="Continue with Google"
-                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] transition-all hover:scale-105 hover:border-[var(--sussbury-accent)]"
                 >
                   <span className="transition-transform group-active:scale-90">
                     <GoogleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-normal tracking-tight text-[#e0e0e0]">Google</span>
+                <span className="text-[11px] font-normal tracking-tight text-[var(--sussbury-text)]">Google</span>
               </div>
               <div className="flex flex-col items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleOAuth('apple')}
                   aria-label="Continue with Apple"
-                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#2a2f4a] bg-[#131832] transition-all hover:scale-105 hover:border-[#00d4ff]"
+                  className="group flex h-12 w-12 items-center justify-center rounded-full border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] transition-all hover:scale-105 hover:border-[var(--sussbury-accent)]"
                 >
                   <span className="transition-transform group-active:scale-95">
                     <AppleIcon />
                   </span>
                 </button>
-                <span className="text-[11px] font-normal tracking-tight text-[#e0e0e0]">Apple</span>
+                <span className="text-[11px] font-normal tracking-tight text-[var(--sussbury-text)]">Apple</span>
               </div>
             </div>
             <div className="mt-6 text-center">
@@ -422,17 +430,17 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                   setIsLogin(!isLogin);
                   setError(null);
                 }}
-                className="text-[13px] font-normal text-[#5a5f7a]"
+                className="text-[13px] font-normal text-[var(--sussbury-text-muted)]"
               >
                 {isLogin ? (
                   <>
                     {isRtl ? 'ليس لديك حساب؟ ' : "Don't have an account? "}
-                    <span className="font-normal text-[#00d4ff] hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
+                    <span className="font-normal text-[var(--sussbury-accent)] hover:underline">{isRtl ? 'إنشاء حساب جديد' : 'Sign Up'}</span>
                   </>
                 ) : (
                   <>
                     {isRtl ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
-                    <span className="font-normal text-[#00d4ff] hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
+                    <span className="font-normal text-[var(--sussbury-accent)] hover:underline">{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
                   </>
                 )}
               </button>
@@ -454,23 +462,23 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-[420px] bg-[#1a1f3a] border border-[#00d4ff]/15 rounded-[24px] p-8 md:p-10 shadow-2xl relative"
+              className="w-full max-w-[420px] bg-[var(--sussbury-surface)] border border-[var(--sussbury-accent)]/15 rounded-[24px] p-8 md:p-10 shadow-2xl relative"
             >
               <button 
                 onClick={() => setShowForgotModal(false)}
-                className="absolute top-6 right-6 w-9 h-9 rounded-full bg-[#131832] flex items-center justify-center text-[#5a5f7a] hover:text-[#00d4ff] transition-colors"
+                className="absolute top-6 right-6 w-9 h-9 rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-accent)] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div className="text-center space-y-4 mb-8">
-                <div className="w-16 h-16 bg-[#0070f3]/10 rounded-full flex items-center justify-center mx-auto">
-                  <Lock className="w-8 h-8 text-[#0070f3]" />
+                <div className="w-16 h-16 bg-[var(--sussbury-accent)]/10 rounded-full flex items-center justify-center mx-auto">
+                  <Lock className="w-8 h-8 text-[var(--sussbury-accent)]" />
                 </div>
                 <h3 className="text-2xl font-normal text-[var(--sussbury-text)]">
                   {isRtl ? 'استعادة كلمة المرور' : 'Reset Password'}
                 </h3>
-                <p className="text-[#5a5f7a] text-sm font-normal">
+                <p className="text-[var(--sussbury-text-muted)] text-sm font-normal">
                   {isRtl ? 'أدخل بريدك الإلكتروني وسنرسل لك رابط استعادة كلمة المرور' : "Enter your email and we'll send you a reset link"}
                 </p>
               </div>
@@ -478,13 +486,13 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
               <div className="relative group mb-6">
                 <input
                   type="email"
-                  className={`w-full h-[52px] rounded-[26px] bg-[#131832] border border-[#2a2f4a] ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[#e0e0e0] placeholder-[#5a5f7a] focus:outline-none focus:border-[#00d4ff] focus:ring-[3px] focus:ring-[#00d4ff]/10 transition-all`}
+                  className={`w-full h-[52px] rounded-[26px] bg-[var(--sussbury-surface)] border border-[var(--sussbury-border)] ${isRtl ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4'} text-[15px] font-normal text-[var(--sussbury-text)] placeholder-[var(--sussbury-text-muted)] focus:outline-none focus:border-[var(--sussbury-accent)] focus:ring-[3px] focus:ring-[var(--sussbury-accent)]/10 transition-all`}
                   placeholder={isRtl ? 'البريد الإلكتروني' : 'Email address'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
-                <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[#1a1f3a] flex items-center justify-center`}>
-                  <Mail className="w-[18px] h-[18px] text-[#5a5f7a]" />
+                <div className={`absolute top-[7px] ${isRtl ? 'right-[7px]' : 'left-[7px]'} w-[38px] h-[38px] rounded-full bg-[var(--sussbury-surface)] flex items-center justify-center`}>
+                  <Mail className="w-[18px] h-[18px] text-[var(--sussbury-text-muted)]" />
                 </div>
               </div>
 
@@ -504,14 +512,14 @@ export const AuthPage = ({ language, onSuccess }: AuthPageProps) => {
                     setIsLoading(false);
                   }
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-[#0070f3] hover:bg-[#0056b3] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-[#0070f3]/10 flex items-center justify-center"
+                className="w-full h-[52px] rounded-[26px] bg-[var(--sussbury-accent)] hover:bg-[#0056b3] text-[var(--sussbury-text)] font-normal text-base transition-all shadow-xl shadow-none flex items-center justify-center"
               >
                 {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : (isRtl ? 'إرسال رابط الاستعادة' : 'Send Reset Link')}
               </button>
               
               <button 
                 onClick={() => setShowForgotModal(false)}
-                className="w-full mt-4 text-sm font-normal text-[#5a5f7a] hover:text-[#00d4ff]"
+                className="w-full mt-4 text-sm font-normal text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-accent)]"
               >
                 {isRtl ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
               </button>

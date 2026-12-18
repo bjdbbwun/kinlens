@@ -657,8 +657,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           </div>
           <button
             type="submit"
-            disabled={isChecking || !url.trim()}
-            className="rounded-2xl bg-[var(--sussbury-accent)] px-7 py-4 text-xs font-normal text-black transition hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
+            disabled={isChecking}
+            className="rounded-2xl bg-[var(--sussbury-accent)] px-7 py-4 text-xs font-normal text-[var(--sussbury-ground)] transition hover:brightness-105 disabled:opacity-70 flex items-center justify-center gap-2"
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             {isChecking
@@ -793,8 +793,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                   <p className="text-xs font-mono opacity-70 break-all">{result.url}</p>
                 </div>
                 {result.riskScore !== null && (
-                  <div className="ms-auto text-end">
-                    <p className="text-[10px] opacity-70 whitespace-nowrap text-right">{copy.score}</p>
+                  <div className="ms-auto shrink-0 text-end">
+                    <p className="text-[10px] opacity-70 whitespace-nowrap">{copy.score}</p>
                     <p className="text-2xl font-normal">{result.riskScore}</p>
                   </div>
                 )}
@@ -1066,7 +1066,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
 
   return (
     <div
-      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'bg-slate-50 text-slate-900'}`}
+      className={`min-h-screen ${isRtl ? 'font-cairo' : ''} ${dark ? 'dark bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'light bg-[#F7F6F3] text-[var(--sussbury-text-on-light)]'}`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? 'border-white/5 bg-[var(--sussbury-ground)]/90' : 'border-slate-200 bg-white/90'}`}>
@@ -1248,6 +1248,14 @@ export default function App() {
       setProfile(null);
     }
   }, [user]);
+
+  // The theme class goes on the document element too, so the page behind the
+  // app (and anything rendered outside the root div) takes the same tokens.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+  }, [theme]);
 
   const currentLanguage: UiLanguage = language === 'Auto' ? 'English' : language;
 
