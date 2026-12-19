@@ -549,7 +549,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .map((value) => value.trim().toLowerCase())
         .filter(Boolean);
       const email = String(profile?.email ?? user.email ?? "").toLowerCase();
-      const isOwner = profile?.role === "admin" && (allowlist.length === 0 || allowlist.includes(email));
+      // Fail closed: an empty allowlist used to mean "any admin is an owner",
+      // which is the whole of the check when nobody sets the variable.
+      const isOwner = profile?.role === "admin" && allowlist.length > 0 && allowlist.includes(email);
       if (!isOwner) {
         return res.status(403).json({ success: false, message: "Not available for this account." });
       }
@@ -844,6 +846,23 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       if (!user) return;
     }
     const scanSource: "user" | "system" = systemRequest ? "system" : "user";
+
+    // One account, so many scans an hour. The IP limiter above is shared by
+    // everyone behind one carrier NAT; this is the account's own budget.
+    if (user?.id) {
+      try {
+        const windowStart = new Date(Math.floor(Date.now() / 3600000) * 3600000).toISOString();
+        const { data, error } = await getSupabaseAdmin().rpc("rate_limit_hit", {
+          p_bucket: `scan:${user.id}`,
+          p_window_start: windowStart,
+        });
+        if (!error && typeof data === "number" && data > 120) {
+          return res.status(429).json({ success: false, message: "Too many checks in an hour. Try again in a while." });
+        }
+      } catch (limitError: any) {
+        console.error("[Sussbury Scan Limit]:", limitError?.message || limitError);
+      }
+    }
 
     const { contentType, content, language = "en" } = req.body ?? {};
 

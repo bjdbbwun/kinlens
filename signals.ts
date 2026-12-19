@@ -55,6 +55,8 @@ const PAGE_BODY_BUDGET_MS = 2000;
 const PAGE_TIMEOUT_MS = 8000;
 const MAX_PAGE_BYTES = 200_000;
 const MAX_REDIRECTS = 5;
+// Total outbound time for one page walk, redirects included.
+const TOTAL_FETCH_BUDGET_MS = 20000;
 // Some hosters answer an unknown bot user agent with a challenge or a hang.
 // This string still says who is asking.
 const PAGE_USER_AGENT = "Mozilla/5.0 (compatible; sussbury-link-check/1.0; +https://sussbury.vercel.app)";
@@ -782,16 +784,11 @@ export interface PageFacts {
 export function isPrivateAddress(address: string): boolean {
   const ip = (address || "").trim().toLowerCase();
   if (!ip) return true;
-  if (ip.includes(":")) {
-    const v6 = ip.replace(/^\[|\]$/g, "");
-    if (v6 === "::" || v6 === "::1") return true;
-    if (v6.startsWith("fe80") || v6.startsWith("fc") || v6.startsWith("fd")) return true;
-    // IPv4 mapped and NAT64 forms carry an IPv4 address in the last 32 bits.
-    const mapped = v6.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-    if (mapped) return isPrivateAddress(mapped[1]);
-    if (v6.startsWith("64:ff9b")) return true;
-    return false;
-  }
+  if (ip.includes(":")) return isPrivateV6(ip);
+  return isPrivateV4(ip);
+}
+
+function isPrivateV4(ip: string): boolean {
   const parts = ip.split(".").map((part) => Number(part));
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
   const [a, b] = parts;
@@ -803,6 +800,67 @@ export function isPrivateAddress(address: string): boolean {
   if (a === 192 && b === 0) return true;               // 192.0.0.0/24, 192.0.2.0/24
   if (a === 198 && (b === 18 || b === 19)) return true;
   if (a >= 224) return true;                           // multicast and reserved
+  return false;
+}
+
+/** Eight hextets, or null when the text is not an IPv6 address. */
+function parseIpv6(input: string): number[] | null {
+  let v6 = input.replace(/^\[|\]$/g, "");
+  const zone = v6.indexOf("%");
+  if (zone !== -1) v6 = v6.slice(0, zone);
+  if (!v6.includes(":")) return null;
+
+  // A dotted IPv4 tail (::ffff:127.0.0.1) is two hextets in disguise.
+  const lastColon = v6.lastIndexOf(":");
+  const tail = v6.slice(lastColon + 1);
+  if (tail.includes(".")) {
+    const parts = tail.split(".").map((part) => Number(part));
+    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+    v6 = `${v6.slice(0, lastColon + 1)}${((parts[0] << 8) | parts[1]).toString(16)}:${((parts[2] << 8) | parts[3]).toString(16)}`;
+  }
+
+  const halves = v6.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const rest = halves.length === 2 ? (halves[1] ? halves[1].split(":") : []) : null;
+
+  let groups: string[];
+  if (rest === null) {
+    if (head.length !== 8) return null;
+    groups = head;
+  } else {
+    const zeros = 8 - head.length - rest.length;
+    if (zeros < 0) return null;
+    groups = [...head, ...Array(zeros).fill("0"), ...rest];
+  }
+  if (groups.length !== 8) return null;
+  const nums = groups.map((group) => (/^[0-9a-f]{1,4}$/.test(group) ? parseInt(group, 16) : NaN));
+  return nums.some((n) => !Number.isInteger(n) || n < 0 || n > 0xffff) ? null : nums;
+}
+
+function isPrivateV6(ip: string): boolean {
+  const h = parseIpv6(ip);
+  if (!h) return true;
+
+  // ::/96 (unspecified, loopback, and the deprecated compatible form)
+  if (h.slice(0, 6).every((n) => n === 0)) return true;
+  // ::ffff:0:0/96, an IPv4 address wearing an IPv6 coat. Both the dotted and the
+  // hex spelling arrive here as the same eight hextets.
+  if (h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0xffff) {
+    return isPrivateV4(`${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`);
+  }
+  // 100::/64 discard-only
+  if (h[0] === 0x0100 && h[1] === 0 && h[2] === 0 && h[3] === 0) return true;
+  // 2001::/32 Teredo, 2001:db8::/32 documentation
+  if (h[0] === 0x2001 && (h[1] === 0x0000 || h[1] === 0x0db8)) return true;
+  // 2002::/16 6to4 carries an IPv4 address in hextets 1 and 2
+  if (h[0] === 0x2002) return isPrivateV4(`${h[1] >> 8}.${h[1] & 0xff}.${h[2] >> 8}.${h[2] & 0xff}`);
+  // fc00::/7 unique local
+  if ((h[0] & 0xfe00) === 0xfc00) return true;
+  // fe80::/10 link-local
+  if ((h[0] & 0xffc0) === 0xfe80) return true;
+  // ff00::/8 multicast
+  if ((h[0] & 0xff00) === 0xff00) return true;
   return false;
 }
 
@@ -945,7 +1003,16 @@ export async function inspectPage(
 
   try {
     let current = url;
+    // One clock for the whole walk. Five hops at eight seconds each is forty
+    // seconds of outbound time inside a function that is allowed sixty, and the
+    // page body gets its own budget on top. When the clock runs out the facts
+    // say "not reached", which the verdict reports as unknown, never as safe.
+    const deadline = Date.now() + TOTAL_FETCH_BUDGET_MS;
     for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+      if (Date.now() >= deadline) {
+        console.warn("[signals] page inspection stopped: out of time");
+        break;
+      }
       // Re-checked on every hop: a public URL is allowed to redirect anywhere,
       // and the redirect is where an internal address gets reached.
       const hostname = new URL(current).hostname;

@@ -31,3 +31,38 @@ test('localhost and its subdomains are refused', async () => {
 test('a public name resolves and passes', async () => {
   await assertPublicHost('example.com');
 });
+
+// The audit found the mapped-IPv6 check only matched the dotted form, so the
+// hex spelling walked past it. These are the forms it named, each one held.
+
+test('an IPv4 address wearing an IPv6 coat is still that IPv4 address', () => {
+  for (const form of [
+    '::ffff:127.0.0.1',
+    '::ffff:7f00:1',
+    '::ffff:a9fe:a9fe',
+    '::ffff:169.254.169.254',
+    '[::ffff:127.0.0.1]',
+    '0:0:0:0:0:ffff:7f00:1',
+    '::ffff:10.0.0.1',
+  ]) {
+    assert.equal(isPrivateAddress(form), true, form);
+  }
+});
+
+test('the IPv6 ranges that reach a private network are blocked', () => {
+  for (const form of [
+    '::', '::1', '0:0:0:0:0:0:0:1',
+    '100::1',
+    '2001::1', '2001:db8::1',
+    '2002:7f00:1::', '2002:a9fe:a9fe::',
+    'fc00::1', 'fd12:3456:789a::1',
+    'fe80::1', 'ff02::1',
+  ]) {
+    assert.equal(isPrivateAddress(form), true, form);
+  }
+});
+
+test('a public IPv6 address is not blocked', () => {
+  assert.equal(isPrivateAddress('2606:4700:4700::1111'), false);
+  assert.equal(isPrivateAddress('2a02:26f0:3500::1'), false);
+});
