@@ -66,7 +66,7 @@ export const NotificationSystem = ({ language, theme }: NotificationSystemProps)
 
   useEffect(() => {
     // Initialize audio
-    soundRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+    soundRef.current = new Audio('/sounds/alert.mp3');
     
     // Request notification permission
     if ('Notification'in window && Notification.permission === 'default') {

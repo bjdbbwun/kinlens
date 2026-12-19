@@ -849,6 +849,11 @@ function isPrivateV6(ip: string): boolean {
   if (h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0xffff) {
     return isPrivateV4(`${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`);
   }
+  // 64:ff9b::/96 NAT64: an IPv4 address in the last two hextets. Without this,
+  // 64:ff9b::7f00:1 is a public-looking IPv6 address that reaches 127.0.0.1.
+  if (h[0] === 0x0064 && h[1] === 0xff9b && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0) {
+    return isPrivateV4(`${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`);
+  }
   // 100::/64 discard-only
   if (h[0] === 0x0100 && h[1] === 0 && h[2] === 0 && h[3] === 0) return true;
   // 2001::/32 Teredo, 2001:db8::/32 documentation

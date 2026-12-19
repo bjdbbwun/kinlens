@@ -32,8 +32,22 @@ Apply the database schema once, in the Supabase SQL editor, as the project
 owner:
 
 ```bash
-# paste the whole file, it is safe to re-run
+# paste each file in this order; every one is safe to re-run
 supabase_migration.sql
+supabase_migration_addendum.sql
+supabase_migration_threat_ingest.sql
+supabase_migration_threat_ingest_rpc.sql
+supabase_migration_threat_sources_permitted.sql
+supabase_migration_feed_licences.sql
+supabase_migration_blocklists.sql
+supabase_migration_feed_alerts.sql
+supabase_migration_scan_source.sql
+supabase_migration_verdict_unknown.sql
+supabase_migration_money_reports.sql
+supabase_migration_public_reports.sql
+supabase_migration_owner_dashboard.sql
+supabase_migration_family_invites.sql
+supabase_migration_security_hardening.sql
 ```
 
 Production build:
@@ -51,6 +65,11 @@ npm run lint              # tsc --noEmit
 | `URLHAUS_AUTH_KEY` | server | Optional. Adds abuse.ch URLhaus to the blocklists; the keyless feeds run without it. |
 | `SUPABASE_URL` | server | Project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | Bypasses RLS. Never expose it to the browser. |
+| `MONEY_REPORT_PEPPER` | server | Salt for hashed reporter keys. Required: the money routes answer 503 without it. |
+| `SYSTEM_SCAN_SECRET` | server | Marks a scan as the system's own. The service role key is not accepted for this. |
+| `PUBLIC_ORIGIN` | server | Canonical origin for links and the sitemap, so they do not follow the request host. |
+| `CRON_SECRET` | server | What the feed crons present. |
+| `OWNER_EMAILS` | server | Comma-separated allowlist for the owner dashboard. Empty means nobody. |
 | `CORS_ALLOWED_ORIGINS` | server | Comma-separated origins allowed to call the API cross-origin. Empty is correct when the app is served from the same origin. |
 | `VITE_SUPABASE_URL` | client | Inlined into the bundle. Public value. |
 | `VITE_SUPABASE_ANON_KEY` | client | Inlined into the bundle. The public anon key, never the service role key. |
@@ -104,7 +123,9 @@ src/fastScan.ts        Layer 1/2 heuristics: TLD, typosquatting, URL shape.
 src/lib/supabase.ts    Supabase client (env driven, no hardcoded credentials)
 src/lib/api.ts         Adds the signed-in user's token to API calls
 src/lib/reasons.ts     Turns signal codes into one sentence per language
-supabase_migration.sql Database schema, RLS policies, triggers, RPCs
+supabase_migration*.sql   Schema, then one file per later change: blocklists,
+                       money reports, public reports, security hardening.
+                       Apply them in filename order; all are safe to re-run.
 ```
 
 Stack: TypeScript, React 19, Vite 6, Tailwind 4, Express 4, Supabase

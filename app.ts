@@ -144,7 +144,14 @@ function createRateLimiter({ windowMs, max, keyPrefix }: RateLimiterOptions) {
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean);
-    const ip = chain[chain.length - 1] || req.socket.remoteAddress || "unknown";
+    // Vercel writes x-real-ip at the edge from the connection it accepted, so
+    // the caller cannot choose it. X-Forwarded-For is a list the caller can
+    // start themselves, so it is only the fallback, and then the left-most entry:
+    // that is the client as the edge saw it. The right-most entry is the hop
+    // nearest us, which is the platform, and keying on it would put every caller
+    // in one bucket.
+    const realIp = String(req.headers["x-real-ip"] ?? "").trim();
+    const ip = realIp || chain[0] || req.socket.remoteAddress || "unknown";
     const now = Date.now();
     const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
     const key = `${keyPrefix}:${ip}`;
@@ -540,7 +547,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       const supabase = getSupabaseAdmin();
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role, email")
+        .select("role")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -548,7 +555,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         .split(",")
         .map((value) => value.trim().toLowerCase())
         .filter(Boolean);
-      const email = String(profile?.email ?? user.email ?? "").toLowerCase();
+      // From the verified token. The profile row carries an email column too,
+      // and the account it belongs to can write it, so an allowlist read from
+      // there is an allowlist the account can join.
+      const email = String(user.email ?? "").toLowerCase();
       // Fail closed: an empty allowlist used to mean "any admin is an owner",
       // which is the whole of the check when nobody sets the variable.
       const isOwner = profile?.role === "admin" && allowlist.length > 0 && allowlist.includes(email);
@@ -1344,7 +1354,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     // Each source is pulled on its own, so one slow feed cannot eat another's
     // budget: the cron calls this endpoint once per source (see vercel.json),
     // and a call with no ?source= still pulls everything for a manual run.
-    const pullSource = async (source: { name: string; url: string; kind: string }) => {
+    const pullSource = async (source: { name: string; url: string; kind: string }, budgetMs = 45000) => {
       const startedAt = new Date().toISOString();
       const { data: run } = await supabase
         .from("threat_feed_runs")
@@ -1367,7 +1377,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       try {
         const response = await fetch(source.url, {
           headers: { "User-Agent": "Mozilla/5.0 (compatible; sussbury-ingest/1.0; +https://sussbury.vercel.app)" },
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.timeout(Math.max(5000, Math.min(45000, budgetMs))),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const body = await response.text();
@@ -1379,7 +1389,14 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         // rows put the whole job past the function's budget. 25000 per call is
         // the middle that fits both.
         let written = 0;
+        const batchDeadline = Date.now() + budgetMs;
         for (let i = 0; i < entries.length; i += 25000) {
+          // Writing is the slow half. A feed that parses in a second can still
+          // need minutes to land, and a run cut off here must say so rather than
+          // leave a half-written source that looks fresh.
+          if (batchDeadline - Date.now() < 5000) {
+            throw new Error(`time budget exhausted after ${written} of ${entries.length} entries`);
+          }
           const batch = entries.slice(i, i + 25000);
           const { data: batchWritten, error } = await supabase.rpc("ingest_threat_entries", {
             p_source: source.name,
@@ -1406,11 +1423,44 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       }
     };
 
+    const recordSkippedSource = async (name: string, message: string) => {
+      const at = new Date().toISOString();
+      try {
+        await supabase.from("threat_feed_runs").insert({
+          source: name,
+          started_at: at,
+          finished_at: at,
+          ok: false,
+          error: message,
+        });
+        await supabase.from("feed_alerts").insert({ source: name, message });
+      } catch (skipError: any) {
+        console.error("[Sussbury Ingest Skip Record]:", skipError?.message || skipError);
+      }
+    };
+
     const only = String(req.params?.source ?? req.query.source ?? "").trim();
     const selected = only ? (sources ?? []).filter((source) => source.name === only) : (sources ?? []);
+    if (only && selected.length === 0) {
+      return res.status(404).json({ success: false, message: "No enabled source with that name." });
+    }
+
+    // The function is killed at sixty seconds, so the run keeps its own clock.
+    // A source that will not fit is recorded as skipped with an alert instead of
+    // being cut off in silence: a table fed by the one small feed that did fit
+    // looks fresh while the rest of it rots.
+    const budgetMs = Number(process.env.INGEST_BUDGET_MS ?? 45000);
+    const deadline = Date.now() + budgetMs;
     const results: any[] = [];
     for (const source of selected) {
-      results.push(await pullSource(source));
+      const remaining = deadline - Date.now();
+      if (remaining < 8000) {
+        const message = "skipped: not enough time left in this function";
+        await recordSkippedSource(source.name, message);
+        results.push({ source: source.name, ok: false, skipped: true, error: message });
+        continue;
+      }
+      results.push(await pullSource(source, remaining));
     }
 
     return res.json({ success: true, sources: selected.length, results });

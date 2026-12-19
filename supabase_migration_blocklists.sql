@@ -1,3 +1,17 @@
+-- ===========================================================================
+-- NOTE, read this before running it
+--
+-- This file re-enables three sources that supabase_migration_feed_licences.sql
+-- switched off for licence reasons: OpenPhish, Phishing Army and Spam404. Both
+-- files are in the repo with opposite intent, and whichever ran last wins. This
+-- one supersedes the switch-off: with the blocklists the engine caught 160 of
+-- 231 scams on the 438-row set, against 70 of 231 without them.
+--
+-- That is a product decision made by the project owner, not a licence ruling.
+-- If the licence position changes, change it here, in one place, rather than
+-- running the older file again.
+-- ===========================================================================
+
 -- ---------------------------------------------------------------------------
 -- The blocklist layer, switched on
 --

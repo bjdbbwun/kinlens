@@ -77,77 +77,28 @@ CREATE POLICY "Seniors raise own alerts" ON public.family_alerts
     FOR INSERT WITH CHECK (auth.uid() = senior_id);
 
 -- ---------------------------------------------------------------------------
--- 3. Link a family member by email, without opening the profiles table
---    Call it from the client instead of the select + update pair:
---      supabase.rpc('link_family_member_by_email', { p_email: seniorEmail })
---    It returns one row (id, full_name) or raises an error with a message the
---    UI can show as-is.
+-- 3. Linking a family member by email: REMOVED
+--
+-- This section used to create public.link_family_member_by_email, a
+-- SECURITY DEFINER function granted to authenticated that wrote guardian_id on
+-- another account's row. Any signed-in caller who knew an address could attach
+-- that person to themselves, and its errors said which addresses exist.
+--
+-- It is replaced by supabase_migration_family_invites.sql: the guardian creates
+-- an invite, and the person accepts it on their own account. Run that file, then
+-- supabase_migration_security_hardening.sql, which drops this function if it is
+-- already in the database.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.link_family_member_by_email(p_email TEXT)
-RETURNS TABLE (id UUID, full_name TEXT)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    v_caller UUID := auth.uid();
-    v_target public.profiles%ROWTYPE;
-BEGIN
-    IF v_caller IS NULL THEN
-        RAISE EXCEPTION 'Sign in first.' USING ERRCODE = '28000';
-    END IF;
-
-    IF p_email IS NULL OR length(trim(p_email)) = 0 THEN
-        RAISE EXCEPTION 'An email address is required.' USING ERRCODE = '22023';
-    END IF;
-
-    SELECT * INTO v_target
-    FROM public.profiles
-    WHERE lower(email) = lower(trim(p_email))
-    LIMIT 1;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'No account found with this email.' USING ERRCODE = 'P0002';
-    END IF;
-
-    IF v_target.id = v_caller THEN
-        RAISE EXCEPTION 'You cannot link your own account.' USING ERRCODE = '22023';
-    END IF;
-
-    IF v_target.guardian_id IS NOT NULL AND v_target.guardian_id <> v_caller THEN
-        RAISE EXCEPTION 'That person is already linked to another guardian.' USING ERRCODE = '23505';
-    END IF;
-
-    UPDATE public.profiles
-       SET guardian_id = v_caller,
-           updated_at = now()
-     WHERE id = v_target.id;
-
-    RETURN QUERY SELECT v_target.id, v_target.full_name;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.link_family_member_by_email(TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.link_family_member_by_email(TEXT) TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- Client change that goes with item 3 (sussbury: src/components/FamilyShield.tsx)
+-- Client change that goes with item 3
 --
--- Replace this pair:
---   const { data: seniorProfile, error: findError } = await supabase
---     .from('profiles').select('id, full_name').eq('email', seniorEmail).single();
---   ...
---   await supabase.from('profiles').update({ guardian_id: currentUser.user.id })
---     .eq('id', foundProfile.id);
---
--- with:
---   const { data: linked, error: linkError } = await supabase
---     .rpc('link_family_member_by_email', { p_email: seniorEmail });
---   if (linkError) throw new Error(linkError.message);
---   const foundProfile = linked?.[0];
---
--- Everything else in that handler (the family_alerts insert, the success
--- message) keeps working unchanged.
+-- The client must not write guardian_id on another account's row, and no longer
+-- can: the invite flow in supabase_migration_family_invites.sql is the only way
+-- a guardian link is created. A guardian calls create_family_invite(email) and
+-- passes the returned token to the person, who calls accept_family_invite(token)
+-- while signed in. Neither call can attach an account that did not ask.
+-- ---------------------------------------------------------------------------
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------

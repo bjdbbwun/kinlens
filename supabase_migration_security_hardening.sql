@@ -63,14 +63,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-CREATE TRIGGER on_auth_user_created
-    AFTER INSERT ON auth.users
-    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-
--- A role is not something an account changes about itself. Only the service
--- role (the server) writes this column.
-REVOKE UPDATE (role) ON public.profiles FROM anon, authenticated;
+-- The auth schema belongs to Supabase, not to this migration. If the role that
+-- runs this file cannot touch it, that must not take the rest of the file down
+-- with it: the rate limiter and the table grants below are the audit's other
+-- findings and they have nothing to do with this trigger.
+DO $$
+BEGIN
+    DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+    CREATE TRIGGER on_auth_user_created
+        AFTER INSERT ON auth.users
+        FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+EXCEPTION
+    WHEN insufficient_privilege THEN
+        RAISE NOTICE 'Could not recreate the auth.users trigger; run this file as the project owner in the Supabase SQL editor.';
+END;
+$$;
 
 -- 3. The rate limiter, committed here because it only existed in the live
 --    database. Without the grant the counter never ran and every limit was
@@ -85,10 +92,25 @@ CREATE TABLE IF NOT EXISTS public.rate_limit_windows (
 ALTER TABLE public.rate_limit_windows ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.rate_limit_windows FROM anon, authenticated;
 
--- Dropped first: if the live function was created with a different return type,
--- CREATE OR REPLACE refuses it, and a migration that fails halfway is worse than
--- one that was never run.
-DROP FUNCTION IF EXISTS public.rate_limit_hit(TEXT, TIMESTAMPTZ);
+-- Dropped first, every overload of it: if the live function was created with a
+-- different signature or return type, CREATE OR REPLACE refuses it, and a
+-- migration that fails halfway is worse than one that was never run. A single
+-- DROP by one signature leaves the other overloads behind, and Postgres then
+-- cannot choose between them at call time.
+DO $$
+DECLARE
+    overload RECORD;
+BEGIN
+    FOR overload IN
+        SELECT p.oid::regprocedure AS signature
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.proname = 'rate_limit_hit'
+    LOOP
+        EXECUTE format('DROP FUNCTION %s', overload.signature);
+    END LOOP;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION public.rate_limit_hit(p_bucket TEXT, p_window_start TIMESTAMPTZ)
 RETURNS INTEGER AS $$
@@ -117,3 +139,55 @@ ALTER TABLE public.threat_feed_runs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.threat_entries FROM anon, authenticated;
 REVOKE ALL ON public.threat_sources FROM anon, authenticated;
 REVOKE ALL ON public.threat_feed_runs FROM anon, authenticated;
+
+-- 6. A profile is not a place an account writes freely. The earlier fix was
+--    REVOKE UPDATE (role) ON public.profiles, which does nothing: Supabase
+--    grants ALL on the table to anon and authenticated, and a column-level
+--    revoke does not take a column out of a table-level grant. The table grant
+--    goes, and only the columns a person may edit for themselves come back.
+REVOKE UPDATE ON public.profiles FROM anon, authenticated;
+GRANT UPDATE (full_name, language, guardian_id, updated_at) ON public.profiles TO authenticated;
+
+-- avatar_url is not in this schema today. If it is added later, this keeps the
+-- grant list honest instead of quietly leaving the column unwritable.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'avatar_url'
+    ) THEN
+        EXECUTE 'GRANT UPDATE (avatar_url) ON public.profiles TO authenticated';
+    END IF;
+END;
+$$;
+
+-- Belt and braces: even if a grant comes back by hand or through a future
+-- default privilege, a signed-in caller cannot move a role. The service role
+-- (the server) carries no auth.uid(), so admin work still runs.
+CREATE OR REPLACE FUNCTION public.profiles_role_is_not_self_service()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF NEW.role IS DISTINCT FROM OLD.role AND auth.uid() IS NOT NULL THEN
+        RAISE EXCEPTION 'role is not something an account changes about itself' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS tr_profiles_role_guard ON public.profiles;
+CREATE TRIGGER tr_profiles_role_guard
+    BEFORE UPDATE ON public.profiles
+    FOR EACH ROW EXECUTE FUNCTION public.profiles_role_is_not_self_service();
+
+-- 7. Linking a family member by email is gone. It was SECURITY DEFINER, granted
+--    to authenticated, and it wrote guardian_id on somebody else's row: any
+--    signed-in caller who knew an address could attach that person to themselves
+--    and with it read their profile, their scans and their evidence, and write
+--    their alerts. Its errors also told the caller which addresses exist.
+--    supabase_migration_family_invites.sql replaces it with an invite the
+--    person accepts on their own account.
+DROP FUNCTION IF EXISTS public.link_family_member_by_email(TEXT);

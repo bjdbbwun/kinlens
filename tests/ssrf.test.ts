@@ -66,3 +66,14 @@ test('a public IPv6 address is not blocked', () => {
   assert.equal(isPrivateAddress('2606:4700:4700::1111'), false);
   assert.equal(isPrivateAddress('2a02:26f0:3500::1'), false);
 });
+
+// The re-audit found the NAT64 prefix dropped in the IPv6 rewrite: 64:ff9b::/96
+// carries an IPv4 address in its last two hextets, so 64:ff9b::7f00:1 is
+// 127.0.0.1 in a form that reads as a public address.
+test('a NAT64 address is judged by the IPv4 address inside it', () => {
+  assert.equal(isPrivateAddress('64:ff9b::7f00:1'), true);
+  assert.equal(isPrivateAddress('64:ff9b::a00:1'), true);
+  assert.equal(isPrivateAddress('64:ff9b::a9fe:a9fe'), true);
+  assert.equal(isPrivateAddress('64:ff9b::808:808'), false);
+  assert.equal(isPrivateAddress('64:ff9b::5db8:d822'), false);
+});
