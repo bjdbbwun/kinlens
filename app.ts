@@ -1440,7 +1440,11 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     };
 
     const only = String(req.params?.source ?? req.query.source ?? "").trim();
-    const selected = only ? (sources ?? []).filter((source) => source.name === only) : (sources ?? []);
+    // A source with no feed behind it (a list seeded by hand) has nothing to
+    // fetch. Pulling it would write a failed run and raise an alert every day
+    // for a source that is working exactly as intended.
+    const fetchable = (sources ?? []).filter((source: any) => /^https?:\/\//i.test(String(source.url ?? "")));
+    const selected = only ? fetchable.filter((source) => source.name === only) : fetchable;
     if (only && selected.length === 0) {
       return res.status(404).json({ success: false, message: "No enabled source with that name." });
     }
