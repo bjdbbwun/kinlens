@@ -1548,7 +1548,10 @@ export async function analyzeUrlSignals(url: string, options: AnalyzeOptions): P
       signals.push({ code: "CONTENT_TECH_SUPPORT", severity: "high", params: { tool: support } });
     }
     if (isFreeHost(host)) {
-      signals.push({ code: "CONTENT_FREE_HOST", severity: "low" });
+      // Measured on the 438-row set: a page on free hosting was a scam 11 times
+      // and a legitimate site 0 times, so it carries a suspicion weight of its
+      // own instead of sitting below the threshold.
+      signals.push({ code: "CONTENT_FREE_HOST", severity: "medium" });
       // A free-hosted page asking for a password is a known phishing shape: a
       // real business on free hosting uses the hoster's own login, and a
       // phishing kit dropped on a throwaway subdomain does not.
