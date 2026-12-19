@@ -698,6 +698,17 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     }
   });
 
+  // Off unless someone turns it on, on purpose. A public page that attaches a
+  // report count to a phone number or an account is a claim about an
+  // identifiable person, and until the legal question is settled it does not
+  // reach the open web.
+  const publicReportsEnabled = (): boolean => (process.env.PUBLIC_REPORTS ?? "").trim().toLowerCase() === "on";
+  // A second switch, because existing and being indexable are two decisions.
+  // The pages stay out of search engines until someone says the legal question
+  // is settled.
+  const publicReportsIndexable = (): boolean =>
+    publicReportsEnabled() && (process.env.PUBLIC_REPORTS_INDEX ?? "").trim().toLowerCase() === "on";
+
   const originOf = (req: any): string => {
     const forwardedHost = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
     const proto = String(req.headers?.["x-forwarded-proto"] ?? "https");
@@ -708,6 +719,12 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // get found at all, so it is built from the reports themselves and never from
   // a list someone has to remember to update.
   const renderSitemap = async (req: any, res: any) => {
+    if (!publicReportsIndexable()) {
+      return res
+        .status(200)
+        .type("application/xml")
+        .send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    }
     try {
       const supabase = getSupabaseAdmin();
       const { data, error } = await supabase
@@ -747,6 +764,17 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // The public page for one value: real HTML, rendered here, with a title and a
   // description, because this page exists to be found.
   const renderPublicReport = async (rawValue: string, req: any, res: any) => {
+    if (!publicReportsEnabled()) {
+      return res
+        .status(404)
+        .type("html")
+        .setHeader("X-Robots-Tag", "noindex, nofollow")
+        .send(
+          `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>غير متاح | سوسبري</title>` +
+            `<meta name="robots" content="noindex,nofollow"></head><body style="font-family:system-ui;padding:40px;max-width:640px;margin:0 auto">` +
+            `<h1 style="font-size:20px">هذه الصفحة غير متاحة</h1><p>صفحات البلاغات العامة غير مفعّلة.</p><p><a href="/">سوسبري</a></p></body></html>`,
+        );
+    }
     const target = readMoneyTarget(String(rawValue ?? ""));
     const notFound = (message: string) =>
       res.status(404).type("html").send(
@@ -778,6 +806,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
               reasons: summary.reasons ?? {},
             },
             origin,
+            indexable: publicReportsIndexable(),
           }),
         );
     } catch (error: any) {

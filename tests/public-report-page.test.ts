@@ -43,6 +43,7 @@ test('a value nobody reported still has a page, and says so', () => {
     value: 'https://example.com', display: 'https://example.com', kind: 'link',
     summary: { count: 0, firstAt: null, lastAt: null, reasons: {} },
     origin,
+    indexable: true,
   });
   assert.match(html, /لا يوجد أي بلاغ بعد/);
   assert.match(html, /name="robots" content="index,follow"/);
@@ -52,11 +53,21 @@ test('a value nobody reported still has a page, and says so', () => {
 test('the page leads with reporting, and keeps checking second', () => {
   const html = renderReportPage({
     value: '+212612345678', display: '+212 612 345 678', kind: 'phone',
-    summary: { count: 1, firstAt: null, lastAt: null, reasons: {} }, origin,
+    summary: { count: 1, firstAt: null, lastAt: null, reasons: {} }, origin, indexable: true,
   });
   assert.match(html, /\/\?report=%2B212612345678/);
-  assert.match(html, /بلّغ على هذا/);
+  assert.match(html, /بلّغ عن هذا الرقم/);
   assert.match(html, /افحص رابطاً أو رقماً/);
+});
+
+test('by default the page asks not to be indexed and carries no social tags', () => {
+  const html = renderReportPage({
+    value: '+212612345678', display: '+212 612 345 678', kind: 'phone',
+    summary: { count: 4, firstAt: null, lastAt: null, reasons: {} }, origin,
+  });
+  assert.match(html, /name="robots" content="noindex,nofollow"/);
+  assert.ok(!html.includes('rel="canonical"'));
+  assert.ok(!html.includes('og:title'));
 });
 
 test('what someone typed is escaped, not injected', () => {

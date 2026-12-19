@@ -27,6 +27,14 @@ const KIND_LABEL: Record<string, string> = {
   link: 'رابط',
 };
 
+// "بلّغ عن هذا الرقم", not "بلّغ على هذا رقم هاتف": the label is a phrase, so it
+// is written per kind rather than glued together from a template.
+const REPORT_CTA: Record<string, string> = {
+  phone: 'بلّغ عن هذا الرقم',
+  account: 'بلّغ عن هذا الحساب',
+  link: 'بلّغ عن هذا الرابط',
+};
+
 const REASON_LABEL: Record<string, string> = {
   asked_money: 'طلب مالاً',
   fake_seller: 'بائع وهمي',
@@ -59,12 +67,22 @@ export function renderReportPage(input: {
   kind: string;
   summary: ReportSummary;
   origin: string;
+  /**
+   * Whether this page may be indexed. Off by default: a report count attached
+   * to a phone number or an account is a claim about an identifiable person,
+   * and publishing it to search engines is a legal question (defamation, and
+   * personal data under law 09-08) that is not settled. When false the page
+   * carries noindex, no social tags and no canonical, and the sitemap leaves it
+   * out.
+   */
+  indexable?: boolean;
 }): string {
-  const { value, display, kind, summary, origin } = input;
+  const { value, display, kind, summary, origin, indexable = false } = input;
   const count = Math.max(0, Number(summary.count) || 0);
   const shown = escapeHtml(display);
   const kindLabel = KIND_LABEL[kind] ?? KIND_LABEL.link;
   const canonical = `${origin}/r/${encodeURIComponent(value)}`;
+  const robots = indexable ? 'index,follow' : 'noindex,nofollow';
   const last = arabicDate(summary.lastAt);
 
   const title =
@@ -73,6 +91,12 @@ export function renderReportPage(input: {
     count > 0
       ? `${count} شخصاً أبلغوا عن هذا ${kindLabel} في قاعدة سوسبري. آخر بلاغ بتاريخ ${last}. البلاغات إشارات من أشخاص وليست حكماً على أحد.`
       : `لا يوجد أي بلاغ عن هذا ${kindLabel} في قاعدة سوسبري حتى الآن.`;
+
+  const social = indexable
+    ? `<link rel="canonical" href="${escapeHtml(canonical)}">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">`
+    : '';
 
   const banner =
     count >= 3
@@ -103,10 +127,8 @@ export function renderReportPage(input: {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
-<meta name="robots" content="index,follow">
-<link rel="canonical" href="${escapeHtml(canonical)}">
-<meta property="og:title" content="${escapeHtml(title)}">
-<meta property="og:description" content="${escapeHtml(description)}">
+<meta name="robots" content="${robots}">
+${social}
 <style>
 :root{--navy:#101C2C;--ivory:#F6F7F4;--text:#101C2C;--muted:#687383;--line:#E2E5E0;--amber:#DDAA45}
 *{box-sizing:border-box}
@@ -139,7 +161,7 @@ footer{max-width:640px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font
 ${body}
 ${banner}
 <div class="note">سوسبري لا تحكم على أحد. ما تراه هنا هو ما قاله أشخاص، وليس دليلاً. لا تدفع ولا تعطِ أي كود قبل أن تتحقق بنفسك من الرقم أو الموقع الذي تعرفه.</div>
-<a class="cta" href="${escapeHtml(`${origin}/?report=${encodeURIComponent(value)}`)}">بلّغ على هذا ${escapeHtml(kindLabel)}</a>
+<a class="cta" href="${escapeHtml(`${origin}/?report=${encodeURIComponent(value)}`)}">${escapeHtml(REPORT_CTA[kind] ?? REPORT_CTA.link)}</a>
 <a class="cta secondary" href="${escapeHtml(origin)}">افحص رابطاً أو رقماً</a>
 </main>
 <footer>سوسبري · قاعدة بلاغات عامة · تُحدَّث مع كل بلاغ جديد</footer>
