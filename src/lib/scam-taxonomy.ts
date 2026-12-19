@@ -362,39 +362,39 @@ export function matchScam(signals: ScamSignal[]): ScamCategory | null {
 }
 
 /**
- * The same twenty-five categories in Darija, keyed by slug. The English name is
- * the report's own phrasing; this is what a person would say out loud. Every one
- * is a feminine noun, because the sentence opens with "هادي" ("this is").
+ * The same twenty-five categories in standard Arabic, keyed by slug. The English
+ * name is the report's own phrasing; this is what a person would say out loud.
+ * Each is a noun phrase, because the line reads "<name>: خسر من هم فوق 60 عاماً…".
  */
 const NAME_AR: Record<string, string> = {
   'phishing': 'صفحة دخول مزيفة',
   'tech-support': 'مكالمة مزيفة للدعم التقني',
   'investment': 'فرصة استثمار مزيفة',
   'personal-data-breach': 'صفقة معلومات مسروقة',
-  'romance': 'قصة حب ولا صداقة مزيفة',
-  'non-delivery': 'سلعة كتخلص وما كتوصلش',
+  'romance': 'قصة حب أو صداقة مزيفة',
+  'non-delivery': 'سلعة تُدفع ولا تُسلَّم',
   'extortion': 'محاولة ابتزاز',
   'government-impersonation': 'محاولة انتحال صفة الحكومة',
   'identity-theft': 'سرقة الهوية',
-  'card-fraud': 'عملية نصب بالكارط البنكية',
+  'card-fraud': 'عملية نصب بالبطاقة البنكية',
   'business-email-compromise': 'اختراق بريد الشركة',
-  'employment': 'خدمة مزيفة',
-  'prize': 'جائزة ما شاركتيش فيها',
-  'real-estate': 'عملية نصب فالكرا ولا فالعقار',
-  'advanced-fee': 'عملية خلاص مقدّم',
+  'employment': 'وظيفة مزيفة',
+  'prize': 'جائزة لم تشارك فيها',
+  'real-estate': 'عملية نصب في السيارات أو العقار',
+  'advanced-fee': 'عملية دفع مقدَّم',
   'harassment': 'حملة تحرش',
-  'overpayment': 'عملية نصب بالخلاص الزايد',
-  'ransomware': 'هجمة فدية',
+  'overpayment': 'عملية نصب بالدفع الزائد',
+  'ransomware': 'هجوم فدية',
   'data-breach': 'تسريب المعلومات',
   'violence-threat': 'محاولة تهديد بالعنف',
-  'counterfeit': 'سلعة مقلدة ولا مكركة',
+  'counterfeit': 'سلعة مقلدة أو رديئة',
   'sim-swap': 'سرقة شريحة الهاتف',
-  'malware': 'هجمة فيروس',
+  'malware': 'هجوم فيروسي',
   'charity': 'جمعية خيرية مزيفة',
   'botnet': 'شبكة أجهزة مخترقة',
 };
 
-/** The same loss, in the units a Darija sentence uses. The figure does not move. */
+/** The same loss, in the units an Arabic sentence uses. The figure does not move. */
 function formatLossAr(usd: number): string {
   if (usd >= 1_000_000_000) return `$${(usd / 1_000_000_000).toFixed(1)} مليار`;
   if (usd >= 1_000_000) return `$${Math.round(usd / 1_000_000)} مليون`;
@@ -405,8 +405,8 @@ function formatLossAr(usd: number): string {
 /**
  * The one line a dangerous verdict carries, or null when nothing maps. It is
  * written to be read out loud: the category in plain words, then what it cost
- * people over 60, then where the number comes from. A Darija reader gets the
- * whole line in Darija; the report's name stays as it is.
+ * people over 60, then where the number comes from. An Arabic reader gets the
+ * whole line in standard Arabic; the report's name stays as it is.
  */
 export function scamLine(category: ScamCategory, language = 'English'): string {
   if (language === 'Arabic') {

@@ -40,6 +40,9 @@ export type MessageSignalCode =
   | 'PROOF_REMOTE_INSTALL'
   | 'PROOF_CRYPTO_PAYMENT'
   | 'MSG_URGENCY'
+  | 'MSG_OTP_ASK'
+  | 'MSG_SECRECY'
+  | 'MSG_INSTITUTION_CLAIM'
   | 'MSG_IMPERSONATION'
   | 'MSG_SHORTENER'
   | 'MSG_LINK'
@@ -85,6 +88,22 @@ interface Rule {
 const LEXICON: Record<MessageLanguage, Rule[]> = {
   en: [
     {
+      code: 'MSG_OTP_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(send|share|give|reply with|confirm|tell us|forward)\b[^.!?]{0,30}\b(code|otp|pin|password)\b/i,
+        /\b(code|otp)\b[^.!?]{0,30}\b(sms|text message|you (just )?(received|got))\b/i,
+      ],
+    },
+    {
+      code: 'MSG_SECRECY',
+      severity: 'low',
+      patterns: [
+        /\b(do not|don't|never)\s+(share|tell|give|show)\b[^.!?]{0,30}\b(anyone|anybody|a soul|person)\b/i,
+        /\b(keep (this|it) (between us|secret)|between you and me)\b/i,
+      ],
+    },
+    {
       code: 'MSG_CREDENTIAL_ASK',
       severity: 'high',
       patterns: [
@@ -96,7 +115,7 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
       code: 'MSG_PAYMENT_ASK',
       severity: 'high',
       patterns: [
-        /\b(send|transfer|pay)\b[^.!?]{0,30}\b(money|funds|\$|£|€|usd|eur|mad|dirham|bitcoin|btc|usdt|gift card)\b/i,
+        /(?<!\b(the|a|an|your|my|his|her|this|that|its)\s)\b(send|transfer|pay)\b[^.!?]{0,30}\b(money|funds|\$|£|€|usd|eur|mad|dirhams?|bitcoin|btc|usdt|gift cards?)\b/i,
         /\b(processing|clearance|customs|release|delivery) fee\b/i,
       ],
     },
@@ -126,18 +145,41 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
   ],
   ar: [
     {
+      // A code that arrived by SMS, wanted by the person writing. A bank never
+      // asks for one, in fusha or in darija, so this is the ask itself and not
+      // a hint towards one.
+      code: 'MSG_OTP_ASK',
+      severity: 'high',
+      patterns: [
+        /(صيفط|صيفطي|بعث|ابعث|أرسل|ارسل|عطينا|قول لينا|شارك|دير لينا|مد لينا)[^.!؟]{0,30}(الرمز|رمز|الكود|كود)/,
+        /(الرمز|رمز|الكود|كود)[^.!؟]{0,25}(اللي وصلك|وصلك|جاتك|جاك|توصل|ف\s*SMS|SMS)/,
+        /(SMS|sms)[^.!؟]{0,25}(الرمز|رمز|الكود|كود)/,
+      ],
+    },
+    {
+      // "Do not tell anyone." Alone it is a friend asking for a secret; next to
+      // a code or a payment it is the sentence that keeps the victim quiet.
+      code: 'MSG_SECRECY',
+      severity: 'low',
+      patterns: [
+        /(ما|لا|مات|مت)\s*(تقول|تخبر|تقوليش|تخبري|تگول|تقولها)[^.!؟]{0,25}(حد|لحد|لشي حد|لأي حد|لأي شخص|لواحد)/,
+        /(بينك وبين|سر|سري)[^.!؟]{0,20}(الرمز|الكود|رقم البطاقة)/,
+        /(ماتقولش|ما تقولهاش|لا تخبر أحدا|لا تخبر أحداً)/,
+      ],
+    },
+    {
       code: 'MSG_CREDENTIAL_ASK',
       severity: 'high',
       patterns: [
         /(كلمة (ال)?مرور|رمز (ال)?تحقق|رمز (ال)?دخول|بيانات (ال)?بطاقة|رقم (ال)?بطاقة|الرقم السري|معلومات (ال)?حساب)/,
-        /(أكد|تأكيد|تحقق|حدّث|حدث)[^.!؟]{0,30}(حساب|هويتك|بياناتك|بطاقتك)/,
+        /(أكد|تأكيد|تحقق|حدّث|حدث)[^.!؟]{0,30}(حساب|هويتك|بيانات|بطاقت|معلوماتك)/,
       ],
     },
     {
       code: 'MSG_PAYMENT_ASK',
       severity: 'high',
       patterns: [
-        /(أرسل|حوّل|حول|ادفع|دفع)[^.!؟]{0,30}(مبلغ|درهم|دولار|يورو|مال|بطاقة|بيتكوين|عملة)/,
+        /(أرسل|ارسل|حوّل|حول|ادفع|دفع|خلّص|خلص|صيفط|بعث)[^.!؟]{0,30}(مبلغ|درهم|دولار|يورو|مال|بطاقة|بيتكوين|عملة)/,
         /(رسوم|مصاريف)[^.!؟]{0,20}(توصيل|تخليص|جمارك|تحويل)/,
       ],
     },
@@ -147,6 +189,9 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
       patterns: [
         /(سيتم|تم|سوف)[^.!؟]{0,25}(إغلاق|ايقاف|إيقاف|تجميد|تعليق)[^.!؟]{0,20}(حساب|بطاقة)/,
         /(حسابك|بطاقتك)[^.!؟]{0,25}(مغلق|موقوف|مجمد|محظور)/,
+        // The same threat written the way it arrives: "the account will be shut".
+        /(الحساب|حسابك|بطاقتك|الكارط)[^.!؟]{0,25}(غادي يتسد|غادي يتقفل|غادي يتوقف|غيتسد|يتقفل)/,
+        /(غادي يتسد|غادي يتقفل|غادي يتوقف)[^.!؟]{0,20}(الحساب|حسابك|البطاقة|الكارط)/,
       ],
     },
     {
@@ -170,6 +215,22 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
   ],
   fr: [
     {
+      code: 'MSG_OTP_ASK',
+      severity: 'high',
+      patterns: [
+        /\b(envoyez|envoyez-nous|transmettez|communiquez|donnez|répondez avec|renvoyez)\b[^.!?]{0,30}\b(code|sms|mot de passe)\b/i,
+        /\b(code|sms)\b[^.!?]{0,25}\b(reçu|reçue|que vous venez de recevoir|par sms)\b/i,
+      ],
+    },
+    {
+      code: 'MSG_SECRECY',
+      severity: 'low',
+      patterns: [
+        /\bne (le |la )?(dites|partagez|communiquez|montrez)\b[^.!?]{0,30}\b(à personne|personne)\b/i,
+        /\b(gardez|garder)\b[^.!?]{0,20}\b(pour vous|secret)\b/i,
+      ],
+    },
+    {
       code: 'MSG_CREDENTIAL_ASK',
       severity: 'high',
       patterns: [
@@ -181,7 +242,7 @@ const LEXICON: Record<MessageLanguage, Rule[]> = {
       code: 'MSG_PAYMENT_ASK',
       severity: 'high',
       patterns: [
-        /\b(envoyer|envoyez|transférer|transférez|payer|payez)\b[^.!?]{0,30}\b(argent|somme|euros?|dollars?|dirhams?|bitcoin|cartes? cadeaux?)\b/i,
+        /(?<!\b(le|la|les|un|une|votre|mon|ce|cette)\s)\b(envoyer|envoyez|transférer|transférez|payer|payez|régler|réglez)\b[^.!?]{0,30}\b(argent|somme|euros?|dollars?|dirhams?|bitcoin|cartes? cadeaux?)\b/i,
         /\b(frais de|paiement de)\b[^.!?]{0,20}\b(douane|livraison|déblocage|dossier)\b/i,
       ],
     },
@@ -385,6 +446,11 @@ const GULF_AR: Rule[] = [
 // back: send it, share it, confirm it, enter it. Only the second one is a
 // finding, and the ask has to be there in words.
 // ---------------------------------------------------------------------------
+// The message states the code itself: "your verification code is 4821". That is
+// the bank or the platform sending one, not a person asking for it.
+const CODE_DELIVERED =
+  /(رمز|كود|code|otp)[^.!؟?]{0,20}(هو|:|\bis\b|\best\b)\s*\d{4,8}|\d{4,8}\s*(هو|is)?\s*(رمز|كود)/i;
+
 const OTP_DELIVERY =
   /(كلمة مرور لمرة واحدة|كلمة المرور المؤقتة|الرقم السري المؤقت|رمز التحقق|رمز الدخول|رمز:|one[- ]time (code|password)|verification code|mot de passe à usage unique|code de vérification)/i;
 const OTP_ASK =
@@ -499,13 +565,17 @@ export function checkMessage(text: string, language: string | null | undefined =
 
   // Arabic is read the way it was written, not the way it was typed.
   const matchBody = lang === 'ar' ? normalizeArabic(body) : body;
-  const otpDelivery = OTP_DELIVERY.test(matchBody) && !OTP_ASK.test(matchBody);
+  // A delivered code is not an ask, whether or not the message also says not to
+  // share it: that sentence is what every real one-time-code SMS says.
+  const delivered = CODE_DELIVERED.test(matchBody);
+  const otpDelivery = (OTP_DELIVERY.test(matchBody) && !OTP_ASK.test(matchBody)) || delivered;
 
   const found = new Map<MessageSignalCode, MessageSeverity>();
   const rules = lang === 'ar' ? [...LEXICON.ar, ...GULF_AR] : LEXICON[lang];
   for (const rule of rules) {
     // A delivered one-time code is not an ask for one.
     if (rule.code === 'MSG_CREDENTIAL_ASK' && otpDelivery) continue;
+    if ((rule.code === 'MSG_OTP_ASK' || rule.code === 'MSG_SECRECY') && delivered) continue;
     if (rule.patterns.some((pattern) => pattern.test(matchBody))) {
       const existing = found.get(rule.code);
       if (!existing || WEIGHT[rule.severity] > WEIGHT[existing]) found.set(rule.code, rule.severity);
@@ -523,7 +593,30 @@ export function checkMessage(text: string, language: string | null | undefined =
   const proofAsk = detectProofAsk(body);
   if (proofAsk) found.set(proofAsk.code as MessageSignalCode, 'proof');
 
-  if (link) found.set('MSG_LINK', 'low');
+  // Saying "I am from the bank's accounts desk" is not a scam on its own: people
+  // forward bank notices to each other. It is the frame the other signals sit
+  // in, so it counts, at the weight of a hint.
+  if (claimsInstitution(body)) found.set('MSG_INSTITUTION_CLAIM', 'low');
+
+  // "I sent you 500 dirhams" is an ordinary sentence between two people. The
+  // verb alone is not a demand: without an institution, a link, a deadline or a
+  // secrecy line, the money rule drops to a hint.
+  const demandContext =
+    claimsInstitution(body) ||
+    Boolean(link) ||
+    found.has('MSG_URGENCY') ||
+    found.has('MSG_SECRECY') ||
+    found.has('MSG_ACCOUNT_THREAT');
+  if (found.get('MSG_PAYMENT_ASK') === 'high' && !demandContext) {
+    found.set('MSG_PAYMENT_ASK', 'low');
+  }
+
+  if (link) {
+    // Nothing but a link, with no words around it: that is what an unsolicited
+    // phishing SMS looks like, and there is nothing else to read.
+    const words = body.replace(link, '').replace(/https?:\/\/\S+/g, '').trim();
+    found.set('MSG_LINK', words.length < 3 ? 'medium' : 'low');
+  }
   const host = hostOf(link);
   if (host && SHORTENER_HOSTS.has(host)) found.set('MSG_SHORTENER', 'low');
 
@@ -545,7 +638,22 @@ export function checkMessage(text: string, language: string | null | undefined =
   // threaten a deadline in the same breath.
   const moneyOnADeadline = has('MSG_PAYMENT_ASK') && has('MSG_URGENCY') && has('MSG_LINK');
   const hasProof = signals.some((signal) => signal.severity === 'proof');
-  const verdict: MessageVerdict = hasProof || twoHalves || moneyOnADeadline || score >= 65 ? 'dangerous' : 'suspicious';
+  // Two sentences that never appear in a real one: a code that arrived by SMS,
+  // wanted by the sender, and a request for silence about it. Either pairing is
+  // the whole scam, whatever the rest of the message says.
+  const otpWithSilence = has('MSG_OTP_ASK') && (has('MSG_SECRECY') || has('MSG_INSTITUTION_CLAIM'));
+  // A hint is not an accusation. A message that only mentions a bank, or only
+  // says money was sent, is an ordinary message: it stays safe, with the hints
+  // kept as the reason it was read that way. Suspicion starts at a medium
+  // finding or two hints together.
+  const hasMediumOrWorse = signals.some(
+    (signal) => signal.severity === 'medium' || signal.severity === 'high' || signal.severity === 'proof',
+  );
+  const verdict: MessageVerdict = hasProof || twoHalves || moneyOnADeadline || otpWithSilence || score >= 65
+    ? 'dangerous'
+    : !hasMediumOrWorse && score < 25
+      ? 'clean'
+      : 'suspicious';
 
   return {
     verdict,

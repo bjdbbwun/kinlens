@@ -95,8 +95,10 @@ test('one weak ask alone is suspicious, not dangerous', () => {
 
 test('a bare link with no wording is not called dangerous', () => {
   const report = checkMessage('https://example.com/article', 'en');
+  // A message that is nothing but a link is the shape of an unsolicited
+  // phishing SMS, so it is worth a look, and it is not a verdict.
   assert.equal(report.verdict, 'suspicious');
-  assert.ok(report.signals.every((s) => s.severity === 'low'));
+  assert.ok(report.riskScore !== null && report.riskScore < 65);
 });
 
 test('an empty message is empty, not clean', () => {
