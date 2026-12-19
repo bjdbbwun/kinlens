@@ -29,7 +29,8 @@ process. The environment variables are the same for both.
    12. `supabase_migration_public_reports.sql`
    13. `supabase_migration_owner_dashboard.sql`
    14. `supabase_migration_family_invites.sql`
-   15. `supabase_migration_security_hardening.sql`
+   15. `supabase_migration_schema_gaps.sql`
+   16. `supabase_migration_security_hardening.sql`
 
    The first file is the schema itself: every scan answers 403 until the signup
    trigger in it exists. The rest add one thing each and are named for it. Run

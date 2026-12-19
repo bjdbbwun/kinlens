@@ -47,6 +47,7 @@ supabase_migration_money_reports.sql
 supabase_migration_public_reports.sql
 supabase_migration_owner_dashboard.sql
 supabase_migration_family_invites.sql
+supabase_migration_schema_gaps.sql
 supabase_migration_security_hardening.sql
 ```
 

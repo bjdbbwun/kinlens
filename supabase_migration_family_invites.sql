@@ -25,6 +25,14 @@ CREATE TABLE IF NOT EXISTS public.family_invites (
     accepted_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL
 );
 
+-- The code is what a person reads out loud or forwards over WhatsApp. Six
+-- characters from an alphabet with no O/0, no I/1/l and no look-alikes, so it
+-- survives being typed by a father on a phone. The UUID stays: it is the
+-- identifier, and an invite minted before this column existed still accepts by
+-- token.
+ALTER TABLE public.family_invites ADD COLUMN IF NOT EXISTS code TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_family_invites_code ON public.family_invites (code);
+
 CREATE INDEX IF NOT EXISTS idx_family_invites_guardian ON public.family_invites (guardian_id);
 
 -- One open invite per guardian per address: a second tap returns the first one
@@ -39,10 +47,29 @@ ALTER TABLE public.family_invites ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.family_invites FROM anon, authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Six characters, no look-alikes
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.family_invite_code()
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    alphabet TEXT := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    generated TEXT := '';
+    i INT;
+BEGIN
+    FOR i IN 1..6 LOOP
+        generated := generated || substr(alphabet, 1 + floor(random() * length(alphabet))::INT, 1);
+    END LOOP;
+    RETURN generated;
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- The guardian's side: mint an invite for an address
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.create_family_invite(p_email TEXT)
-RETURNS TABLE (token UUID, expires_at TIMESTAMPTZ)
+RETURNS TABLE (token UUID, code TEXT, expires_at TIMESTAMPTZ)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -52,6 +79,7 @@ DECLARE
     v_email TEXT := lower(trim(coalesce(p_email, '')));
     v_own TEXT;
     v_invite public.family_invites%ROWTYPE;
+    attempt INT;
 BEGIN
     IF v_caller IS NULL THEN
         RAISE EXCEPTION 'Sign in first.' USING ERRCODE = '28000';
@@ -74,22 +102,31 @@ BEGIN
     IF FOUND THEN
         -- The same invite comes back. Whether the address has an account, and
         -- whether it already accepted, is not something this call reports.
-        RETURN QUERY SELECT v_invite.token, v_invite.expires_at;
+        RETURN QUERY SELECT v_invite.token, v_invite.code, v_invite.expires_at;
         RETURN;
     END IF;
 
-    INSERT INTO public.family_invites (guardian_id, invitee_email)
-    VALUES (v_caller, v_email)
-    RETURNING * INTO v_invite;
+    -- A six-character code can collide; the unique index is the judge, and the
+    -- loop tries again rather than failing the guardian's tap.
+    FOR attempt IN 1..8 LOOP
+        BEGIN
+            INSERT INTO public.family_invites (guardian_id, invitee_email, code)
+            VALUES (v_caller, v_email, public.family_invite_code())
+            RETURNING * INTO v_invite;
+            EXIT;
+        EXCEPTION WHEN unique_violation THEN
+            IF attempt = 8 THEN RAISE; END IF;
+        END;
+    END LOOP;
 
-    RETURN QUERY SELECT v_invite.token, v_invite.expires_at;
+    RETURN QUERY SELECT v_invite.token, v_invite.code, v_invite.expires_at;
 END;
 $$;
 
 -- ---------------------------------------------------------------------------
 -- The invited person's side: accept, on their own account only
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.accept_family_invite(p_token UUID)
+CREATE OR REPLACE FUNCTION public.accept_family_invite(p_code TEXT)
 RETURNS TABLE (guardian_id UUID, guardian_name TEXT)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -99,6 +136,7 @@ DECLARE
     v_caller UUID := auth.uid();
     v_email TEXT;
     v_invite public.family_invites%ROWTYPE;
+    v_attempts INTEGER;
 BEGIN
     IF v_caller IS NULL THEN
         RAISE EXCEPTION 'Sign in first.' USING ERRCODE = '28000';
@@ -111,7 +149,28 @@ BEGIN
         RAISE EXCEPTION 'This invite is not usable.' USING ERRCODE = '22023';
     END IF;
 
-    SELECT * INTO v_invite FROM public.family_invites WHERE token = p_token FOR UPDATE;
+    -- Six characters is short enough to guess at, so an account gets a small
+    -- number of tries per hour and every try counts, right or wrong. The counter
+    -- is the same one the API limits use.
+    -- rate_limit_hit arrives in the security hardening file, which runs after
+    -- this one; an invite accepted in between still works, uncounted.
+    BEGIN
+        v_attempts := public.rate_limit_hit('family-invite:' || v_caller::text, date_trunc('hour', now()));
+    EXCEPTION WHEN undefined_function THEN
+        v_attempts := 0;
+    END;
+    IF v_attempts > 10 THEN
+        RAISE EXCEPTION 'This invite is not usable.' USING ERRCODE = '22023';
+    END IF;
+
+    -- Either the six-character code or the UUID the invite was minted with, so
+    -- an invite sent before codes existed still works.
+    SELECT * INTO v_invite
+    FROM public.family_invites
+    WHERE code = upper(trim(p_code))
+       OR token::text = lower(trim(p_code))
+    LIMIT 1
+    FOR UPDATE;
 
     -- One answer for every way this can fail: no such token, expired, already
     -- used, sent to another address, already linked to someone else. A wrong
@@ -169,8 +228,11 @@ $$;
 REVOKE ALL ON FUNCTION public.create_family_invite(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_family_invite(TEXT) TO authenticated;
 
-REVOKE ALL ON FUNCTION public.accept_family_invite(UUID) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.accept_family_invite(UUID) TO authenticated;
+REVOKE ALL ON FUNCTION public.accept_family_invite(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_family_invite(TEXT) TO authenticated;
+
+-- The old UUID signature, if an earlier run created it.
+DROP FUNCTION IF EXISTS public.accept_family_invite(UUID);
 
 -- ---------------------------------------------------------------------------
 -- Check after running:

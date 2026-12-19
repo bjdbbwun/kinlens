@@ -69,11 +69,11 @@ const COPY = {
     inviteSubmit: 'Create an invite',
     inviteWorking: 'Working…',
     inviteCodeLabel: 'Send them this code',
-    inviteHint: 'They open Family, paste the code and accept. The invite lasts seven days.',
+    inviteHint: 'Six characters. They open Family, type the code and accept. It lasts seven days.',
     inviteCopy: 'Copy',
     inviteCopied: 'Copied',
     acceptLabel: 'Have a code?',
-    acceptPlaceholder: 'Paste the invite code',
+    acceptPlaceholder: 'The six-character code',
     acceptSubmit: 'Accept the invite',
     acceptDone: 'Linked to {name}.',
     acceptNoName: 'The link was made.',
@@ -115,11 +115,11 @@ const COPY = {
     inviteSubmit: 'أنشئ دعوة',
     inviteWorking: 'جارٍ العمل…',
     inviteCodeLabel: 'أرسل إليه هذا الرمز',
-    inviteHint: 'يفتح «العائلة»، ويلصق الرمز، ويقبل. الدعوة صالحة سبعة أيام.',
+    inviteHint: 'ستة أحرف. يفتح «العائلة»، ويكتب الرمز، ويقبل. الدعوة صالحة سبعة أيام.',
     inviteCopy: 'نسخ',
     inviteCopied: 'نُسخ',
     acceptLabel: 'لديك رمز؟',
-    acceptPlaceholder: 'ألصق رمز الدعوة',
+    acceptPlaceholder: 'رمز الدعوة، ستة أحرف',
     acceptSubmit: 'اقبل الدعوة',
     acceptDone: 'تم الربط بـ {name}.',
     acceptNoName: 'تم الربط.',
@@ -153,6 +153,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   // failure shows the same sentence, so a wrong code and a used one read alike.
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteToken, setInviteToken] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [inviteState, setInviteState] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
   const [copied, setCopied] = useState(false);
   const [acceptCode, setAcceptCode] = useState('');
@@ -173,6 +174,7 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
       const row = Array.isArray(data) ? data[0] : data;
       if (!row?.token) throw new Error('no token');
       setInviteToken(String(row.token));
+      setInviteCode(String(row.code ?? ''));
       setInviteState('done');
     } catch {
       setInviteState('failed');
@@ -479,15 +481,16 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
         {inviteState === 'done' && inviteToken && (
           <div className="space-y-2 rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-4">
             <p className="text-xs text-[var(--sussbury-text-muted)]">{c.inviteCodeLabel}</p>
-            {/* A code is read and copied left to right, even in an Arabic page. */}
-            <p dir="ltr" className="select-all break-all rounded-lg bg-[var(--sussbury-ground)] p-3 text-center text-sm tabular-nums text-[var(--sussbury-text)]">
-              {inviteToken}
+            {/* A code is read and copied left to right, even in an Arabic page.
+                Six characters, spaced, because this one gets read out loud. */}
+            <p dir="ltr" className="select-all rounded-lg bg-[var(--sussbury-ground)] p-4 text-center text-2xl font-medium tracking-[0.35em] tabular-nums text-[var(--sussbury-text)]">
+              {inviteCode || inviteToken}
             </p>
             <button
               type="button"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(inviteToken);
+                  await navigator.clipboard.writeText(inviteCode || inviteToken);
                   setCopied(true);
                 } catch {
                   setCopied(false);
@@ -511,7 +514,8 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             dir="ltr"
             type="text"
             inputMode="text"
-            autoCapitalize="none"
+            autoCapitalize="characters"
+            maxLength={36}
             autoCorrect="off"
             className={field}
             placeholder={c.acceptPlaceholder}
