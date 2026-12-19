@@ -612,11 +612,15 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
   const reporterKeyFor = (userId: string): string =>
     createHash("sha256")
-      .update(`${userId}:${process.env.MONEY_REPORT_PEPPER ?? "sussbury"}`)
+      .update(`${userId}:${process.env.MONEY_REPORT_PEPPER ?? ""}`)
       .digest("hex")
       .slice(0, 32);
 
   app.post("/api/v1/money/check", moneyLimiter, async (req, res) => {
+    if (!(process.env.MONEY_REPORT_PEPPER ?? "").trim()) {
+      console.error("[Sussbury Money] MONEY_REPORT_PEPPER is not set; reports are refused rather than hashed with a guessable salt.");
+      return res.status(503).json({ success: false, message: "Reports are not available right now." });
+    }
     const user = await authenticateUser(req, res);
     if (!user) return;
 
@@ -652,6 +656,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   });
 
   app.post("/api/v1/money/report", moneyLimiter, async (req, res) => {
+    if (!(process.env.MONEY_REPORT_PEPPER ?? "").trim()) {
+      console.error("[Sussbury Money] MONEY_REPORT_PEPPER is not set; the report was refused.");
+      return res.status(503).json({ success: false, message: "Reports are not available right now." });
+    }
     const user = await authenticateUser(req, res);
     if (!user) return;
 
@@ -712,9 +720,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     publicReportsEnabled() && (process.env.PUBLIC_REPORTS_INDEX ?? "").trim().toLowerCase() === "on";
 
   const originOf = (req: any): string => {
-    const forwardedHost = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
-    const proto = String(req.headers?.["x-forwarded-proto"] ?? "https");
-    return (process.env.PUBLIC_ORIGIN ?? "").trim() || (forwardedHost ? `${proto}://${forwardedHost}` : "https://sussbury.vercel.app");
+    // The canonical address is configured, not read from the request: a host
+    // header anyone can send must not decide what a search engine indexes.
+    return (process.env.PUBLIC_ORIGIN ?? "").trim() || "https://sussbury.vercel.app";
   };
 
   // Every page that has something on it, one entry each. This is how the pages
@@ -834,8 +842,10 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     // A system scan is the project measuring a site on its own account, with
     // no user behind it. It carries the ingest secret and no user reference.
     const systemSecrets = [
-      (process.env.INGEST_SECRET ?? process.env.CRON_SECRET)?.trim(),
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+      // A dedicated secret. The service role key used to be accepted here too,
+      // which meant the one credential that can write anything also unlocked
+      // the system-scan path.
+      process.env.SYSTEM_SCAN_SECRET?.trim(),
     ].filter((value): value is string => Boolean(value));
     const presented = String(req.headers["x-sussbury-system"] ?? "");
     const systemRequest = presented.length > 0 && systemSecrets.includes(presented);
@@ -1411,7 +1421,9 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
 
   // Domain registration age (RDAP). Returns status "unknown" rather than a
   // guess when the registry cannot be reached.
-  app.get("/api/v1/domain-age", async (req, res) => {
+  const domainAgeLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 30, keyPrefix: "domain-age" });
+
+  app.get("/api/v1/domain-age", domainAgeLimiter, async (req, res) => {
     const domain = normalizeDomain(String(req.query.domain ?? ""));
     if (!domain) {
       return res.status(400).json({ error: "Bad Request", message: "Provide a valid 'domain' query parameter." });

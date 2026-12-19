@@ -106,3 +106,14 @@ GRANT EXECUTE ON FUNCTION public.rate_limit_hit(TEXT, TIMESTAMPTZ) TO service_ro
 --    result before changing anything; the audit asked for the check, not a
 --    silent demotion.
 --    SELECT id, email, role FROM public.profiles WHERE role = 'admin';
+
+-- 5. The threat tables are read and written by the server only. They hold a
+--    public list of domains, but nothing about who reported what, and no client
+--    has any reason to touch them.
+ALTER TABLE public.threat_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.threat_sources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.threat_feed_runs ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.threat_entries FROM anon, authenticated;
+REVOKE ALL ON public.threat_sources FROM anon, authenticated;
+REVOKE ALL ON public.threat_feed_runs FROM anon, authenticated;

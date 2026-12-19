@@ -1016,6 +1016,17 @@ export async function inspectPage(
       // Re-checked on every hop: a public URL is allowed to redirect anywhere,
       // and the redirect is where an internal address gets reached.
       const hostname = new URL(current).hostname;
+      // Only the two web ports. A scanner that will connect to any port is a
+      // port scanner, and the addresses that answer on odd ports are the ones
+      // this guard exists to keep away from.
+      // Tests reach an ephemeral local port with allowPrivateHosts, so the port
+      // rule rides with the private-host rule: production scans only ever open
+      // 80 and 443.
+      const port = new URL(current).port;
+      if (!options.allowPrivateHosts && port && port !== "80" && port !== "443") {
+        console.warn("[signals] page inspection stopped: port not allowed");
+        break;
+      }
       const pinned = options.allowPrivateHosts ? null : await assertPublicHost(hostname);
       const response = await fetchPage(
         current,
