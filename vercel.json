@@ -32,7 +32,7 @@
       "schedule": "47 3 * * *"
     },
     {
-      "path": "/api/v1/internal/ingest/phishtank",
+      "path": "/api/v1/internal/ingest",
       "schedule": "17 4 * * *"
     }
   ]

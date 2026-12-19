@@ -85,6 +85,11 @@ CREATE TABLE IF NOT EXISTS public.rate_limit_windows (
 ALTER TABLE public.rate_limit_windows ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.rate_limit_windows FROM anon, authenticated;
 
+-- Dropped first: if the live function was created with a different return type,
+-- CREATE OR REPLACE refuses it, and a migration that fails halfway is worse than
+-- one that was never run.
+DROP FUNCTION IF EXISTS public.rate_limit_hit(TEXT, TIMESTAMPTZ);
+
 CREATE OR REPLACE FUNCTION public.rate_limit_hit(p_bucket TEXT, p_window_start TIMESTAMPTZ)
 RETURNS INTEGER AS $$
     INSERT INTO public.rate_limit_windows (bucket, window_start, count)
