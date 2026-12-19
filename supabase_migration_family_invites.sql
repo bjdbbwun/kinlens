@@ -12,6 +12,12 @@
 -- yes, no call writes another account's row, and no call says whether an
 -- address has an account.
 --
+-- The two functions take the argument names the deployed client sends:
+-- create_family_invite(p_email) and accept_family_invite(p_token). PostgREST
+-- resolves an RPC by argument name, so renaming an argument here without
+-- changing src/components/FamilyShield.tsx breaks the call with "function not
+-- found", which is exactly what a fresh install of this file did.
+--
 -- Safe to re-run.
 -- ===========================================================================
 
@@ -68,6 +74,10 @@ $$;
 -- ---------------------------------------------------------------------------
 -- The guardian's side: mint an invite for an address
 -- ---------------------------------------------------------------------------
+-- The live function returns (token, expires_at) and the client reads .code, so
+-- this is a return-type change and CREATE OR REPLACE will not make it.
+DROP FUNCTION IF EXISTS public.create_family_invite(TEXT);
+
 CREATE OR REPLACE FUNCTION public.create_family_invite(p_email TEXT)
 RETURNS TABLE (token UUID, code TEXT, expires_at TIMESTAMPTZ)
 LANGUAGE plpgsql
@@ -126,7 +136,11 @@ $$;
 -- ---------------------------------------------------------------------------
 -- The invited person's side: accept, on their own account only
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.accept_family_invite(p_code TEXT)
+-- The old UUID signature goes first: with both overloads present PostgREST
+-- cannot tell which one a JSON string is for.
+DROP FUNCTION IF EXISTS public.accept_family_invite(UUID);
+
+CREATE OR REPLACE FUNCTION public.accept_family_invite(p_token TEXT)
 RETURNS TABLE (guardian_id UUID, guardian_name TEXT)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -167,8 +181,8 @@ BEGIN
     -- an invite sent before codes existed still works.
     SELECT * INTO v_invite
     FROM public.family_invites
-    WHERE code = upper(trim(p_code))
-       OR token::text = lower(trim(p_code))
+    WHERE code = upper(trim(p_token))
+       OR token::text = lower(trim(p_token))
     LIMIT 1
     FOR UPDATE;
 
@@ -203,11 +217,15 @@ BEGIN
     END IF;
 
     -- Only the caller's own row, and only when nobody is linked yet.
-    UPDATE public.profiles
+    -- The table is aliased because RETURNS TABLE makes guardian_id a PL/pgSQL
+    -- variable here, and an unqualified guardian_id in the WHERE clause is then
+    -- ambiguous: the function compiles and fails on the first acceptance with
+    -- 42702.
+    UPDATE public.profiles AS p
        SET guardian_id = v_invite.guardian_id,
            updated_at = now()
-     WHERE id = v_caller
-       AND (guardian_id IS NULL OR guardian_id = v_invite.guardian_id);
+     WHERE p.id = v_caller
+       AND (p.guardian_id IS NULL OR p.guardian_id = v_invite.guardian_id);
 
     IF NOT FOUND THEN
         RAISE NOTICE 'caller already linked to another guardian';
@@ -216,7 +234,7 @@ BEGIN
 
     UPDATE public.family_invites
        SET accepted_at = now(), accepted_by = v_caller
-     WHERE token = p_token;
+     WHERE token = v_invite.token;
 
     RETURN QUERY
         SELECT v_invite.guardian_id, coalesce(p.full_name, '')
@@ -231,8 +249,8 @@ GRANT EXECUTE ON FUNCTION public.create_family_invite(TEXT) TO authenticated;
 REVOKE ALL ON FUNCTION public.accept_family_invite(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_family_invite(TEXT) TO authenticated;
 
--- The old UUID signature, if an earlier run created it.
-DROP FUNCTION IF EXISTS public.accept_family_invite(UUID);
+-- The invite code is six characters from a small alphabet; the unique index
+-- above is what keeps two guardians from holding the same one.
 
 -- ---------------------------------------------------------------------------
 -- Check after running:
