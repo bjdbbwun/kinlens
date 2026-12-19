@@ -822,38 +822,53 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
     // parser ever sees it: the person does not have to say which one they mean.
     const moneyTarget = readMoneyTarget(submitted);
     if (moneyTarget) {
+      // A link is also a money target, because a link can be reported. But a
+      // link is first of all a thing to scan, and the report table answering
+      // "not now" must not be the end of the check: that is how pressing تحقق
+      // on a plain address came back with nothing but a report error.
       setIsChecking(true);
+      let handled = false;
       try {
-
-      const headers = await getAuthHeaders();
+        const headers = await getAuthHeaders();
         if (!headers.Authorization) {
-          setError(copy.needAuth);
-          return;
+          if (moneyTarget.kind !== 'link') {
+            setError(copy.needAuth);
+            handled = true;
+          }
+        } else {
+          const response = await fetch('/api/v1/money/check', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ value: submitted }),
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setMoney({
+              target: moneyTarget,
+              display: data?.display ?? formatMoneyTarget(moneyTarget),
+              count: Number(data?.reports?.count ?? 0),
+              firstAt: data?.reports?.firstAt ?? null,
+              lastAt: data?.reports?.lastAt ?? null,
+              reasons: data?.reports?.reasons ?? {},
+            });
+            // A link still gets its scan: the report count is what people
+            // said about it, the verdict is what the check found.
+            handled = moneyTarget.kind !== 'link';
+          } else if (moneyTarget.kind !== 'link') {
+            setMoneyError(mc.failed);
+            handled = true;
+          }
         }
-        const response = await fetch('/api/v1/money/check', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ value: submitted }),
-        });
-        if (!response.ok) {
-          setMoneyError(mc.failed);
-          return;
-        }
-        const data = await response.json();
-        setMoney({
-          target: moneyTarget,
-          display: data?.display ?? formatMoneyTarget(moneyTarget),
-          count: Number(data?.reports?.count ?? 0),
-          firstAt: data?.reports?.firstAt ?? null,
-          lastAt: data?.reports?.lastAt ?? null,
-          reasons: data?.reports?.reasons ?? {},
-        });
       } catch {
-        setMoneyError(mc.failed);
+        if (moneyTarget.kind !== 'link') {
+          setMoneyError(mc.failed);
+          handled = true;
+        }
       } finally {
         setIsChecking(false);
       }
-      return;
+      if (handled) return;
+      // Not handled: it is a link, and it falls through to the scan below.
     }
     if (looksLikeMoneyTarget(submitted)) {
       setMoneyError(mc.invalid);
