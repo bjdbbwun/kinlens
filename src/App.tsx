@@ -451,10 +451,10 @@ function inputCopy(language: string) {
 // a message on its own.
 const PARENT_SHARE: Record<string, { dangerous: string; suspicious: string; button: string; hint: string }> = {
   Arabic: {
-    dangerous: 'بابا، هاد الرابط نصب. ما تخلّصش وما تعطي حتى حد الكود. عيّط ليا إلا وصلك شي حاجة أخرى. من سوسبري',
-    suspicious: 'بابا، هاد الرابط مشبوه. ما تخلّصش وما تعطي حتى حد الكود. عيّط ليا إلا وصلك شي حاجة أخرى. من سوسبري',
-    button: 'صيفطها لبابا',
-    hint: 'واتساب كيتحل بالنص، وتقدر تبدلو قبل ما تصيفط.',
+    dangerous: 'بابا، هذا الرابط احتيالي. لا تدفع أي مال ولا تعطِ أي كود لأي شخص. اتصل بي إذا وصلك شيء آخر. من سوسبري',
+    suspicious: 'بابا، هذا الرابط مشبوه. لا تدفع أي مال ولا تعطِ أي كود لأي شخص. اتصل بي إذا وصلك شيء آخر. من سوسبري',
+    button: 'أرسل التحذير إلى والدك',
+    hint: 'يفتح واتساب والنص جاهز فيه، ويمكنك تعديله قبل الإرسال.',
   },
   English: {
     dangerous: 'Dad, this link is a scam. Do not pay anything and do not give anyone a code. Call me if anything else arrives. From Sussbury',
@@ -479,8 +479,8 @@ function parentShare(language: string) {
 // itself is not news.
 const REDIRECT_LINE: Record<string, { line: string; unread: string }> = {
   Arabic: {
-    line: 'الرابط كيدوز من {from}، وكيوصل لـ{to}.',
-    unread: 'الرابط كيدوز من {from}، وكيوصل لـ{to}، ولكن الصفحة ما تحلاتش.',
+    line: 'يمر الرابط عبر ⁨{from}⁩ ويصل إلى ⁨{to}⁩.',
+    unread: 'يمر الرابط عبر ⁨{from}⁩ ويصل إلى ⁨{to}⁩، لكن الصفحة لم تُفتح.',
   },
   English: {
     line: 'The link goes through {from} and arrives at {to}.',
@@ -951,6 +951,33 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         redirects: Array.isArray(evidence.redirects) ? (evidence.redirects as string[]) : [],
       });
 
+      // Where the anger is: a dangerous verdict, and an address people can
+      // report. The card asks; it does not insist.
+      const reportTarget = readMoneyTarget(submitted);
+      if (reportTarget && (verdict === 'dangerous' || verdict === 'suspicious')) {
+        try {
+          const auth = await getAuthHeaders();
+          const reportResponse = await fetch('/api/v1/money/check', {
+            method: 'POST',
+            headers: auth,
+            body: JSON.stringify({ value: submitted }),
+          });
+          const reportData = await reportResponse.json().catch(() => ({}));
+          if (reportResponse.ok && reportData?.reports) {
+            setMoney({
+              target: { kind: reportData.kind, value: reportData.value },
+              display: reportData.display,
+              count: Number(reportData.reports.count ?? 0),
+              firstAt: reportData.reports.firstAt ?? null,
+              lastAt: reportData.reports.lastAt ?? null,
+              reasons: reportData.reports.reasons ?? {},
+            });
+          }
+        } catch {
+          // A report card that cannot be built is left out; the verdict stands.
+        }
+      }
+
       if (profile?.role === 'senior' && profile.guardian_id && (verdict === 'dangerous' || scan.riskLevel === 'high' || scan.riskLevel === 'critical')) {
         await (supabase.from('family_alerts') as any).insert({
           senior_id: profile.id,
@@ -1105,10 +1132,11 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
               </p>
               <span className={`text-[11px] font-normal ${dark ? 'text-[var(--sussbury-text)]/40' : 'text-[var(--sussbury-text-muted)]'}`}>
-                {money.target.kind === 'phone' ? mc.phoneLabel : mc.accountLabel}
+                {money.target.kind === 'phone' ? mc.phoneLabel : money.target.kind === 'link' ? (language === 'Arabic' ? 'رابط' : 'Link') : mc.accountLabel}
               </span>
             </div>
-            <p className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/60' : 'text-[var(--sussbury-text-muted)]'}`}>{money.display}</p>
+            {/* A phone number or a link is left-to-right even in an Arabic card. */}
+            <p style={{ unicodeBidi: 'plaintext' }} className={`text-sm ${dark ? 'text-[var(--sussbury-text)]/60' : 'text-[var(--sussbury-text-muted)]'}`}>{money.display}</p>
 
             {money.count > 0 ? (
               <>
@@ -1175,7 +1203,9 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             )}
 
             <p className={`text-[11px] leading-relaxed ${dark ? 'text-[var(--sussbury-text)]/35' : 'text-[var(--sussbury-text-muted)]'}`}>
-              {money.target.kind === 'phone' ? mc.disputePhone : mc.disputeAccount}
+              {money.target.kind === 'link'
+                ? (language === 'Arabic' ? 'البلاغات ليست حكماً. لا تفتح رابطاً وصلك من رقم لا تعرفه.' : 'Reports are not a verdict. Do not open a link from a number you do not know.')
+                : money.target.kind === 'phone' ? mc.disputePhone : mc.disputeAccount}
             </p>
           </div>
         )}

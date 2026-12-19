@@ -37,10 +37,21 @@ test('a wrong-length account is refused, not guessed', () => {
   assert.equal(readMoneyTarget('MA6401178000001234567890123'), null);
 });
 
-test('a link is not mistaken for a money target', () => {
-  assert.equal(readMoneyTarget('https://example.com/0612345678'), null);
+test('a link is its own kind, and the digits inside it are not a phone', () => {
+  // Since the public report pages, a link is a target too. What must not happen
+  // is the number in its path being read as the phone number of the report.
+  const link = readMoneyTarget('https://example.com/0612345678');
+  assert.equal(link?.kind, 'link');
+  assert.equal(link?.value, 'https://example.com/0612345678');
   assert.equal(looksLikeMoneyTarget('https://example.com/'), false);
   assert.equal(looksLikeMoneyTarget('0612345678'), true);
+});
+
+test('the same page written two ways is one row', () => {
+  assert.equal(readMoneyTarget('https://WWW.Example.com/')?.value, 'https://example.com');
+  assert.equal(readMoneyTarget('www.example.com')?.value, 'https://example.com');
+  assert.equal(readMoneyTarget('https://example.com/page/')?.value, 'https://example.com/page');
+  assert.equal(readMoneyTarget('https://example.com/p?a=1')?.value, 'https://example.com/p?a=1');
 });
 
 test('the display form is readable back', () => {

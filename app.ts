@@ -48,6 +48,7 @@ import { regressions, verifyBrandDomains } from "./src/lib/brand-verification.js
 import { analyzeUrlSignals, assertPublicHost, detectWalletDemand, firstWalletAddress, registrableDomain, threatLookupKeys, type Signal, type SignalReport } from "./signals.js";
 import { buildBloom, serializeBloom } from "./src/lib/bloom.js";
 import { canFileReport, formatMoneyTarget, isReportReason, readMoneyTarget } from "./src/lib/money-target.js";
+import { renderReportPage } from "./src/lib/public-report-page.js";
 import { whoisCreationDate } from "./domain-age.js";
 import { isThreatTableStale, parseDohAnswer, parseFeed, type ThreatLookup } from "./ingest.js";
 
@@ -655,7 +656,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     const target = readMoneyTarget(String(req.body?.value ?? ""));
     const reason = String(req.body?.reason ?? "");
     if (!target) {
-      return res.status(400).json({ success: false, message: "Enter a Moroccan phone number or a 24-digit account number." });
+      return res.status(400).json({ success: false, message: "Enter a Moroccan phone number, a 24-digit account number or a link." });
     }
     if (!isReportReason(reason)) {
       return res.status(400).json({ success: false, message: "Choose one of the listed reasons." });
@@ -683,6 +684,11 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
         reason,
         reporter_key: reporter,
       });
+      // One account, one report per value. The unique index is the rule; a
+      // second attempt is not an error the person needs to see.
+      if (insertError && (insertError as any).code === "23505") {
+        return res.status(200).json({ success: true, already: true, kind: target.kind, value: target.value, display: formatMoneyTarget(target) });
+      }
       if (insertError) throw new Error(insertError.message);
 
       return res.status(201).json({ success: true, kind: target.kind, value: target.value, display: formatMoneyTarget(target) });
@@ -690,6 +696,58 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       console.error("[Sussbury Money Report]:", error?.message || error);
       return res.status(503).json({ success: false, message: "The report could not be saved. Try again in a moment." });
     }
+  });
+
+  // The public page for one value: real HTML, rendered here, with a title and a
+  // description, because this page exists to be found.
+  const renderPublicReport = async (rawValue: string, req: any, res: any) => {
+    const target = readMoneyTarget(String(rawValue ?? ""));
+    const notFound = (message: string) =>
+      res.status(404).type("html").send(
+        `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${message} | سوسبري</title>` +
+          `<meta name="robots" content="noindex"></head><body style="font-family:system-ui;padding:40px;max-width:640px;margin:0 auto">` +
+          `<h1 style="font-size:20px">${message}</h1><p><a href="/">سوسبري</a></p></body></html>`,
+      );
+    if (!target) return notFound("هذه القيمة ليست رقماً ولا حساباً ولا رابطاً");
+
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data, error } = await supabase.rpc("money_report_summary", { p_value: target.value });
+      if (error) throw new Error(error.message);
+      const summary = (data ?? {}) as { count?: number; first?: string; last?: string; reasons?: Record<string, number> };
+      const forwardedHost = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
+      const proto = String(req.headers?.["x-forwarded-proto"] ?? "https");
+      const origin = (process.env.PUBLIC_ORIGIN ?? "").trim() || (forwardedHost ? `${proto}://${forwardedHost}` : "https://sussbury.vercel.app");
+      return res
+        .status(200)
+        .type("html")
+        .setHeader("Cache-Control", "public, max-age=60, s-maxage=300")
+        .send(
+          renderReportPage({
+            value: target.value,
+            display: formatMoneyTarget(target),
+            kind: target.kind,
+            summary: {
+              count: Number(summary.count ?? 0),
+              firstAt: summary.first ?? null,
+              lastAt: summary.last ?? null,
+              reasons: summary.reasons ?? {},
+            },
+            origin,
+          }),
+        );
+    } catch (error: any) {
+      console.error("[Sussbury Public Report]:", error?.message || error);
+      return notFound("تعذر عرض هذه الصفحة الآن");
+    }
+  };
+
+  app.get("/r/:value", (req, res) => renderPublicReport(String(req.params?.value ?? ""), req, res));
+  // Vercel sends the clean address here through a rewrite; the value travels in
+  // the query so the page keeps its path on the way in.
+  app.get("/", (req, res, next) => {
+    if (req.query?.page === "report") return renderPublicReport(String(req.query?.value ?? ""), req, res);
+    return next();
   });
 
   // Real Sussbury scan pipeline: URL scan endpoint

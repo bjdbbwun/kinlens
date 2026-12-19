@@ -10,7 +10,7 @@
 // is and what its canonical spelling is.
 // ---------------------------------------------------------------------------
 
-export type MoneyTargetKind = 'phone' | 'account';
+export type MoneyTargetKind = 'phone' | 'account' | 'link';
 
 export interface MoneyTarget {
   kind: MoneyTargetKind;
@@ -69,13 +69,36 @@ function normaliseAccount(raw: string): string | null {
   return null;
 }
 
-/** What the person typed, or null when it is neither a phone nor an account. */
+/**
+ * A link, spelled one way. The host is lowercased and stripped of www, a
+ * trailing slash is dropped, and the query is kept: two people reporting the
+ * same page must land on the same row, and a page with a different query is a
+ * different page.
+ */
+function normaliseLink(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!/^(https?:\/\/|www\.)/i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(/^www\./i.test(trimmed) ? `https://${trimmed}` : trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (!host.includes('.')) return null;
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return `https://${host}${path}${parsed.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/** What the person typed, or null when it is neither a phone, an account nor a link. */
 export function readMoneyTarget(raw: string): MoneyTarget | null {
   if (!raw || typeof raw !== 'string') return null;
   const phone = normalisePhone(raw);
   if (phone) return { kind: 'phone', value: phone };
   const account = normaliseAccount(raw);
   if (account) return { kind: 'account', value: account };
+  const link = normaliseLink(raw);
+  if (link) return { kind: 'link', value: link };
   return null;
 }
 
@@ -91,6 +114,7 @@ export function looksLikeMoneyTarget(raw: string): boolean {
 
 /** "06 12 34 56 78" -> "+212 612 345 678" for showing back to the person. */
 export function formatMoneyTarget(target: MoneyTarget): string {
+  if (target.kind === 'link') return target.value;
   if (target.kind === 'phone') {
     const digits = target.value.replace('+212', '');
     return `+212 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
