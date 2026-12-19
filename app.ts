@@ -698,6 +698,52 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
     }
   });
 
+  const originOf = (req: any): string => {
+    const forwardedHost = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
+    const proto = String(req.headers?.["x-forwarded-proto"] ?? "https");
+    return (process.env.PUBLIC_ORIGIN ?? "").trim() || (forwardedHost ? `${proto}://${forwardedHost}` : "https://sussbury.vercel.app");
+  };
+
+  // Every page that has something on it, one entry each. This is how the pages
+  // get found at all, so it is built from the reports themselves and never from
+  // a list someone has to remember to update.
+  const renderSitemap = async (req: any, res: any) => {
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data, error } = await supabase
+        .from("money_reports")
+        .select("target_value, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000);
+      if (error) throw new Error(error.message);
+      const latest = new Map<string, string>();
+      for (const row of data ?? []) {
+        const value = String((row as any).target_value ?? "");
+        if (!value || latest.has(value)) continue;
+        latest.set(value, String((row as any).created_at ?? ""));
+      }
+      const origin = originOf(req);
+      const xmlEscape = (input: string) =>
+        input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const urls = [...latest.entries()]
+        .map(([value, at]) => {
+          const lastmod = at ? new Date(at).toISOString().slice(0, 10) : "";
+          return `<url><loc>${xmlEscape(`${origin}/r/${encodeURIComponent(value)}`)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
+        })
+        .join("");
+      res
+        .status(200)
+        .type("application/xml")
+        .setHeader("Cache-Control", "public, max-age=300, s-maxage=900")
+        .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+    } catch (error: any) {
+      console.error("[Sussbury Sitemap]:", error?.message || error);
+      res.status(503).type("text/plain").send("sitemap unavailable");
+    }
+  };
+
+  app.get("/sitemap.xml", (req, res) => renderSitemap(req, res));
+
   // The public page for one value: real HTML, rendered here, with a title and a
   // description, because this page exists to be found.
   const renderPublicReport = async (rawValue: string, req: any, res: any) => {
@@ -715,9 +761,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
       const { data, error } = await supabase.rpc("money_report_summary", { p_value: target.value });
       if (error) throw new Error(error.message);
       const summary = (data ?? {}) as { count?: number; first?: string; last?: string; reasons?: Record<string, number> };
-      const forwardedHost = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
-      const proto = String(req.headers?.["x-forwarded-proto"] ?? "https");
-      const origin = (process.env.PUBLIC_ORIGIN ?? "").trim() || (forwardedHost ? `${proto}://${forwardedHost}` : "https://sussbury.vercel.app");
+      const origin = originOf(req);
       return res
         .status(200)
         .type("html")
@@ -747,6 +791,7 @@ export function createApiApp(options: { parseJson?: boolean } = {}): express.Exp
   // the query so the page keeps its path on the way in.
   app.get("/", (req, res, next) => {
     if (req.query?.page === "report") return renderPublicReport(String(req.query?.value ?? ""), req, res);
+    if (req.query?.page === "sitemap") return renderSitemap(req, res);
     return next();
   });
 

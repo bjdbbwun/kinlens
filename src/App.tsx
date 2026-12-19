@@ -648,6 +648,42 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   const mc = moneyCopy(language);
   const [money, setMoney] = useState<{ target: MoneyTarget; display: string; count: number; firstAt: string | null; lastAt: string | null; reasons: Record<string, number> } | null>(null);
   const [moneyError, setMoneyError] = useState<string | null>(null);
+
+  // The public page sends people here with a value to report. It is the whole
+  // funnel: they arrive from a search result, sign in if they have to, and the
+  // report card is already open on the value they were reading about.
+  useEffect(() => {
+    if (!profile) return;
+    const requested = new URLSearchParams(window.location.search).get('report');
+    if (!requested) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const headers = await getAuthHeaders();
+        const response = await fetch('/api/v1/money/check', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ value: requested }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (cancelled || !response.ok || !data?.reports) return;
+        setMoney({
+          target: { kind: data.kind, value: data.value },
+          display: data.display,
+          count: Number(data.reports.count ?? 0),
+          firstAt: data.reports.firstAt ?? null,
+          lastAt: data.reports.lastAt ?? null,
+          reasons: data.reports.reasons ?? {},
+        });
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch {
+        // The page still works without the card.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [profile]);
   const [pickingReason, setPickingReason] = useState(false);
   const [reported, setReported] = useState(false);
 
@@ -1091,7 +1127,11 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
                 : url.trim() === ''
                   ? mc.checkNeutral
                   : readMoneyTarget(url.trim())
-                    ? (readMoneyTarget(url.trim())?.kind === 'account' ? mc.checkAccount : mc.checkPhone)
+                    ? (readMoneyTarget(url.trim())?.kind === 'account'
+                        ? mc.checkAccount
+                        : readMoneyTarget(url.trim())?.kind === 'link'
+                          ? copy.button
+                          : mc.checkPhone)
                     : looksLikeMoneyTarget(url.trim())
                       ? mc.checkNeutral
                       : copy.button}

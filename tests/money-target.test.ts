@@ -47,6 +47,17 @@ test('a link is its own kind, and the digits inside it are not a phone', () => {
   assert.equal(looksLikeMoneyTarget('0612345678'), true);
 });
 
+test('a tracking parameter does not make a second page', () => {
+  assert.equal(
+    readMoneyTarget('https://example.com/offre?utm_source=fb&utm_medium=cpc&fbclid=abc')?.value,
+    'https://example.com/offre',
+  );
+  assert.equal(
+    readMoneyTarget('https://example.com/offre?utm_campaign=x&id=42')?.value,
+    'https://example.com/offre?id=42',
+  );
+});
+
 test('the same page written two ways is one row', () => {
   assert.equal(readMoneyTarget('https://WWW.Example.com/')?.value, 'https://example.com');
   assert.equal(readMoneyTarget('www.example.com')?.value, 'https://example.com');

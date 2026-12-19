@@ -33,8 +33,9 @@ test('a value with three reports or more carries the banner, and one with fewer 
     summary: { count: 2, firstAt: null, lastAt: '2026-12-18T09:00:00Z', reasons: {} },
     origin,
   });
-  assert.match(withBanner, /ثلاثة أشخاص أو أكثر/);
-  assert.ok(!/ثلاثة أشخاص أو أكثر/.test(without));
+  assert.match(withBanner, /ثلاثة أشخاص أبلغوا عن هذه القيمة على الأقل/);
+  assert.match(withBanner, /وليس حكماً عليها/);
+  assert.ok(!/ثلاثة أشخاص/.test(without));
 });
 
 test('a value nobody reported still has a page, and says so', () => {
@@ -46,6 +47,16 @@ test('a value nobody reported still has a page, and says so', () => {
   assert.match(html, /لا يوجد أي بلاغ بعد/);
   assert.match(html, /name="robots" content="index,follow"/);
   assert.match(html, /rel="canonical" href="https:\/\/sussbury.vercel.app\/r\/https%3A%2F%2Fexample.com"/);
+});
+
+test('the page leads with reporting, and keeps checking second', () => {
+  const html = renderReportPage({
+    value: '+212612345678', display: '+212 612 345 678', kind: 'phone',
+    summary: { count: 1, firstAt: null, lastAt: null, reasons: {} }, origin,
+  });
+  assert.match(html, /\/\?report=%2B212612345678/);
+  assert.match(html, /بلّغ على هذا/);
+  assert.match(html, /افحص رابطاً أو رقماً/);
 });
 
 test('what someone typed is escaped, not injected', () => {

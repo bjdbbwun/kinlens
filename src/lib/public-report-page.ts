@@ -76,7 +76,7 @@ export function renderReportPage(input: {
 
   const banner =
     count >= 3
-      ? `<div class="banner">ثلاثة أشخاص أو أكثر أبلغوا عن هذه القيمة.</div>`
+      ? `<div class="banner">ثلاثة أشخاص أبلغوا عن هذه القيمة على الأقل. هذا ما قاله الناس، وليس حكماً عليها.</div>`
       : '';
 
   const reasons = Object.entries(summary.reasons ?? {})
@@ -127,6 +127,7 @@ h2{font-size:14px;font-weight:600;margin:26px 0 8px;color:var(--muted)}
 .reasons b{font-weight:600}
 .note{margin-top:26px;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;color:var(--muted);background:#fff}
 .cta{display:inline-block;margin-top:22px;background:var(--navy);color:var(--ivory);text-decoration:none;padding:12px 20px;border-radius:12px;font-size:14px}
+.cta.secondary{background:transparent;color:var(--navy);border:1px solid var(--line);margin-inline-start:8px}
 footer{max-width:640px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12px}
 </style>
 </head>
@@ -138,7 +139,8 @@ footer{max-width:640px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font
 ${body}
 ${banner}
 <div class="note">سوسبري لا تحكم على أحد. ما تراه هنا هو ما قاله أشخاص، وليس دليلاً. لا تدفع ولا تعطِ أي كود قبل أن تتحقق بنفسك من الرقم أو الموقع الذي تعرفه.</div>
-<a class="cta" href="${escapeHtml(origin)}">افحص رابطاً أو رقماً</a>
+<a class="cta" href="${escapeHtml(`${origin}/?report=${encodeURIComponent(value)}`)}">بلّغ على هذا ${escapeHtml(kindLabel)}</a>
+<a class="cta secondary" href="${escapeHtml(origin)}">افحص رابطاً أو رقماً</a>
 </main>
 <footer>سوسبري · قاعدة بلاغات عامة · تُحدَّث مع كل بلاغ جديد</footer>
 </body>

@@ -75,6 +75,25 @@ function normaliseAccount(raw: string): string | null {
  * same page must land on the same row, and a page with a different query is a
  * different page.
  */
+// Parameters that track the click, not the page. Two people reporting the same
+// scam link from two feeds must land on one row; keeping utm_* would split the
+// only data this product exists to collect.
+const TRACKING_PREFIX = /^(utm_|pk_|mtm_|hsa_|_hs|vero_)/i;
+const TRACKING_KEYS = new Set([
+  'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'dclid', 'twclid',
+  'igshid', 'mc_cid', 'mc_eid', '_ga', '_gl', 's_cid', 'spm', 'scid', 'cmpid',
+]);
+
+function cleanSearch(params: URLSearchParams): string {
+  const kept = new URLSearchParams();
+  for (const [key, value] of params) {
+    if (TRACKING_PREFIX.test(key) || TRACKING_KEYS.has(key.toLowerCase())) continue;
+    kept.append(key, value);
+  }
+  const search = kept.toString();
+  return search ? `?${search}` : '';
+}
+
 function normaliseLink(raw: string): string | null {
   const trimmed = raw.trim();
   if (!/^(https?:\/\/|www\.)/i.test(trimmed)) return null;
@@ -84,7 +103,7 @@ function normaliseLink(raw: string): string | null {
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
     if (!host.includes('.')) return null;
     const path = parsed.pathname.replace(/\/+$/, '');
-    return `https://${host}${path}${parsed.search}`;
+    return `https://${host}${path}${cleanSearch(parsed.searchParams)}`;
   } catch {
     return null;
   }
