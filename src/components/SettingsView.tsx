@@ -44,7 +44,7 @@ export const SettingsView = ({ language, setLanguage, theme, setTheme, user, pro
   const initial = profile?.full_name?.[0] || user?.email?.[0] || 'S';
 
   const languages: { name: AppLanguage; label: string }[] = [
-    { name: 'Arabic', label: 'الدارجة' },
+    { name: 'Arabic', label: 'العربية' },
     { name: 'English', label: 'English' },
     { name: 'French', label: 'Français' },
     { name: 'Spanish', label: 'Español' },

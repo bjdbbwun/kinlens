@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, FormEvent } from 'react';
+import { useState, useEffect, useCallback, useRef, FormEvent } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -81,6 +81,7 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'That does not look like a site address. Try something like example.com, or paste the whole link.',
     needAuth: 'Sign in again to check links.',
     serviceDown: 'The check could not run. Try again in a moment.',
+    retry: 'Try again',
     offlineHit: 'This address is in the offline copy from {date}.',
     offlineMiss: 'This address is not in the offline copy from {date}. With no connection it cannot be checked properly.',
     offlineNoCopy: 'There is no offline copy on this device yet, so this link was not checked.',
@@ -129,6 +130,7 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Cela ne ressemble pas à une adresse de site. Essayez par exemple example.com, ou collez le lien complet.',
     needAuth: 'Reconnectez-vous pour vérifier des liens.',
     serviceDown: 'La vérification n’a pas pu être effectuée. Réessayez dans un instant.',
+    retry: 'Réessayer',
     offlineHit: 'Cette adresse figure dans la copie hors ligne du {date}.',
     offlineMiss: "Cette adresse ne figure pas dans la copie hors ligne du {date}. Sans connexion, elle ne peut pas être vérifiée correctement.",
     offlineNoCopy: "Aucune copie hors ligne n'est encore sur cet appareil, ce lien n'a donc pas été vérifié.",
@@ -177,6 +179,7 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Eso no parece la dirección de un sitio. Prueba con algo como example.com, o pega el enlace completo.',
     needAuth: 'Vuelve a iniciar sesión para revisar enlaces.',
     serviceDown: 'No se pudo hacer la revisión. Inténtalo en un momento.',
+    retry: 'Reintentar',
     offlineHit: 'Esta dirección está en la copia sin conexión del {date}.',
     offlineMiss: 'Esta dirección no está en la copia sin conexión del {date}. Sin conexión no se puede comprobar bien.',
     offlineNoCopy: 'Todavía no hay una copia sin conexión en este dispositivo, así que este enlace no se comprobó.',
@@ -225,6 +228,7 @@ const COPY: Record<string, Record<string, string>> = {
     invalidUrl: 'Das sieht nicht nach einer Website-Adresse aus. Versuche etwas wie example.com, oder füge den ganzen Link ein.',
     needAuth: 'Melde dich erneut an, um Links zu prüfen.',
     serviceDown: 'Die Prüfung konnte nicht laufen. Versuche es gleich noch einmal.',
+    retry: 'Noch einmal',
     offlineHit: 'Diese Adresse steht in der Offline-Kopie vom {date}.',
     offlineMiss: 'Diese Adresse steht nicht in der Offline-Kopie vom {date}. Ohne Verbindung lässt sie sich nicht zuverlässig prüfen.',
     offlineNoCopy: 'Auf diesem Gerät liegt noch keine Offline-Kopie, deshalb wurde dieser Link nicht geprüft.',
@@ -687,6 +691,20 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
   const [pickingReason, setPickingReason] = useState(false);
   const [reported, setReported] = useState(false);
 
+  // The answer lands under a tall form. On a phone that meant a finished check
+  // looked like nothing happened: the verdict sat below the fold and the only
+  // change on screen was the spinner stopping.
+  const outcomeRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!result && !money && !error) return;
+    const node = outcomeRef.current;
+    if (!node) return;
+    const frame = requestAnimationFrame(() => {
+      node.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [result, money, error]);
+
   useEffect(() => {
     refreshOfflineCopy().then((meta) => setOfflineCopy(meta)).catch(() => undefined);
     const update = () => setOnline(navigator.onLine);
@@ -733,7 +751,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          setError(payload?.message || copy.serviceDown);
+          // The server's sentence is written for an operator and arrives in
+          // one language only; the screen gets the one written for the person.
+          console.error('[Sussbury Scan]:', payload?.message || 'no message');
+          setError(copy.serviceDown);
           setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
           return;
         }
@@ -775,7 +796,10 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          setError(payload?.message || copy.serviceDown);
+          // The server's sentence is written for an operator and arrives in
+          // one language only; the screen gets the one written for the person.
+          console.error('[Sussbury Scan]:', payload?.message || 'no message');
+          setError(copy.serviceDown);
           setResult({ verdict: 'unknown', riskScore: null, reasons: [], notes: [], checkedAt: new Date(), url: submitted });
           return;
         }
@@ -1152,9 +1176,19 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-normal text-[var(--sussbury-danger-ink)]">
-            {error}
-          </p>
+          <div ref={outcomeRef} data-outcome="1" className="space-y-2 rounded-2xl border border-[var(--sussbury-danger-ink)]/30 p-4">
+            <p role="alert" className="text-sm font-normal text-[var(--sussbury-danger-ink)]">
+              {error}
+            </p>
+            {/* What was typed stays in the fields, so the retry is one tap. */}
+            <button
+              type="button"
+              onClick={(event) => handleCheck(event as unknown as FormEvent)}
+              className="rounded-xl border border-[var(--sussbury-border)] px-4 py-3 text-sm font-medium"
+            >
+              {copy.retry}
+            </button>
+          </div>
         )}
 
         {moneyError && (
@@ -1166,7 +1200,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
         {/* A phone number or an account: a count of reports and their dates.
             Never a verdict on the person behind the number. */}
         {money && (
-          <div className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]'}`}>
+          <div ref={outcomeRef} data-outcome="1" className={`rounded-2xl border p-5 space-y-3 ${dark ? 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]' : 'border-[var(--sussbury-border)] bg-[var(--sussbury-ground)]'}`}>
             <div className="flex items-baseline justify-between gap-3">
               <p className={`text-xl font-medium ${money.count > 0 ? 'text-[var(--sussbury-unknown-ink)]' : dark ? 'text-[var(--sussbury-text)]' : 'text-[var(--sussbury-text)]'}`}>
                 {money.count === 0 ? mc.noReports : money.count === 1 ? mc.oneReport : mc.reports.replace('{n}', String(money.count))}
@@ -1236,7 +1270,7 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
             ) : (
               <button
                 onClick={() => setPickingReason(true)}
-                className={`rounded-xl px-4 py-2 text-xs font-normal ${dark ? 'bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'bg-[var(--sussbury-accent)] text-[var(--sussbury-text)]'}`}
+                className={`rounded-xl px-4 py-3 text-sm font-medium ${dark ? 'bg-[var(--sussbury-ground)] text-[var(--sussbury-text)]' : 'bg-[var(--sussbury-accent)] text-[var(--sussbury-ground)]'}`}
               >
                 {mc.reportButton}
               </button>
@@ -1252,6 +1286,8 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
 
         {result && meta && (
             <div
+              ref={outcomeRef}
+              data-outcome="1"
               className={`space-y-5 rounded-2xl border bg-[var(--sussbury-surface)] p-6 text-[var(--sussbury-text)] ${meta.tone}`}
             >
               {/* The verdict, in a word and in a sentence. Never the colour
@@ -1635,7 +1671,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
             <button
               onClick={() => setTheme(dark ? 'light' : 'dark')}
               aria-label="Toggle theme"
-              className="rounded-lg p-2 text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--sussbury-on-header)]/60 hover:text-[var(--sussbury-on-header)]"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -1776,7 +1812,7 @@ function Dashboard({ user, profile, language, setLanguage, theme, setTheme }: Da
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-1 flex-col items-center gap-1 px-1 pb-3 pt-2.5 text-[10px] leading-4 ${
+                className={`relative flex flex-1 flex-col items-center gap-1 px-1 pb-3 pt-2.5 text-[12px] leading-4 ${
                   isActive ? 'font-semibold text-[var(--sussbury-navy)]' : 'text-[var(--sussbury-text-muted)]'
                 }`}
               >

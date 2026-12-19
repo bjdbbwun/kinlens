@@ -63,6 +63,21 @@ const COPY = {
     call: 'Call',
     remove: 'Remove',
     watching: 'People you look after',
+    linkTitle: 'Link a family account',
+    linkLede: 'A link takes both sides: one person creates an invite, the other accepts it from their own account.',
+    inviteEmailLabel: 'Their email',
+    inviteSubmit: 'Create an invite',
+    inviteWorking: 'Working…',
+    inviteCodeLabel: 'Send them this code',
+    inviteHint: 'They open Family, paste the code and accept. The invite lasts seven days.',
+    inviteCopy: 'Copy',
+    inviteCopied: 'Copied',
+    acceptLabel: 'Have a code?',
+    acceptPlaceholder: 'Paste the invite code',
+    acceptSubmit: 'Accept the invite',
+    acceptDone: 'Linked to {name}.',
+    acceptNoName: 'The link was made.',
+    linkFailed: 'This invite is not usable.',
     noAlerts: 'No alerts recorded.',
     sosAlert: 'SOS pressed',
     threatAlert: 'Alert recorded',
@@ -94,6 +109,21 @@ const COPY = {
     call: 'اتصل',
     remove: 'احذف',
     watching: 'من تحميهم',
+    linkTitle: 'ربط حساب من العائلة',
+    linkLede: 'الربط يحتاج الطرفين: أحدهم ينشئ دعوة، والآخر يقبلها من حسابه.',
+    inviteEmailLabel: 'بريده الإلكتروني',
+    inviteSubmit: 'أنشئ دعوة',
+    inviteWorking: 'جارٍ العمل…',
+    inviteCodeLabel: 'أرسل إليه هذا الرمز',
+    inviteHint: 'يفتح «العائلة»، ويلصق الرمز، ويقبل. الدعوة صالحة سبعة أيام.',
+    inviteCopy: 'نسخ',
+    inviteCopied: 'نُسخ',
+    acceptLabel: 'لديك رمز؟',
+    acceptPlaceholder: 'ألصق رمز الدعوة',
+    acceptSubmit: 'اقبل الدعوة',
+    acceptDone: 'تم الربط بـ {name}.',
+    acceptNoName: 'تم الربط.',
+    linkFailed: 'هذه الدعوة غير صالحة للاستعمال.',
     noAlerts: 'لم يُسجَّل أي تنبيه.',
     sosAlert: 'استغاثة',
     threatAlert: 'تنبيه مسجل',
@@ -117,6 +147,52 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [seniors, setSeniors] = useState<Senior[]>([]);
+
+  // Linking a family account: an invite from one side, an acceptance from the
+  // other. Neither call can attach an account that did not accept, and every
+  // failure shows the same sentence, so a wrong code and a used one read alike.
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteToken, setInviteToken] = useState('');
+  const [inviteState, setInviteState] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
+  const [copied, setCopied] = useState(false);
+  const [acceptCode, setAcceptCode] = useState('');
+  const [acceptState, setAcceptState] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
+  const [acceptName, setAcceptName] = useState('');
+
+  const createInvite = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (inviteState === 'working') return;
+    setInviteState('working');
+    setInviteToken('');
+    setCopied(false);
+    try {
+      // The generated Database type has no Functions section, so rpc is typed
+      // with never arguments; the call itself is the plain PostgREST one.
+      const { data, error } = await (supabase as any).rpc('create_family_invite', { p_email: inviteEmail.trim() });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.token) throw new Error('no token');
+      setInviteToken(String(row.token));
+      setInviteState('done');
+    } catch {
+      setInviteState('failed');
+    }
+  };
+
+  const acceptInvite = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (acceptState === 'working') return;
+    setAcceptState('working');
+    try {
+      const { data, error } = await (supabase as any).rpc('accept_family_invite', { p_token: acceptCode.trim() });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      setAcceptName(String(row?.guardian_name ?? ''));
+      setAcceptState('done');
+    } catch {
+      setAcceptState('failed');
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -367,6 +443,97 @@ export const FamilyShield = ({ language }: FamilyShieldProps) => {
             {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {c.addSubmit}
           </button>
+        </form>
+      </section>
+
+      {/* The link: one side creates, the other accepts. */}
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--sussbury-text)]">
+          <ShieldAlert className="h-4 w-4 text-[var(--sussbury-text-muted)]" />
+          {c.linkTitle}
+        </h2>
+        <p className="text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{c.linkLede}</p>
+
+        <form onSubmit={createInvite} className="space-y-2">
+          <label htmlFor="invite-email" className="block text-xs text-[var(--sussbury-text-muted)]">{c.inviteEmailLabel}</label>
+          <input
+            id="invite-email"
+            dir="ltr"
+            type="email"
+            inputMode="email"
+            className={field}
+            placeholder="name@example.com"
+            value={inviteEmail}
+            onChange={(e) => setInviteEmail(e.target.value)}
+          />
+          <button
+            type="submit"
+            disabled={inviteState === 'working' || !inviteEmail.trim()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sussbury-navy)] px-4 py-3 text-sm text-[var(--sussbury-ivory)] disabled:opacity-40"
+          >
+            {inviteState === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {inviteState === 'working' ? c.inviteWorking : c.inviteSubmit}
+          </button>
+        </form>
+
+        {inviteState === 'done' && inviteToken && (
+          <div className="space-y-2 rounded-xl border border-[var(--sussbury-border)] bg-[var(--sussbury-surface)] p-4">
+            <p className="text-xs text-[var(--sussbury-text-muted)]">{c.inviteCodeLabel}</p>
+            {/* A code is read and copied left to right, even in an Arabic page. */}
+            <p dir="ltr" className="select-all break-all rounded-lg bg-[var(--sussbury-ground)] p-3 text-center text-sm tabular-nums text-[var(--sussbury-text)]">
+              {inviteToken}
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(inviteToken);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+              }}
+              className="w-full rounded-xl border border-[var(--sussbury-border)] px-4 py-3 text-sm text-[var(--sussbury-text)]"
+            >
+              {copied ? c.inviteCopied : c.inviteCopy}
+            </button>
+            <p className="text-xs leading-relaxed text-[var(--sussbury-text-muted)]">{c.inviteHint}</p>
+          </div>
+        )}
+        {inviteState === 'failed' && (
+          <p role="alert" className="text-sm text-[var(--sussbury-danger-ink)]">{c.linkFailed}</p>
+        )}
+
+        <form onSubmit={acceptInvite} className="space-y-2 border-t border-[var(--sussbury-border)] pt-3">
+          <label htmlFor="invite-code" className="block text-xs text-[var(--sussbury-text-muted)]">{c.acceptLabel}</label>
+          <input
+            id="invite-code"
+            dir="ltr"
+            type="text"
+            inputMode="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className={field}
+            placeholder={c.acceptPlaceholder}
+            value={acceptCode}
+            onChange={(e) => setAcceptCode(e.target.value)}
+          />
+          <button
+            type="submit"
+            disabled={acceptState === 'working' || !acceptCode.trim()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--sussbury-navy)] px-4 py-3 text-sm text-[var(--sussbury-text)] disabled:opacity-40"
+          >
+            {acceptState === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {acceptState === 'working' ? c.inviteWorking : c.acceptSubmit}
+          </button>
+          {acceptState === 'done' && (
+            <p className="text-sm text-[var(--sussbury-safe-ink)]">
+              {(acceptName ? c.acceptDone.replace('{name}', acceptName) : c.acceptNoName)}
+            </p>
+          )}
+          {acceptState === 'failed' && (
+            <p role="alert" className="text-sm text-[var(--sussbury-danger-ink)]">{c.linkFailed}</p>
+          )}
         </form>
       </section>
 

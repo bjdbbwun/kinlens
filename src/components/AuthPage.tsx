@@ -467,7 +467,7 @@ export const AuthPage = ({ language, onSuccess, onLanguageChange, dark = true }:
                 language === name
                   ? 'text-[var(--sussbury-accent)]' : 'text-[var(--sussbury-text-muted)] hover:text-[var(--sussbury-text)]'}`}
             >
-              {name === 'Arabic' ? 'الدارجة' : name}
+              {name === 'Arabic' ? 'العربية' : name}
             </button>
           ))}
         </footer>
