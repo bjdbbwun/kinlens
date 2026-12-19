@@ -1004,11 +1004,15 @@ function Scanner({ copy, language, theme, history, onChecked, profile }: Scanner
           signals.length > 0 ? signals : [{ code: 'PAGE_UNREACHABLE', severity: 'info' }],
           language,
         );
+      } else if (verdict === 'safe') {
+        // A safe verdict says why it is safe. A signal that reads like an
+        // accusation under the word "safe" is worse than no reason at all: the
+        // person is told both that the site is fine and that it is doing
+        // something wrong, and they believe whichever half they read first.
+        reasons = [copy.whySafe];
+        notes = renderReasons(informational, language, 2);
       } else if (supporting.length > 0) {
         reasons = renderReasons(supporting, language);
-        notes = renderReasons(informational, language, 2);
-      } else if (verdict === 'safe') {
-        reasons = [copy.whySafe];
         notes = renderReasons(informational, language, 2);
       } else {
         reasons = renderReasons([{ code: 'NO_SIGNALS', severity: 'info' }], language);
